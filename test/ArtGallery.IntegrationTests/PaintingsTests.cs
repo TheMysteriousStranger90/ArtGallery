@@ -99,6 +99,49 @@ public sealed class PaintingsTests(ArtGalleryApiFactory factory)
         await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "not-found");
     }
 
+    [Fact]
+    public async Task GetPaintings_AfterCreateAndDelete_ReflectsEachChange()
+    {
+        using var client = await CreateAdminClientAsync();
+        var title = $"Cache check {Guid.NewGuid():N}";
+        var listUrl = $"/api/paintings?search={title}";
+        (await CountPaintingsAsync(client, listUrl)).Should().Be(0); // this empty page is now cached
+
+        using var created = await client.PostAsync("/api/paintings",
+            PaintingForm(await GetSeededArtistIdAsync(), title: title));
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var countAfterCreate = await CountPaintingsAsync(client, listUrl);
+        using var deleted = await client.DeleteAsync($"/api/paintings/{id}");
+        var countAfterDelete = await CountPaintingsAsync(client, listUrl);
+
+        countAfterCreate.Should().Be(1);
+        countAfterDelete.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task GetPainting_AfterUpdate_ReturnsUpdatedPainting()
+    {
+        using var client = await CreateAdminClientAsync();
+        var artistId = await GetSeededArtistIdAsync();
+        using var created = await client.PostAsync("/api/paintings", PaintingForm(artistId));
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        await client.GetFromJsonAsync<JsonElement>($"/api/paintings/{id}"); // caches the detail
+
+        using var updated = await client.PutAsync($"/api/paintings/{id}",
+            PaintingForm(artistId, id, title: "Updated Integration Painting"));
+        var detail = await client.GetFromJsonAsync<JsonElement>($"/api/paintings/{id}");
+        using var deleted = await client.DeleteAsync($"/api/paintings/{id}");
+
+        updated.StatusCode.Should().Be(HttpStatusCode.OK);
+        detail.GetProperty("title").GetString().Should().Be("Updated Integration Painting");
+    }
+
+    private static async Task<int> CountPaintingsAsync(HttpClient client, string url)
+    {
+        var page = await client.GetFromJsonAsync<JsonElement>(url);
+        return page.GetProperty("data").GetArrayLength();
+    }
+
     private async Task<HttpClient> CreateAdminClientAsync()
     {
         return factory.CreateApiClient(await factory.GetAccessTokenAsync(TestUser.Administrator));

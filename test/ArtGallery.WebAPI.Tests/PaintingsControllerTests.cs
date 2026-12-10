@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
 using ArtGallery.Application.Responses;
 using ArtGallery.Application.Features.Paintings.Commands;
@@ -11,84 +10,90 @@ using FluentAssertions;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 
 namespace ArtGallery.WebAPI.Tests
 {
-    public class PaintingsControllerTests
+    // Uses a real HybridCache (in-memory): the tests check what the cache does, not how it is called.
+    public sealed class PaintingsControllerTests : IDisposable
     {
         private readonly Mock<IMediator> _mockMediator;
         private readonly Mock<ILogger<PaintingsController>> _mockLogger;
-        private readonly Mock<IMemoryCache> _mockMemoryCache;
-        private readonly Mock<ICacheKeyService> _mockCacheKeyService;
+        private readonly ServiceProvider _cacheServices;
         private readonly PaintingsController _controller;
 
         public PaintingsControllerTests()
         {
             _mockMediator = new Mock<IMediator>();
             _mockLogger = new Mock<ILogger<PaintingsController>>();
-            _mockMemoryCache = new Mock<IMemoryCache>();
-            _mockCacheKeyService = new Mock<ICacheKeyService>();
 
-            // Set up common memory cache mock behavior
-            var cacheEntry = new Mock<ICacheEntry>();
-            _mockMemoryCache.Setup(m => m.CreateEntry(It.IsAny<object>()))
-                .Returns(cacheEntry.Object);
+            var services = new ServiceCollection();
+            services.AddHybridCache();
+            _cacheServices = services.BuildServiceProvider();
 
             _controller = new PaintingsController(
                 _mockMediator.Object,
                 _mockLogger.Object,
-                _mockMemoryCache.Object,
-                _mockCacheKeyService.Object
+                _cacheServices.GetRequiredService<HybridCache>()
             );
+        }
+
+        public void Dispose() => _cacheServices.Dispose();
+
+        private void SetupPaintingsList()
+        {
+            _mockMediator
+                .Setup(m => m.Send(It.IsAny<GetPaintingsListQuery>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new Pagination<PaintingDto>(1, 9, 1,
+                    [new PaintingDto { Id = Guid.NewGuid(), Title = "Starry Night" }]));
+        }
+
+        private void VerifyPaintingsListLoaded(int times)
+        {
+            _mockMediator.Verify(m => m.Send(It.IsAny<GetPaintingsListQuery>(), It.IsAny<CancellationToken>()),
+                Times.Exactly(times));
         }
 
         #region GetPaintings
 
         [Fact]
-        public async Task GetPaintings_ReturnsFromCache_WhenCacheHit()
+        public async Task GetPaintings_SecondCallWithSameFilters_IsServedFromCache()
         {
             // Arrange
-            var cachedPaintings = new Pagination<PaintingDto>(
-                pageIndex: 1,
-                pageSize: 9,
-                count: 2,
-                data: new List<PaintingDto>
-                {
-                    new PaintingDto { Id = Guid.NewGuid(), Title = "Starry Night" },
-                    new PaintingDto { Id = Guid.NewGuid(), Title = "Sunflowers" }
-                }
-            );
-
-            object expectedValue = cachedPaintings;
-            _mockMemoryCache
-                .Setup(m => m.TryGetValue(It.IsAny<string>(), out expectedValue))
-                .Returns(true);
+            SetupPaintingsList();
+            await _controller.GetPaintings(search: "night");
 
             // Act
-            var result = await _controller.GetPaintings();
+            var result = await _controller.GetPaintings(search: "night");
 
             // Assert
             var okResult = result.Result.Should().BeOfType<OkObjectResult>().Subject;
-            var returnValue = okResult.Value.Should().BeAssignableTo<Pagination<PaintingDto>>().Subject;
-            returnValue.Data.Should().HaveCount(2);
+            okResult.Value.Should().BeAssignableTo<Pagination<PaintingDto>>()
+                .Which.Data.Should().ContainSingle(p => p.Title == "Starry Night");
+            VerifyPaintingsListLoaded(1);
+        }
 
-            // Verify mediator was not called since we got result from cache
-            _mockMediator.Verify(m => m.Send(It.IsAny<GetPaintingsListQuery>(),
-                It.IsAny<CancellationToken>()), Times.Never);
+        [Fact]
+        public async Task GetPaintings_WithDifferentFilters_LoadsEachFromDatabase()
+        {
+            // Arrange
+            SetupPaintingsList();
+            await _controller.GetPaintings(pageIndex: 1);
+
+            // Act
+            await _controller.GetPaintings(pageIndex: 2);
+
+            // Assert
+            VerifyPaintingsListLoaded(2);
         }
 
         [Fact]
         public async Task GetPaintings_FetchesFromDatabase_WhenCacheMiss()
         {
             // Arrange
-            object expectedValue = null;
-            _mockMemoryCache
-                .Setup(m => m.TryGetValue(It.IsAny<string>(), out expectedValue))
-                .Returns(false);
-
             var paintingsResult = new Pagination<PaintingDto>(
                 pageIndex: 1,
                 pageSize: 9,
@@ -117,12 +122,7 @@ namespace ArtGallery.WebAPI.Tests
             var returnValue = okResult.Value.Should().BeAssignableTo<Pagination<PaintingDto>>().Subject;
             returnValue.Data.Should().HaveCount(2);
 
-            // Verify mediator was called to fetch data
-            _mockMediator.Verify(m => m.Send(It.IsAny<GetPaintingsListQuery>(),
-                It.IsAny<CancellationToken>()), Times.Once);
-
-            // Verify cache was updated
-            _mockCacheKeyService.Verify(c => c.AddKey(It.IsAny<string>()), Times.Once);
+            VerifyPaintingsListLoaded(1);
         }
 
         #endregion
@@ -130,31 +130,24 @@ namespace ArtGallery.WebAPI.Tests
         #region GetPainting
 
         [Fact]
-        public async Task GetPainting_ReturnsFromCache_WhenCacheHit()
+        public async Task GetPainting_SecondCall_IsServedFromCache()
         {
             // Arrange
             var paintingId = Guid.NewGuid();
-            var cachedPainting = new PaintingDetailDto
-            {
-                Id = paintingId, Title = "Starry Night", Description = "A famous painting"
-            };
-
-            object expectedValue = cachedPainting;
-            _mockMemoryCache
-                .Setup(m => m.TryGetValue(It.IsAny<string>(), out expectedValue))
-                .Returns(true);
+            _mockMediator
+                .Setup(m => m.Send(It.Is<GetPaintingDetailQuery>(q => q.Id == paintingId),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new PaintingDetailDto { Id = paintingId, Title = "Starry Night" });
+            await _controller.GetPainting(paintingId);
 
             // Act
             var result = await _controller.GetPainting(paintingId);
 
             // Assert
             var okResult = result.Result.Should().BeOfType<OkObjectResult>().Subject;
-            var returnValue = okResult.Value.Should().BeAssignableTo<PaintingDetailDto>().Subject;
-            returnValue.Id.Should().Be(paintingId);
-
-            // Verify mediator was not called
+            okResult.Value.Should().BeAssignableTo<PaintingDetailDto>().Which.Title.Should().Be("Starry Night");
             _mockMediator.Verify(m => m.Send(It.IsAny<GetPaintingDetailQuery>(),
-                It.IsAny<CancellationToken>()), Times.Never);
+                It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
@@ -166,11 +159,6 @@ namespace ArtGallery.WebAPI.Tests
             {
                 Id = paintingId, Title = "Starry Night", Description = "A famous painting"
             };
-
-            object expectedValue = null;
-            _mockMemoryCache
-                .Setup(m => m.TryGetValue(It.IsAny<string>(), out expectedValue))
-                .Returns(false);
 
             _mockMediator
                 .Setup(m => m.Send(It.Is<GetPaintingDetailQuery>(q => q.Id == paintingId),
@@ -185,12 +173,8 @@ namespace ArtGallery.WebAPI.Tests
             var returnValue = okResult.Value.Should().BeAssignableTo<PaintingDetailDto>().Subject;
             returnValue.Id.Should().Be(paintingId);
 
-            // Verify mediator was called
             _mockMediator.Verify(m => m.Send(It.IsAny<GetPaintingDetailQuery>(),
                 It.IsAny<CancellationToken>()), Times.Once);
-
-            // Verify cache was updated
-            _mockCacheKeyService.Verify(c => c.AddKey(It.IsAny<string>()), Times.Once);
         }
 
         [Fact]
@@ -198,11 +182,6 @@ namespace ArtGallery.WebAPI.Tests
         {
             // Arrange
             var paintingId = Guid.NewGuid();
-
-            object expectedValue = null;
-            _mockMemoryCache
-                .Setup(m => m.TryGetValue(It.IsAny<string>(), out expectedValue))
-                .Returns(false);
 
             _mockMediator
                 .Setup(m => m.Send(It.Is<GetPaintingDetailQuery>(q => q.Id == paintingId),
@@ -216,7 +195,25 @@ namespace ArtGallery.WebAPI.Tests
             var problem = result.Result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
             problem.Status.Should().Be(StatusCodes.Status404NotFound);
             problem.Extensions["code"].Should().Be("not-found");
-            _mockMemoryCache.Verify(m => m.CreateEntry(It.IsAny<object>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task GetPainting_WhenPaintingNotFound_DoesNotCacheTheMiss()
+        {
+            // Arrange
+            var paintingId = Guid.NewGuid();
+            _mockMediator
+                .Setup(m => m.Send(It.Is<GetPaintingDetailQuery>(q => q.Id == paintingId),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync((PaintingDetailDto?)null);
+            await _controller.GetPainting(paintingId);
+
+            // Act
+            await _controller.GetPainting(paintingId);
+
+            // Assert
+            _mockMediator.Verify(m => m.Send(It.IsAny<GetPaintingDetailQuery>(),
+                It.IsAny<CancellationToken>()), Times.Exactly(2));
         }
 
         #endregion
@@ -242,9 +239,8 @@ namespace ArtGallery.WebAPI.Tests
                 .Setup(m => m.Send(command, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(response);
 
-            _mockCacheKeyService
-                .Setup(c => c.GetKeysStartingWith(It.IsAny<string>()))
-                .Returns(new List<string> { "Paintings_1", "Paintings_Detail_123" });
+            SetupPaintingsList();
+            await _controller.GetPaintings();
 
             // Act
             var result = await _controller.CreatePainting(command);
@@ -257,9 +253,9 @@ namespace ArtGallery.WebAPI.Tests
             var returnValue = createdAtResult.Value.Should().BeAssignableTo<PaintingDto>().Subject;
             returnValue.Id.Should().Be(paintingId);
 
-            // Verify cache was invalidated
-            _mockCacheKeyService.Verify(c => c.GetKeysStartingWith("Paintings"), Times.Once);
-            _mockMemoryCache.Verify(m => m.Remove(It.IsAny<string>()), Times.AtLeast(1));
+            // The cached list was dropped: the next read goes to the database again.
+            await _controller.GetPaintings();
+            VerifyPaintingsListLoaded(2);
         }
 
         [Fact]
@@ -311,9 +307,8 @@ namespace ArtGallery.WebAPI.Tests
                 .Setup(m => m.Send(command, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(response);
 
-            _mockCacheKeyService
-                .Setup(c => c.GetKeysStartingWith(It.IsAny<string>()))
-                .Returns(new List<string> { "Paintings_1", "Paintings_Detail_123" });
+            SetupPaintingsList();
+            await _controller.GetPaintings();
 
             // Act
             var result = await _controller.UpdatePainting(paintingId, command);
@@ -323,9 +318,8 @@ namespace ArtGallery.WebAPI.Tests
             var returnValue = okResult.Value.Should().BeAssignableTo<PaintingDto>().Subject;
             returnValue.Id.Should().Be(paintingId);
 
-            // Verify cache was invalidated
-            _mockCacheKeyService.Verify(c => c.GetKeysStartingWith("Paintings"), Times.Once);
-            _mockMemoryCache.Verify(m => m.Remove(It.IsAny<string>()), Times.AtLeast(1));
+            await _controller.GetPaintings();
+            VerifyPaintingsListLoaded(2);
         }
 
         [Fact]
@@ -387,18 +381,16 @@ namespace ArtGallery.WebAPI.Tests
                     It.IsAny<CancellationToken>()))
                 .ReturnsAsync(response);
 
-            _mockCacheKeyService
-                .Setup(c => c.GetKeysStartingWith(It.IsAny<string>()))
-                .Returns(new List<string> { "Paintings_1", "Paintings_Detail_123" });
+            SetupPaintingsList();
+            await _controller.GetPaintings();
 
             // Act
             var result = await _controller.DeletePainting(paintingId);
 
             // Assert
             result.Should().BeOfType<OkObjectResult>();
-
-            // Verify cache was invalidated
-            _mockCacheKeyService.Verify(c => c.GetKeysStartingWith("Paintings"), Times.Once);
+            await _controller.GetPaintings();
+            VerifyPaintingsListLoaded(2);
         }
 
         [Fact]

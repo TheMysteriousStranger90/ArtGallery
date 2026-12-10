@@ -1,4 +1,3 @@
-using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
 using ArtGallery.Application.Features.Paintings.Commands;
 using ArtGallery.Application.Features.Paintings.Queries;
@@ -10,7 +9,7 @@ using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace ArtGallery.WebAPI.Controllers;
 
@@ -20,24 +19,31 @@ namespace ArtGallery.WebAPI.Controllers;
 [ApiVersion("1.0")]
 public class PaintingsController : ControllerBase
 {
-    private const string PaintingsCacheKey = "Paintings";
-    private static readonly SemaphoreSlim semaphore = new SemaphoreSlim(1, 1);
-    private readonly IMemoryCache _memoryCache;
-    private readonly ICacheKeyService _cacheKeyService;
+    // Every cached paintings entry carries this tag, so one call invalidates them all.
+    private const string PaintingsCacheTag = "paintings";
+    private static readonly string[] PaintingsCacheTags = [PaintingsCacheTag];
 
+    private static readonly HybridCacheEntryOptions ListCacheOptions = new()
+    {
+        Expiration = TimeSpan.FromMinutes(5),
+        LocalCacheExpiration = TimeSpan.FromMinutes(5)
+    };
+
+    private static readonly HybridCacheEntryOptions DetailCacheOptions = new()
+    {
+        Expiration = TimeSpan.FromMinutes(10),
+        LocalCacheExpiration = TimeSpan.FromMinutes(10)
+    };
+
+    private readonly HybridCache _cache;
     private readonly IMediator _mediator;
     private readonly ILogger<PaintingsController> _logger;
 
-    public PaintingsController(
-        IMediator mediator,
-        ILogger<PaintingsController> logger,
-        IMemoryCache memoryCache,
-        ICacheKeyService cacheKeyService)
+    public PaintingsController(IMediator mediator, ILogger<PaintingsController> logger, HybridCache cache)
     {
         _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _memoryCache = memoryCache ?? throw new ArgumentNullException(nameof(memoryCache));
-        _cacheKeyService = cacheKeyService ?? throw new ArgumentNullException(nameof(cacheKeyService));
+        _cache = cache ?? throw new ArgumentNullException(nameof(cache));
     }
 
     /// <summary>
@@ -56,7 +62,8 @@ public class PaintingsController : ControllerBase
         [FromQuery] PaintType? paintType = null,
         [FromQuery] int? fromYear = null,
         [FromQuery] int? toYear = null,
-        [FromQuery] string sort = "title")
+        [FromQuery] string sort = "title",
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation(
             "Getting paintings with filters: pageIndex={PageIndex}, pageSize={PageSize}, search={Search}, " +
@@ -64,66 +71,31 @@ public class PaintingsController : ControllerBase
             "fromYear={FromYear}, toYear={ToYear}, sort={Sort}",
             pageIndex, pageSize, search, artistId, genreId, museumId, paintType, fromYear, toYear, sort);
 
-        // Create a cache key based on all query parameters
-        string cacheKey =
-            $"{PaintingsCacheKey}_{pageIndex}_{pageSize}_{search}_{artistId}_{genreId}_{museumId}_{paintType}_{fromYear}_{toYear}_{sort}";
-
-        // Try to get from cache first
-        if (!_memoryCache.TryGetValue(cacheKey, out Pagination<PaintingDto>? paintingResult))
+        var query = new GetPaintingsListQuery
         {
-            try
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            Search = search,
+            ArtistId = artistId,
+            GenreId = genreId,
+            MuseumId = museumId,
+            PaintType = paintType,
+            FromYear = fromYear,
+            ToYear = toYear,
+            Sort = sort
+        };
+
+        var cacheKey =
+            $"{PaintingsCacheTag}:list:{pageIndex}:{pageSize}:{search}:{artistId}:{genreId}:{museumId}:{paintType}:{fromYear}:{toYear}:{sort}";
+
+        // HybridCache runs the factory once per key even under concurrent requests (stampede protection).
+        var paintingResult = await _cache.GetOrCreateAsync(cacheKey,
+            async token =>
             {
-                // Use semaphore to prevent cache stampede
-                await semaphore.WaitAsync();
-
-                // Double-check after acquiring the lock
-                if (!_memoryCache.TryGetValue(cacheKey, out paintingResult))
-                {
-                    _logger.LogInformation("Paintings not found in cache. Fetching from database.");
-
-                    var query = new GetPaintingsListQuery
-                    {
-                        PageIndex = pageIndex,
-                        PageSize = pageSize,
-                        Search = search,
-                        ArtistId = artistId,
-                        GenreId = genreId,
-                        MuseumId = museumId,
-                        PaintType = paintType,
-                        FromYear = fromYear,
-                        ToYear = toYear,
-                        Sort = sort
-                    };
-
-                    paintingResult = await _mediator.Send(query);
-
-                    // Set up cache options
-                    var cacheEntryOptions = new MemoryCacheEntryOptions
-                    {
-                        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5),
-                        SlidingExpiration = TimeSpan.FromMinutes(2),
-                        Priority = CacheItemPriority.Normal,
-                        Size = 1024
-                    };
-
-                    // Add to cache and register cache key
-                    _memoryCache.Set(cacheKey, paintingResult, cacheEntryOptions);
-                    _cacheKeyService.AddKey(cacheKey);
-                }
-                else
-                {
-                    _logger.LogInformation("Paintings found in cache after acquiring lock.");
-                }
-            }
-            finally
-            {
-                semaphore.Release();
-            }
-        }
-        else
-        {
-            _logger.LogInformation("Paintings found in cache.");
-        }
+                _logger.LogInformation("Paintings list is not cached; loading it from the database");
+                return await _mediator.Send(query, token);
+            },
+            ListCacheOptions, PaintingsCacheTags, cancellationToken);
 
         return Ok(paintingResult);
     }
@@ -132,54 +104,30 @@ public class PaintingsController : ControllerBase
     /// Get a specific painting by ID
     /// </summary>
     /// <param name="id">Painting ID</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Detailed information about the painting</returns>
     [HttpGet("{id}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(PaintingDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<PaintingDetailDto>> GetPainting(Guid id)
+    public async Task<ActionResult<PaintingDetailDto>> GetPainting(Guid id, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting painting details for ID: {PaintingId}", id);
 
-        // Create a cache key for individual painting
-        string cacheKey = $"{PaintingsCacheKey}_Detail_{id}";
+        var cacheKey = $"{PaintingsCacheTag}:detail:{id}";
 
-        // Try to get from cache first
-        if (!_memoryCache.TryGetValue(cacheKey, out PaintingDetailDto? paintingDetail))
-        {
-            try
+        var paintingDetail = await _cache.GetOrCreateAsync(cacheKey,
+            async token =>
             {
-                await semaphore.WaitAsync();
+                _logger.LogInformation("Painting {PaintingId} is not cached; loading it from the database", id);
+                return await _mediator.Send(new GetPaintingDetailQuery { Id = id }, token);
+            },
+            DetailCacheOptions, PaintingsCacheTags, cancellationToken);
 
-                if (!_memoryCache.TryGetValue(cacheKey, out paintingDetail))
-                {
-                    _logger.LogInformation("Painting details not found in cache. Fetching from database.");
-
-                    paintingDetail = await _mediator.Send(new GetPaintingDetailQuery { Id = id });
-
-                    // A missing painting is not cached: it may be created later.
-                    if (paintingDetail != null)
-                    {
-                        var cacheEntryOptions = new MemoryCacheEntryOptions
-                        {
-                            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10),
-                            SlidingExpiration = TimeSpan.FromMinutes(5),
-                            Priority = CacheItemPriority.Normal
-                        };
-
-                        _memoryCache.Set(cacheKey, paintingDetail, cacheEntryOptions);
-                        _cacheKeyService.AddKey(cacheKey);
-                    }
-                }
-            }
-            finally
-            {
-                semaphore.Release();
-            }
-        }
-        else
+        if (paintingDetail is null)
         {
-            _logger.LogInformation("Painting details found in cache.");
+            // A missing painting is not kept in the cache: it may be created later.
+            await _cache.RemoveAsync(cacheKey, cancellationToken);
         }
 
         return paintingDetail is null
@@ -210,8 +158,7 @@ public class PaintingsController : ControllerBase
             return ProblemResults.From(response);
         }
 
-        // Invalidate cache after creating a painting
-        InvalidatePaintingsCache();
+        await InvalidatePaintingsCacheAsync();
 
         return CreatedAtAction(
             nameof(GetPainting),
@@ -250,13 +197,7 @@ public class PaintingsController : ControllerBase
             return ProblemResults.From(response);
         }
 
-        // Invalidate cache after updating
-        InvalidatePaintingsCache();
-
-        // Also remove specific painting detail cache
-        var detailCacheKey = $"{PaintingsCacheKey}_Detail_{paintingId}";
-        _memoryCache.Remove(detailCacheKey);
-        _cacheKeyService.RemoveKey(detailCacheKey);
+        await InvalidatePaintingsCacheAsync();
 
         return Ok(response.Painting);
     }
@@ -284,13 +225,7 @@ public class PaintingsController : ControllerBase
             return ProblemResults.From(response);
         }
 
-        // Invalidate cache after deletion
-        InvalidatePaintingsCache();
-
-        // Also remove specific painting detail cache
-        var detailCacheKey = $"{PaintingsCacheKey}_Detail_{id}";
-        _memoryCache.Remove(detailCacheKey);
-        _cacheKeyService.RemoveKey(detailCacheKey);
+        await InvalidatePaintingsCacheAsync();
 
         return Ok(new { message = response.Message });
     }
@@ -367,19 +302,13 @@ public class PaintingsController : ControllerBase
 
 
     /// <summary>
-    /// Invalidates all paintings-related cache entries
+    /// Invalidates every cached paintings list and painting detail.
     /// </summary>
-    private void InvalidatePaintingsCache()
+    private async Task InvalidatePaintingsCacheAsync()
     {
-        var keysToRemove = _cacheKeyService.GetKeysStartingWith(PaintingsCacheKey);
-
-        foreach (var key in keysToRemove)
-        {
-            _memoryCache.Remove(key);
-            _cacheKeyService.RemoveKey(key);
-        }
-
-        _logger.LogInformation("Invalidated {Count} painting cache entries", keysToRemove.Count());
+        // Not tied to the request token: the write has already happened, so the cache must follow it.
+        await _cache.RemoveByTagAsync(PaintingsCacheTag, CancellationToken.None);
+        _logger.LogInformation("Invalidated the paintings cache");
     }
 }
 

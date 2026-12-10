@@ -1,5 +1,3 @@
-using ArtGallery.Application.Contracts;
-using ArtGallery.Application.Contracts.Cache;
 using ArtGallery.Application.Mapping;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +21,6 @@ public static class ApplicationServicesExtensions
         });
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblies(AppDomain.CurrentDomain.GetAssemblies()));
 
-        services.AddSingleton<ICacheKeyService, CacheKeyService>();
 
         return services;
     }

@@ -38,7 +38,8 @@ builder.Services.UseHttpClientMetrics();
 builder.ConfigureDataProtection();
 
 // Configure additional services
-builder.Services.AddMemoryCache();
+// In-memory only (single instance); add an IDistributedCache (e.g. Redis) to give it a shared second level.
+builder.Services.AddHybridCache();
 builder.Services.AddScoped<ILoggedInUserService, LoggedInUserService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllers();
