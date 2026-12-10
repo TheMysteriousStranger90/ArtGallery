@@ -54,7 +54,9 @@ public static class ProblemResults
     {
         var problem = new ProblemDetails
         {
-            Status = statusCode, Title = ReasonPhrases.GetReasonPhrase(statusCode), Detail = detail
+            Status = statusCode,
+            Title = ReasonPhrases.GetReasonPhrase(statusCode),
+            Detail = detail
         };
         problem.Extensions[ProblemCodes.ExtensionName] = ProblemCodes.ForStatus(statusCode);
         return new ProblemDetailsActionResult(problem);
