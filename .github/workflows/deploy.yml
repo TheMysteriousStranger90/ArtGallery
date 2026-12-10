@@ -14,21 +14,23 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
+    # docker compose reads variable values from .env next to docker-compose.yml
     - name: Setup environment variables
       run: |
-        echo "JWT_KEY=${{ secrets.JWT_KEY }}" >> .env.production
-        echo "JWT_ISSUER=${{ secrets.JWT_ISSUER }}" >> .env.production
-        echo "JWT_AUDIENCE=${{ secrets.JWT_AUDIENCE }}" >> .env.production
+        echo "DB_PASSWORD=${{ secrets.DB_PASSWORD }}" >> .env
+        echo "JWT_KEY=${{ secrets.JWT_KEY }}" >> .env
+        echo "JWT_ISSUER=${{ secrets.JWT_ISSUER }}" >> .env
+        echo "JWT_AUDIENCE=${{ secrets.JWT_AUDIENCE }}" >> .env
 
     - name: Deploy with Docker Compose
       run: |
         # Update image to latest
         export IMAGE_TAG=latest
-        docker-compose -f docker-compose.yml down
-        docker-compose -f docker-compose.yml pull
-        docker-compose -f docker-compose.yml up -d
+        docker compose -f docker-compose.yml down
+        docker compose -f docker-compose.yml pull
+        docker compose -f docker-compose.yml up -d
 
     - name: Health Check
       run: |

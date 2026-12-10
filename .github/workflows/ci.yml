@@ -8,17 +8,17 @@ on:
 
 jobs:
   build-and-test:
-    name: Build & Test (.NET 8)
+    name: Build & Test (.NET 10)
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+      - name: Setup .NET (SDK from global.json)
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '8.0.x'
+          global-json-file: global.json
 
       - name: Restore
         run: dotnet restore ArtGallery.slnx
@@ -31,12 +31,12 @@ jobs:
           dotnet test ArtGallery.slnx
           -c Release
           --no-build
-          --logger "trx;LogFileName=results.trx"
+          --logger "trx;LogFilePrefix=results"
           --results-directory ./TestResults
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: ./TestResults/*.trx
