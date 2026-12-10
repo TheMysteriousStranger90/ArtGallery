@@ -3,6 +3,7 @@ using ArtGallery.Application.Features.Paintings.Commands;
 using ArtGallery.Application.Features.Paintings.Queries;
 using ArtGallery.Application.Helpers;
 using ArtGallery.Domain.Entities.Enums;
+using ArtGallery.WebAPI.Caching;
 using ArtGallery.WebAPI.Errors;
 using ArtGallery.WebAPI.Extensions;
 using Asp.Versioning;
@@ -20,7 +21,7 @@ namespace ArtGallery.WebAPI.Controllers;
 public class PaintingsController : ControllerBase
 {
     // Every cached paintings entry carries this tag, so one call invalidates them all.
-    private const string PaintingsCacheTag = "paintings";
+    private const string PaintingsCacheTag = CacheTags.Paintings;
     private static readonly string[] PaintingsCacheTags = [PaintingsCacheTag];
 
     private static readonly HybridCacheEntryOptions ListCacheOptions = new()

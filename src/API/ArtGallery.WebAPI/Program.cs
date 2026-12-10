@@ -1,14 +1,10 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.Extensions;
-using ArtGallery.Identity.Context;
 using ArtGallery.Identity.Extensions;
-using ArtGallery.Identity.SeedData;
 using ArtGallery.Infrastructure.Extensions;
-using ArtGallery.Persistence.Context;
 using ArtGallery.Persistence.Extensions;
 using ArtGallery.WebAPI.Extensions;
 using ArtGallery.WebAPI.Services;
-using Microsoft.EntityFrameworkCore;
 using Prometheus;
 using Serilog;
 
@@ -83,73 +79,42 @@ app.UseRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-app.UseMetricServer(9091);
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
 app.UseHttpsRedirection();
-app.UseCors(CorsExtensions.PolicyName);
 app.UseRouting();
 
-// After UseRouting, so the [EnableRateLimiting] metadata of the selected endpoint is visible.
+// After UseRouting: these need the selected endpoint (metrics label, CORS and rate-limit metadata).
+app.UseHttpMetrics();
+app.UseCors(CorsExtensions.PolicyName);
 app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
-app.UseHttpMetrics();
-app.MapMetrics();
 app.MapHealthChecks("/health");
-
-// Initialize databases and seed data
-using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
-    var logger = Log.ForContext<Program>();
-
-    try
-    {
-        logger.Information("Starting database initialization...");
-
-        // Get DbContext instances
-        var artGalleryContext = services.GetRequiredService<ArtGalleryDbContext>();
-        var identityContext = services.GetRequiredService<ArtGalleryIdentityDbContext>();
-
-        /*
-        // Ensure databases are created
-        await artGalleryContext.Database.EnsureCreatedAsync();
-        await identityContext.Database.EnsureCreatedAsync();
-        */
-
-        // Run migrations
-        await artGalleryContext.Database.MigrateAsync();
-        await identityContext.Database.MigrateAsync();
-
-        logger.Information("Database initialization completed");
-
-        // Seed data
-        logger.Information("Starting application seeding...");
-        var seedDemoUsers = app.Environment.IsDevelopment()
-                            || app.Configuration.GetValue<bool>(SeedDataUserInitializer.DemoUsersConfigurationKey);
-        await SeedDataUserInitializer.InitializeAsync(services, seedDemoUsers);
-        logger.Information("Application seeding completed");
-    }
-    catch (Exception ex)
-    {
-        logger.Fatal(ex, "An error occurred during database initialization or application seeding");
-        throw;
-    }
-}
+app.MapDevelopmentMetrics();
 
 try
 {
+    await app.InitializeDatabasesAsync();
+
     Log.Information("Starting ArtGallery WebAPI");
-    app.Run();
+    await app.RunAsync();
 }
-catch (Exception ex)
+catch (Exception ex) when (ex is not HostAbortedException)
 {
-    Log.Fatal(ex, "Application terminated unexpectedly");
+    // Outermost boundary: record why the process stops, then let it fail with a non-zero exit code.
+    Log.Fatal(ex, "ArtGallery WebAPI terminated unexpectedly");
+    throw;
 }
 finally
 {
-    Log.CloseAndFlush();
+    await Log.CloseAndFlushAsync();
 }
 
 public partial class Program;

@@ -8,13 +8,17 @@ using FluentAssertions;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 
 namespace ArtGallery.WebAPI.Tests
 {
-    public class ExhibitionsControllerTests
+    public sealed class ExhibitionsControllerTests : IDisposable
     {
+        private readonly ServiceProvider _cacheServices =
+            new ServiceCollection().AddHybridCache().Services.BuildServiceProvider();
         private readonly Mock<IMediator> _mockMediator;
         private readonly Mock<ILogger<ExhibitionsController>> _mockLogger;
         private readonly ExhibitionsController _controller;
@@ -23,8 +27,11 @@ namespace ArtGallery.WebAPI.Tests
         {
             _mockMediator = new Mock<IMediator>();
             _mockLogger = new Mock<ILogger<ExhibitionsController>>();
-            _controller = new ExhibitionsController(_mockMediator.Object, _mockLogger.Object);
+            _controller = new ExhibitionsController(_mockMediator.Object, _mockLogger.Object,
+                _cacheServices.GetRequiredService<HybridCache>());
         }
+
+        public void Dispose() => _cacheServices.Dispose();
 
         #region GetExhibitions
 

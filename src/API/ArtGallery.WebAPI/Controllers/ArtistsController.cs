@@ -2,12 +2,14 @@ using ArtGallery.Application.DTOs;
 using ArtGallery.Application.Features.Artists.Commands;
 using ArtGallery.Application.Features.Artists.Queries;
 using ArtGallery.Application.Helpers;
+using ArtGallery.WebAPI.Caching;
 using ArtGallery.WebAPI.Errors;
 using ArtGallery.WebAPI.Extensions;
 using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace ArtGallery.WebAPI.Controllers;
 
@@ -19,11 +21,13 @@ public class ArtistsController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly ILogger<ArtistsController> _logger;
+    private readonly HybridCache _cache;
 
-    public ArtistsController(IMediator mediator, ILogger<ArtistsController> logger)
+    public ArtistsController(IMediator mediator, ILogger<ArtistsController> logger, HybridCache cache)
     {
         _mediator = mediator;
         _logger = logger;
+        _cache = cache;
     }
 
     /// <summary>
@@ -149,7 +153,13 @@ public class ArtistsController : ControllerBase
 
         var response = await _mediator.Send(command, cancellationToken);
 
-        return response.Success ? Ok(response.Artist) : ProblemResults.From(response);
+        if (!response.Success)
+        {
+            return ProblemResults.From(response);
+        }
+
+        await InvalidatePaintingsCacheAsync();
+        return Ok(response.Artist);
     }
 
     /// <summary>
@@ -170,7 +180,13 @@ public class ArtistsController : ControllerBase
 
         var response = await _mediator.Send(new DeleteArtistCommand { Id = id }, cancellationToken);
 
-        return response.Success ? Ok(new { message = response.Message }) : ProblemResults.From(response);
+        if (!response.Success)
+        {
+            return ProblemResults.From(response);
+        }
+
+        await InvalidatePaintingsCacheAsync();
+        return Ok(new { message = response.Message });
     }
 
     /// <summary>
@@ -237,5 +253,14 @@ public class ArtistsController : ControllerBase
             cancellationToken);
 
         return result.Success ? Ok(new { message = result.Message }) : ProblemResults.From(result);
+    }
+
+    /// <summary>
+    /// Cached paintings show artist names and exhibitions: drop them after a successful write here.
+    /// </summary>
+    private async Task InvalidatePaintingsCacheAsync()
+    {
+        // Not the request token: the write has already happened, so the cache must follow it.
+        await _cache.RemoveByTagAsync(CacheTags.Paintings, CancellationToken.None);
     }
 }

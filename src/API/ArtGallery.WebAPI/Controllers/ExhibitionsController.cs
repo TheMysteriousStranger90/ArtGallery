@@ -1,11 +1,13 @@
 using ArtGallery.Application.DTOs;
 using ArtGallery.Application.Features.Exhibitions.Commands;
 using ArtGallery.Application.Features.Exhibitions.Queries;
+using ArtGallery.WebAPI.Caching;
 using ArtGallery.WebAPI.Errors;
 using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace ArtGallery.WebAPI.Controllers;
 
@@ -17,11 +19,13 @@ public class ExhibitionsController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly ILogger<ExhibitionsController> _logger;
+    private readonly HybridCache _cache;
 
-    public ExhibitionsController(IMediator mediator, ILogger<ExhibitionsController> logger)
+    public ExhibitionsController(IMediator mediator, ILogger<ExhibitionsController> logger, HybridCache cache)
     {
         _mediator = mediator;
         _logger = logger;
+        _cache = cache;
     }
 
     /// <summary>
@@ -137,9 +141,14 @@ public class ExhibitionsController : ControllerBase
 
         var response = await _mediator.Send(command, cancellationToken);
 
-        return response.Success
-            ? CreatedAtAction(nameof(GetExhibitionById), new { id = response.Exhibition!.Id }, response.Exhibition)
-            : ProblemResults.From(response);
+        if (!response.Success)
+        {
+            return ProblemResults.From(response);
+        }
+
+        // A new exhibition may already list paintings.
+        await InvalidatePaintingsCacheAsync();
+        return CreatedAtAction(nameof(GetExhibitionById), new { id = response.Exhibition!.Id }, response.Exhibition);
     }
 
     /// <summary>
@@ -168,7 +177,13 @@ public class ExhibitionsController : ControllerBase
 
         var response = await _mediator.Send(command, cancellationToken);
 
-        return response.Success ? Ok(response.Exhibition) : ProblemResults.From(response);
+        if (!response.Success)
+        {
+            return ProblemResults.From(response);
+        }
+
+        await InvalidatePaintingsCacheAsync();
+        return Ok(response.Exhibition);
     }
 
     /// <summary>
@@ -189,7 +204,13 @@ public class ExhibitionsController : ControllerBase
 
         var response = await _mediator.Send(new DeleteExhibitionCommand { Id = id }, cancellationToken);
 
-        return response.Success ? Ok(new { message = response.Message }) : ProblemResults.From(response);
+        if (!response.Success)
+        {
+            return ProblemResults.From(response);
+        }
+
+        await InvalidatePaintingsCacheAsync();
+        return Ok(new { message = response.Message });
     }
 
     /// <summary>
@@ -214,7 +235,13 @@ public class ExhibitionsController : ControllerBase
             new AddPaintingToExhibitionCommand { ExhibitionId = exhibitionId, PaintingId = paintingId },
                 cancellationToken);
 
-        return response.Success ? Ok(new { message = response.Message }) : ProblemResults.From(response);
+        if (!response.Success)
+        {
+            return ProblemResults.From(response);
+        }
+
+        await InvalidatePaintingsCacheAsync();
+        return Ok(new { message = response.Message });
     }
 
     /// <summary>
@@ -240,6 +267,21 @@ public class ExhibitionsController : ControllerBase
             new RemovePaintingFromExhibitionCommand { ExhibitionId = exhibitionId, PaintingId = paintingId },
                 cancellationToken);
 
-        return response.Success ? Ok(new { message = response.Message }) : ProblemResults.From(response);
+        if (!response.Success)
+        {
+            return ProblemResults.From(response);
+        }
+
+        await InvalidatePaintingsCacheAsync();
+        return Ok(new { message = response.Message });
+    }
+
+    /// <summary>
+    /// Cached paintings show artist names and exhibitions: drop them after a successful write here.
+    /// </summary>
+    private async Task InvalidatePaintingsCacheAsync()
+    {
+        // Not the request token: the write has already happened, so the cache must follow it.
+        await _cache.RemoveByTagAsync(CacheTags.Paintings, CancellationToken.None);
     }
 }

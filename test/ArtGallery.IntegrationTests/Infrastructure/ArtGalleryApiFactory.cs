@@ -112,6 +112,10 @@ public sealed class ArtGalleryApiFactory : WebApplicationFactory<Program>, IAsyn
     {
         builder.UseEnvironment(EnvironmentName);
 
+        // Program configures Serilog while it creates the builder, before ConfigureAppConfiguration
+        // below applies: host settings are visible that early. No Elasticsearch sink in tests.
+        builder.UseSetting("ELASTICSEARCH_URI", string.Empty);
+
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
             configuration.AddInMemoryCollection(new Dictionary<string, string?>

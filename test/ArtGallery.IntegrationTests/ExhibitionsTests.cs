@@ -118,6 +118,25 @@ public sealed class ExhibitionsTests(ArtGalleryApiFactory factory)
             .Should().Equal(paintingIds[1]);
     }
 
+    [Fact]
+    public async Task AddPaintingToExhibition_ShowsTheExhibitionInTheCachedPaintingDetail()
+    {
+        using var client = await CreateAdminClientAsync();
+        var paintingId = await GetSeededPaintingIdAsync();
+        var exhibitionId = await CreateExhibitionAsync(client);
+        await client.GetFromJsonAsync<JsonElement>($"/api/paintings/{paintingId}"); // caches the detail
+
+        using var added = await client.PostAsync($"/api/exhibitions/{exhibitionId}/paintings/{paintingId}",
+            content: null);
+        var detail = await client.GetFromJsonAsync<JsonElement>($"/api/paintings/{paintingId}");
+
+        using var deleted = await client.DeleteAsync($"/api/exhibitions/{exhibitionId}");
+        added.StatusCode.Should().Be(HttpStatusCode.OK);
+        detail.GetProperty("exhibitions").EnumerateArray()
+            .Select(e => e.GetProperty("id").GetGuid())
+            .Should().Contain(exhibitionId);
+    }
+
     private async Task<HttpClient> CreateAdminClientAsync()
     {
         return factory.CreateApiClient(await factory.GetAccessTokenAsync(TestUser.Administrator));
