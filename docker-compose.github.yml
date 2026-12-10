@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   artgallery.webapi:
     image: ${DOCKERHUB_USERNAME}/artgallery.webapi:${GITHUB_SHA}
@@ -11,22 +9,31 @@ services:
       - "8081:8081"
     environment:
       - CERTIFICATE_PATH=/certificates
-      - DataProtection__KeysPath=/root/.aspnet/DataProtection-Keys
+      - DataProtection__KeysPath=/home/app/.aspnet/DataProtection-Keys
       - Cors__AllowedOrigins__0=https://localhost:8083
       - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__ArtGalleryDbConnection=Server=sqlserver;Database=ArtGalleryDB;User=sa;Password=${DB_PASSWORD};TrustServerCertificate=True;Encrypt=False;
-      - ConnectionStrings__ArtGalleryIdentityDbConnection=Server=sqlserver;Database=ArtGalleryIdentityDB;User=sa;Password=${DB_PASSWORD};TrustServerCertificate=True;Encrypt=False;
-      - JWT_KEY=${JWT_KEY}
-      - JWT_ISSUER=${JWT_ISSUER}
-      - JWT_AUDIENCE=${JWT_AUDIENCE}
+      - ConnectionStrings__ArtGalleryDbConnection=Server=sqlserver;Database=ArtGalleryDB;User=sa;Password=${DB_PASSWORD:?Set DB_PASSWORD in .env};TrustServerCertificate=True;Encrypt=False;
+      - ConnectionStrings__ArtGalleryIdentityDbConnection=Server=sqlserver;Database=ArtGalleryIdentityDB;User=sa;Password=${DB_PASSWORD:?Set DB_PASSWORD in .env};TrustServerCertificate=True;Encrypt=False;
+      - JwtSettings__Key=${JWT_KEY:?Set JWT_KEY in .env}
+      - JwtSettings__Issuer=${JWT_ISSUER:?Set JWT_ISSUER in .env}
+      - JwtSettings__Audience=${JWT_AUDIENCE:?Set JWT_AUDIENCE in .env}
+      - JwtSettings__DurationInMinutes=${JWT_DURATION_MINUTES:-60}
+      - CloudinarySettings__CloudName=${CLOUDINARYSETTINGS__CLOUDNAME:-}
+      - CloudinarySettings__ApiKey=${CLOUDINARYSETTINGS__APIKEY:-}
+      - CloudinarySettings__ApiSecret=${CLOUDINARYSETTINGS__APISECRET:-}
+      - AutoMapper__LicenseKey=${AUTOMAPPER_LICENSE_KEY:-}
       - ELASTICSEARCH_URI=http://elasticsearch:9200
-      - OTEL_ENDPOINT=http://otel-collector:4317
+      - Serilog__MinimumLevel__Default=Information
+      - Serilog__MinimumLevel__Override__Microsoft.AspNetCore=Warning
+      - Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore=Warning
+      - Serilog__WriteTo__0__Name=Console
+      - OpenTelemetry__OtlpEndpoint=http://otel-collector:4317
     depends_on:
       - sqlserver
       - elasticsearch
       - otel-collector
     volumes:
-      - data_protection_keys:/root/.aspnet/DataProtection-Keys
+      - data_protection_keys:/home/app/.aspnet/DataProtection-Keys
       - ./certificates:/certificates
     networks:
       - art-gallery-network
@@ -36,7 +43,7 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
       - ACCEPT_EULA=Y
-      - SA_PASSWORD=YourStrong!Password
+      - MSSQL_SA_PASSWORD=${DB_PASSWORD:?Set DB_PASSWORD in .env}
       - MSSQL_PID=Express
     volumes:
       - sqlserver-data:/var/opt/mssql
