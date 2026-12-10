@@ -38,7 +38,7 @@ public class ArtistSpecification : BaseSpecification<Artist>
                 break;
         }
 
-        ApplyPaging(artistParams.PageSize * (artistParams.PageIndex - 1), artistParams.PageSize);
+        ApplyPaging(artistParams.Skip, artistParams.PageSize);
     }
 
     public ArtistSpecification(Guid id) : base(x => x.Id == id)

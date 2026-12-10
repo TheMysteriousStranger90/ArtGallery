@@ -5,7 +5,6 @@ using ArtGallery.Domain.Common;
 using ArtGallery.Persistence.Context;
 using ArtGallery.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 
 namespace ArtGallery.Persistence;
 
@@ -13,8 +12,6 @@ public class UnitOfWork : IUnitOfWork
 {
     private readonly ArtGalleryDbContext _context;
     private Hashtable? _repositories;
-    private IDbContextTransaction? _transaction;
-    private bool _disposed;
 
     private IArtistRepository? _artistRepository;
     private IPaintingRepository? _paintingRepository;
@@ -116,26 +113,4 @@ public class UnitOfWork : IUnitOfWork
             }
         });
     }
-
-    public void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    protected virtual void Dispose(bool disposing)
-    {
-        if (!_disposed)
-        {
-            if (disposing)
-            {
-                _transaction?.Dispose();
-                _context.Dispose();
-            }
-        }
-
-        _disposed = true;
-    }
 }
-
-

@@ -33,6 +33,7 @@ public static class PersistenceServiceExtensions
         services.AddScoped<IMuseumRepository, MuseumRepository>();
         services.AddScoped<IUserFavoritesRepository, UserFavoritesRepository>();
         services.AddScoped<IImageRepository, ImageRepository>();
+        services.AddScoped<ITagRepository, TagRepository>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

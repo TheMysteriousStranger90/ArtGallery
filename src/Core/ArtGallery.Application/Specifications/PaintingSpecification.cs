@@ -60,7 +60,7 @@ public class PaintingSpecification : BaseSpecification<Painting>
                 break;
         }
 
-        ApplyPaging(paintingParams.PageSize * (paintingParams.PageIndex - 1), paintingParams.PageSize);
+        ApplyPaging(paintingParams.Skip, paintingParams.PageSize);
     }
 
     public PaintingSpecification(Guid id) : base(x => x.Id == id)
