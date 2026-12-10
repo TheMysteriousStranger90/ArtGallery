@@ -10,7 +10,7 @@ public sealed class ExternalAuthCommandValidator : AbstractValidator<ExternalAut
             .NotEmpty().WithMessage("Provider is required")
             .Equal(ExternalAuthCommand.MicrosoftProvider).WithMessage("Invalid provider");
 
-        RuleFor(x => x.AccessToken)
-            .NotEmpty().WithMessage("Access token is required");
+        RuleFor(x => x.IdToken)
+            .NotEmpty().WithMessage("ID token is required");
     }
 }

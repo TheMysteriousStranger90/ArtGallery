@@ -16,6 +16,8 @@ services:
       - ASPNETCORE_HTTPS_PORTS=8081
       # Prometheus scrapes /metrics here; the port is not published to the host.
       - Metrics__Port=9091
+      # Public client id of the app registration (the same one wwwroot/index.html signs in with).
+      - MicrosoftAuth__ClientId=${MICROSOFT_CLIENT_ID:-a885e2d0-5ae7-45bf-a2e2-ba54faa16c2d}
       - ConnectionStrings__ArtGalleryDbConnection=Server=sqlserver;Database=ArtGalleryDB;User=sa;Password=${DB_PASSWORD:?Set DB_PASSWORD in .env};TrustServerCertificate=True;Encrypt=False;
       - ConnectionStrings__ArtGalleryIdentityDbConnection=Server=sqlserver;Database=ArtGalleryIdentityDB;User=sa;Password=${DB_PASSWORD:?Set DB_PASSWORD in .env};TrustServerCertificate=True;Encrypt=False;
       - JwtSettings__Key=${JWT_KEY:?Set JWT_KEY in .env}

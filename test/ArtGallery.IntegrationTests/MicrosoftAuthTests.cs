@@ -13,10 +13,10 @@ public sealed class MicrosoftAuthTests(ArtGalleryApiFactory factory)
     [Fact]
     public async Task MicrosoftAuth_WithNewMicrosoftAccount_CreatesUserAndReturnsToken()
     {
-        var accessToken = RegisterMicrosoftProfile("new.person@example.com");
+        var idToken = RegisterMicrosoftProfile("new.person@example.com");
         using var client = CreateClient();
 
-        using var response = await PostMicrosoftAuthAsync(client, accessToken);
+        using var response = await PostMicrosoftAuthAsync(client, idToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -28,12 +28,12 @@ public sealed class MicrosoftAuthTests(ArtGalleryApiFactory factory)
     [Fact]
     public async Task MicrosoftAuth_WithAlreadyLinkedMicrosoftAccount_SignsInSameUser()
     {
-        var accessToken = RegisterMicrosoftProfile("returning.person@example.com");
+        var idToken = RegisterMicrosoftProfile("returning.person@example.com");
         using var client = CreateClient();
-        using var first = await PostMicrosoftAuthAsync(client, accessToken);
+        using var first = await PostMicrosoftAuthAsync(client, idToken);
         var firstBody = await first.Content.ReadFromJsonAsync<JsonElement>();
 
-        using var response = await PostMicrosoftAuthAsync(client, accessToken);
+        using var response = await PostMicrosoftAuthAsync(client, idToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -44,21 +44,21 @@ public sealed class MicrosoftAuthTests(ArtGalleryApiFactory factory)
     [Fact]
     public async Task MicrosoftAuth_WithEmailOfExistingLocalAccount_ReturnsConflictWithoutSigningIn()
     {
-        var accessToken = RegisterMicrosoftProfile(TestUser.RegularUser.Email);
+        var idToken = RegisterMicrosoftProfile(TestUser.RegularUser.Email);
         using var client = CreateClient();
 
-        using var response = await PostMicrosoftAuthAsync(client, accessToken);
+        using var response = await PostMicrosoftAuthAsync(client, idToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.Content.ReadAsStringAsync()).Should().NotContain("token");
     }
 
     [Fact]
-    public async Task MicrosoftAuth_WithTokenRejectedByMicrosoft_ReturnsUnauthorized()
+    public async Task MicrosoftAuth_WithInvalidIdToken_ReturnsUnauthorized()
     {
         using var client = CreateClient();
 
-        using var response = await PostMicrosoftAuthAsync(client, "token-microsoft-does-not-know");
+        using var response = await PostMicrosoftAuthAsync(client, "id-token-that-is-not-valid");
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -66,21 +66,21 @@ public sealed class MicrosoftAuthTests(ArtGalleryApiFactory factory)
     [Fact]
     public async Task MicrosoftAuth_WithUnsupportedProvider_ReturnsBadRequest()
     {
-        var accessToken = RegisterMicrosoftProfile("other.provider@example.com");
+        var idToken = RegisterMicrosoftProfile("other.provider@example.com");
         using var client = CreateClient();
 
         using var response = await client.PostAsJsonAsync("/api/account/microsoft-auth",
-            new { provider = "Google", accessToken });
+            new { provider = "Google", idToken });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     private string RegisterMicrosoftProfile(string email)
     {
-        var accessToken = $"microsoft-token-{Guid.NewGuid():N}";
-        factory.MicrosoftGraph.Register(accessToken,
+        var idToken = $"microsoft-id-token-{Guid.NewGuid():N}";
+        factory.MicrosoftSignIn.Register(idToken,
             new ExternalUserInfo(Guid.NewGuid().ToString(), email, "Test", "Person"));
-        return accessToken;
+        return idToken;
     }
 
     // Each test gets its own client IP, so the per-IP sign-in limit of other tests does not apply.
@@ -92,9 +92,9 @@ public sealed class MicrosoftAuthTests(ArtGalleryApiFactory factory)
         return client;
     }
 
-    private static Task<HttpResponseMessage> PostMicrosoftAuthAsync(HttpClient client, string accessToken)
+    private static Task<HttpResponseMessage> PostMicrosoftAuthAsync(HttpClient client, string idToken)
     {
         return client.PostAsJsonAsync("/api/account/microsoft-auth",
-            new { provider = "Microsoft", accessToken });
+            new { provider = "Microsoft", idToken });
     }
 }

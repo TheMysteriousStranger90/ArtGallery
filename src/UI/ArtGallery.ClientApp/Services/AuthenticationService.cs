@@ -135,16 +135,16 @@ public class AuthenticationService : IAuthenticationService
         }
     }
 
-    public async Task<bool> MicrosoftAuthAsync(string accessToken, string returnUrl = "/")
+    public async Task<bool> MicrosoftAuthAsync(string idToken, string returnUrl = "/")
     {
         try
         {
             _logger.LogInformation("Attempting Microsoft authentication with token length: {TokenLength}",
-                accessToken?.Length ?? 0);
+                idToken?.Length ?? 0);
 
             var request = new ExternalAuthRequest
             {
-                Provider = "Microsoft", AccessToken = accessToken, ReturnUrl = returnUrl
+                Provider = "Microsoft", IdToken = idToken, ReturnUrl = returnUrl
             };
 
             _logger.LogInformation("Sending Microsoft auth request to API");

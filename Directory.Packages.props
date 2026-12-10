@@ -53,6 +53,8 @@
     <!-- Health Checks -->
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.16"/>
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0"/>
+    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.25.0"/>
+    <PackageVersion Include="Microsoft.IdentityModel.Validators" Version="8.25.0"/>
     <!-- Transitive dependency pin: CVE-2024-21907 (Newtonsoft.Json ReDoS) -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4"/>
     <!-- Testing -->

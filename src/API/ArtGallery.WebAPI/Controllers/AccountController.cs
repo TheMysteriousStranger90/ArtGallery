@@ -65,17 +65,18 @@ public class AccountController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    /// Authenticates a user using a Microsoft access token
+    /// Authenticates a user with a Microsoft ID token
     /// </summary>
     /// <remarks>
-    /// The user is resolved from Microsoft Graph. A Microsoft account is never linked to an existing
+    /// Send the ID token MSAL returns at sign-in (<c>idToken</c>). It must be issued to this app's client id
+    /// (<c>MicrosoftAuth:ClientId</c>). A Microsoft account is never linked to an existing
     /// local account by email: when the email is already registered, the call returns 409.
     /// </remarks>
     /// <param name="request">Microsoft authentication request</param>
     /// <param name="cancellationToken">Request cancellation</param>
     /// <response code="200">Returns the user data with access token</response>
     /// <response code="400">If the request is invalid</response>
-    /// <response code="401">If Microsoft rejects the access token</response>
+    /// <response code="401">If the ID token is not valid for this application</response>
     /// <response code="409">If the email already belongs to a local account</response>
     /// <response code="429">Too many requests</response>
     [HttpPost("microsoft-auth")]
@@ -88,7 +89,7 @@ public class AccountController(IMediator mediator) : ControllerBase
     public async Task<ActionResult<ExternalAuthResponse>> MicrosoftAuthAsync(
         [FromBody] ExternalAuthRequest request, CancellationToken cancellationToken)
     {
-        var command = new ExternalAuthCommand { Provider = request.Provider, AccessToken = request.AccessToken };
+        var command = new ExternalAuthCommand { Provider = request.Provider, IdToken = request.IdToken };
 
         var response = await mediator.Send(command, cancellationToken);
 

@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace ArtGallery.Application.Features.Authentication.Commands;
 
 /// <summary>
-/// Signs a user in with a Microsoft access token.
+/// Signs a user in with a Microsoft ID token issued to this application.
 /// An existing account is found only through its linked external login (provider + external id).
 /// A new account is created only when the email is not registered yet; an external login is never
 /// linked to an existing local account by email, because the provider's email is not a proof of
@@ -18,7 +18,7 @@ namespace ArtGallery.Application.Features.Authentication.Commands;
 /// </summary>
 public sealed class ExternalAuthCommandHandler(
     IUserManagerService userManagerService,
-    IMicrosoftGraphService microsoftGraphService,
+    IMicrosoftIdTokenValidator microsoftIdTokenValidator,
     IJwtTokenService jwtTokenService,
     TimeProvider timeProvider,
     ILogger<ExternalAuthCommandHandler> logger)
@@ -42,10 +42,10 @@ public sealed class ExternalAuthCommandHandler(
         var provider = request.Provider!;
         logger.LogInformation("Processing external authentication for provider {Provider}", provider);
 
-        var externalUser = await microsoftGraphService.GetCurrentUserAsync(request.AccessToken!, cancellationToken);
+        var externalUser = await microsoftIdTokenValidator.ValidateAsync(request.IdToken!, cancellationToken);
         if (externalUser is null)
         {
-            return Failure(ErrorKind.Unauthorized, InvalidTokenCode, "The Microsoft access token is not valid.");
+            return Failure(ErrorKind.Unauthorized, InvalidTokenCode, "The Microsoft ID token is not valid.");
         }
 
         var userManager = userManagerService.UserManager;

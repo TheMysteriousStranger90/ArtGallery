@@ -36,7 +36,7 @@ public sealed class ArtGalleryApiFactory : WebApplicationFactory<Program>, IAsyn
     private readonly Dictionary<string, string> _accessTokens = [];
 
     /// <summary>Replaces Microsoft Graph for the external-login tests.</summary>
-    public FakeMicrosoftGraphService MicrosoftGraph { get; } = new();
+    public FakeMicrosoftIdTokenValidator MicrosoftSignIn { get; } = new();
     private readonly SemaphoreSlim _tokenLock = new(1, 1);
 
     public async Task InitializeAsync()
@@ -143,8 +143,8 @@ public sealed class ArtGalleryApiFactory : WebApplicationFactory<Program>, IAsyn
 
         builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IMicrosoftGraphService>();
-            services.AddSingleton<IMicrosoftGraphService>(MicrosoftGraph);
+            services.RemoveAll<IMicrosoftIdTokenValidator>();
+            services.AddSingleton<IMicrosoftIdTokenValidator>(MicrosoftSignIn);
         });
     }
 
