@@ -16,7 +16,13 @@ public static class SwaggerServiceExtensions
         services.AddApiVersioning(options =>
             {
                 options.DefaultApiVersion = new ApiVersion(1, 0);
+
+                // Clients send the version as ?api-version=1.0; there are no URL-segment versions.
+                options.ApiVersionReader = new QueryStringApiVersionReader();
+
+#pragma warning disable AV0016 // Existing callers (scripts, tests, older clients) omit api-version and must keep getting v1.
                 options.AssumeDefaultVersionWhenUnspecified = true;
+#pragma warning restore AV0016
                 options.ReportApiVersions = true;
             })
             .AddMvc()

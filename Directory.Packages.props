@@ -6,14 +6,14 @@
   <ItemGroup>
     <!-- ASP.NET Core -->
     <PackageVersion Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.1"/>
-    <PackageVersion Include="AutoMapper" Version="16.1.1"/>
+    <PackageVersion Include="AutoMapper" Version="16.3.0"/>
     <PackageVersion Include="Blazored.LocalStorage" Version="4.5.0"/>
-    <PackageVersion Include="CloudinaryDotNet" Version="1.27.4"/>
-    <PackageVersion Include="DotNetEnv" Version="3.1.1"/>
-    <PackageVersion Include="Elastic.Serilog.Sinks" Version="8.12.3"/>
-    <PackageVersion Include="FluentAssertions" Version="8.2.0"/>
-    <PackageVersion Include="FluentValidation" Version="11.11.0"/>
-    <PackageVersion Include="MediatR" Version="12.4.1"/>
+    <PackageVersion Include="CloudinaryDotNet" Version="1.29.3"/>
+    <PackageVersion Include="DotNetEnv" Version="3.2.0"/>
+    <PackageVersion Include="Elastic.Serilog.Sinks" Version="8.19.0"/>
+    <PackageVersion Include="FluentAssertions" Version="8.11.0"/>
+    <PackageVersion Include="FluentValidation" Version="12.2.0"/>
+    <PackageVersion Include="MediatR" Version="12.5.0"/>
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16"/>
     <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.16"/>
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16"/>
@@ -27,44 +27,40 @@
     <!-- Transitive pin (no project references it directly) -->
     <!-- Microsoft.IdentityModel.Tokens 8.25 brings 10.0.2, which has a known high-severity vulnerability -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16"/>
-    <!-- Keep the version the removed Elastic.Clients.Elasticsearch used to bring in -->
-    <PackageVersion Include="Elastic.Transport" Version="0.5.9"/>
     <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.16"/>
     <PackageVersion Include="Microsoft.Extensions.Identity.Stores" Version="10.0.16"/>
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16"/>
-    <PackageVersion Include="Moq" Version="4.20.72"/>
-    <PackageVersion Include="Serilog" Version="3.1.1"/>
+    <PackageVersion Include="Moq" Version="4.21.0"/>
+    <PackageVersion Include="Serilog" Version="4.4.2"/>
     <PackageVersion Include="Swashbuckle.AspNetCore" Version="11.0.1"/>
     <!-- Prometheus Monitoring -->
-    <PackageVersion Include="prometheus-net.AspNetCore" Version="8.1.0"/>
-    <PackageVersion Include="prometheus-net.AspNetCore.HealthChecks" Version="8.1.0"/>
+    <PackageVersion Include="prometheus-net.AspNetCore" Version="8.2.1"/>
+    <PackageVersion Include="prometheus-net.AspNetCore.HealthChecks" Version="8.2.1"/>
     <!-- Serilog Logging -->
-    <PackageVersion Include="Serilog.AspNetCore" Version="8.0.1"/>
-    <PackageVersion Include="Serilog.Enrichers.Environment" Version="2.3.0"/>
-    <PackageVersion Include="Serilog.Enrichers.Thread" Version="3.1.0"/>
-    <PackageVersion Include="Serilog.Enrichers.Process" Version="2.0.2"/>
+    <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0"/>
+    <PackageVersion Include="Serilog.Enrichers.Environment" Version="3.0.1"/>
+    <PackageVersion Include="Serilog.Enrichers.Thread" Version="4.0.0"/>
+    <PackageVersion Include="Serilog.Enrichers.Process" Version="3.0.0"/>
     <PackageVersion Include="Serilog.Exceptions" Version="8.4.0"/>
-    <PackageVersion Include="Serilog.Settings.Configuration" Version="8.0.0"/>
-    <PackageVersion Include="Serilog.Sinks.Console" Version="5.0.1"/>
-    <PackageVersion Include="Serilog.Sinks.File" Version="5.0.0"/>
+    <PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.1"/>
     <!-- OpenTelemetry Tracing -->
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.15.3"/>
-    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.15.2"/>
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.15.1"/>
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.15.3"/>
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0"/>
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0"/>
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0"/>
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0"/>
     <!-- Health Checks -->
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.16"/>
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0"/>
     <!-- Transitive dependency pin: CVE-2024-21907 (Newtonsoft.Json ReDoS) -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4"/>
     <!-- Testing -->
-    <PackageVersion Include="coverlet.collector" Version="10.0.0"/>
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.8.0"/>
+    <PackageVersion Include="coverlet.collector" Version="10.1.1"/>
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0"/>
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16"/>
     <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0"/>
-    <PackageVersion Include="TlsCertificateLoader" Version="2.3.1"/>
-    <PackageVersion Include="xunit" Version="2.5.3"/>
-    <PackageVersion Include="xunit.runner.visualstudio" Version="2.5.3"/>
+    <PackageVersion Include="TlsCertificateLoader" Version="2.5.3"/>
+    <PackageVersion Include="xunit" Version="2.9.3"/>
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2"/>
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16"/>
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all"/>
   </ItemGroup>
