@@ -2,6 +2,7 @@ using System.Text.Json;
 using ArtGallery.Application.Features.Authentication.Commands;
 using ArtGallery.Application.Models.Authentication;
 using ArtGallery.WebAPI.Errors;
+using ArtGallery.WebAPI.Extensions;
 using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -36,7 +37,7 @@ public class AccountController : ControllerBase
     /// <response code="400">If the registration data is invalid</response>
     /// <response code="429">Too many requests</response>
     [HttpPost("register")]
-    [EnableRateLimiting("registration")]
+    [EnableRateLimiting(RateLimitingExtensions.RegistrationPolicy)]
     [ProducesResponseType(typeof(RegistrationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
@@ -55,7 +56,7 @@ public class AccountController : ControllerBase
     /// <response code="401">If authentication fails</response>
     /// <response code="429">Too many requests</response>
     [HttpPost("authenticate")]
-    [EnableRateLimiting("authentication")]
+    [EnableRateLimiting(RateLimitingExtensions.AuthenticationPolicy)]
     [ProducesResponseType(typeof(AuthenticationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
@@ -76,7 +77,7 @@ public class AccountController : ControllerBase
     /// <response code="400">If Microsoft token validation fails</response>
     /// <response code="429">Too many requests</response>
     [HttpPost("microsoft-auth")]
-    [EnableRateLimiting("authentication")]
+    [EnableRateLimiting(RateLimitingExtensions.AuthenticationPolicy)]
     [ProducesResponseType(typeof(ExternalAuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]

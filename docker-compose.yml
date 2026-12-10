@@ -12,6 +12,7 @@ services:
     environment:
       - CERTIFICATE_PATH=/certificates
       - DataProtection__KeysPath=/root/.aspnet/DataProtection-Keys
+      - Cors__AllowedOrigins__0=https://localhost:8083
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_HTTP_PORTS=8080
       - ASPNETCORE_HTTPS_PORTS=8081

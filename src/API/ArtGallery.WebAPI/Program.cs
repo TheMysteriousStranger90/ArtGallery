@@ -2,6 +2,7 @@ using ArtGallery.Application.Contracts;
 using ArtGallery.Application.Extensions;
 using ArtGallery.Identity.Context;
 using ArtGallery.Identity.Extensions;
+using ArtGallery.Identity.SeedData;
 using ArtGallery.Infrastructure.Extensions;
 using ArtGallery.Persistence.Context;
 using ArtGallery.Persistence.Extensions;
@@ -81,9 +82,11 @@ app.UseMiddleware<ErrorAlertMiddleware>();
 app.UseGlobalExceptionHandling();
 app.UseMetricServer(9091);
 app.UseHttpsRedirection();
-app.UseCors("Open");
-app.UseRateLimiter();
+app.UseCors(CorsExtensions.PolicyName);
 app.UseRouting();
+
+// After UseRouting, so the [EnableRateLimiting] metadata of the selected endpoint is visible.
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -120,7 +123,9 @@ using (var scope = app.Services.CreateScope())
 
         // Seed data
         logger.Information("Starting application seeding...");
-        await ArtGallery.Identity.SeedData.SeedDataUserInitializer.Initialize(services);
+        var seedDemoUsers = app.Environment.IsDevelopment()
+                            || app.Configuration.GetValue<bool>(SeedDataUserInitializer.DemoUsersConfigurationKey);
+        await SeedDataUserInitializer.InitializeAsync(services, seedDemoUsers);
         logger.Information("Application seeding completed");
     }
     catch (Exception ex)

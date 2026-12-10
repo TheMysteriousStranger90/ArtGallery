@@ -6,19 +6,24 @@ namespace ArtGallery.Identity.SeedData;
 
 public static class SeedDataUserInitializer
 {
-    public static async Task Initialize(IServiceProvider serviceProvider)
+    /// <summary>
+    /// Configuration flag that enables the demo accounts outside the Development environment.
+    /// </summary>
+    public const string DemoUsersConfigurationKey = "Seed:DemoUsers";
+
+    /// <summary>
+    /// Creates the application roles. The demo accounts (with well-known passwords, including an
+    /// administrator) are created only when <paramref name="seedDemoUsers"/> is true.
+    /// </summary>
+    public static async Task InitializeAsync(IServiceProvider serviceProvider, bool seedDemoUsers)
     {
-        try
+        var roleManager = serviceProvider.GetRequiredService<RoleManager<AppRole>>();
+        await SeedRolesAsync(roleManager);
+
+        if (seedDemoUsers)
         {
             var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var roleManager = serviceProvider.GetRequiredService<RoleManager<AppRole>>();
-
-            await SeedRolesAsync(roleManager);
             await SeedUsersAsync(userManager);
-        }
-        catch (Exception)
-        {
-            throw;
         }
     }
 

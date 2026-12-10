@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.MsSql;
 
 namespace ArtGallery.IntegrationTests.Infrastructure;
@@ -23,6 +24,9 @@ public sealed class ArtGalleryApiFactory : WebApplicationFactory<Program>, IAsyn
     public const string JwtSigningKey = "artgallery-integration-tests-signing-key-0123456789-abcdefghijklmnop";
     public const string JwtIssuer = "ArtGallery.IntegrationTests";
     public const string JwtAudience = "ArtGallery.IntegrationTests";
+
+    /// <summary>The only origin the test host allows through CORS.</summary>
+    public const string AllowedCorsOrigin = "https://client.test";
 
     private readonly MsSqlContainer _sqlContainer = new MsSqlBuilder(SqlServerImage).Build();
 
@@ -112,14 +116,21 @@ public sealed class ArtGalleryApiFactory : WebApplicationFactory<Program>, IAsyn
                 ["JwtSettings:Issuer"] = JwtIssuer,
                 ["JwtSettings:Audience"] = JwtAudience,
                 ["JwtSettings:DurationInMinutes"] = "60",
+                ["Seed:DemoUsers"] = "true",
+                ["Cors:AllowedOrigins:0"] = AllowedCorsOrigin,
                 ["ElasticsearchSettings:Uri"] = string.Empty,
                 ["ELASTICSEARCH_URI"] = string.Empty,
                 ["Monitoring:AlertWebhook"] = string.Empty
             });
         });
+
+        builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, TestClientIpStartupFilter>());
     }
 
-    private string BuildConnectionString(string database)
+    /// <summary>
+    /// Connection string for <paramref name="database"/> on the shared SQL Server container.
+    /// </summary>
+    public string BuildConnectionString(string database)
     {
         var connectionString = new SqlConnectionStringBuilder(_sqlContainer.GetConnectionString())
         {
