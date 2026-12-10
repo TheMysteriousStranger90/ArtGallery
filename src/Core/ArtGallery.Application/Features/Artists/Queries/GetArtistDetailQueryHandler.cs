@@ -18,7 +18,7 @@ public class GetArtistDetailQueryHandler : IRequestHandler<GetArtistDetailQuery,
 
     public async Task<ArtistDetailDto?> Handle(GetArtistDetailQuery request, CancellationToken cancellationToken)
     {
-        var artist = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsAsync(request.Id);
+        var artist = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsAsync(request.Id, cancellationToken);
 
         return artist == null ? null : _mapper.Map<ArtistDetailDto>(artist);
     }

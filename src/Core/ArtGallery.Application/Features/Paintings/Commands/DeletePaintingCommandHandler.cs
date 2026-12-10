@@ -23,7 +23,7 @@ public class DeletePaintingCommandHandler : IRequestHandler<DeletePaintingComman
     {
         var response = new DeletePaintingCommandResponse();
 
-        var painting = await _unitOfWork.PaintingRepository.GetByIdAsync(request.Id);
+        var painting = await _unitOfWork.PaintingRepository.GetByIdAsync(request.Id, cancellationToken);
         if (painting == null)
         {
             return response.NotFound($"Painting with ID {request.Id} not found.");
@@ -35,16 +35,16 @@ public class DeletePaintingCommandHandler : IRequestHandler<DeletePaintingComman
         await _unitOfWork.ExecuteWithTransactionAsync(async () =>
         {
             var paintingImages = await _unitOfWork.Repository<PaintingImage>()
-                .ListAsync(new BaseSpecification<PaintingImage>(pi => pi.PaintingId == request.Id));
+                .ListAsync(new BaseSpecification<PaintingImage>(pi => pi.PaintingId == request.Id), cancellationToken);
 
             imagePublicIds = paintingImages
                 .Select(image => image.PublicId)
                 .Where(publicId => !string.IsNullOrEmpty(publicId))
                 .ToList();
 
-            await _unitOfWork.PaintingRepository.RemoveAsync(painting);
-            await _unitOfWork.Complete();
-        });
+            await _unitOfWork.PaintingRepository.RemoveAsync(painting, cancellationToken);
+            await _unitOfWork.CompleteAsync(cancellationToken);
+        }, cancellationToken);
 
         foreach (var publicId in imagePublicIds)
         {

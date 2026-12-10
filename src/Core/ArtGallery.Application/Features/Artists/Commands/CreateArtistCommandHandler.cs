@@ -61,7 +61,7 @@ public class CreateArtistCommandHandler : IRequestHandler<CreateArtistCommand, C
                 Nationality = request.Nationality!
             };
 
-            await _unitOfWork.ArtistRepository.AddAsync(artist);
+            await _unitOfWork.ArtistRepository.AddAsync(artist, cancellationToken);
 
             if (request.Biography != null)
             {
@@ -73,7 +73,7 @@ public class CreateArtistCommandHandler : IRequestHandler<CreateArtistCommand, C
                     References = request.Biography.References!
                 };
 
-                await _unitOfWork.Repository<Biography>().AddAsync(biography);
+                await _unitOfWork.Repository<Biography>().AddAsync(biography, cancellationToken);
             }
 
             if (uploadedImage != null)
@@ -86,15 +86,16 @@ public class CreateArtistCommandHandler : IRequestHandler<CreateArtistCommand, C
                     IsMain = true
                 };
 
-                await _unitOfWork.Repository<ArtistImage>().AddAsync(artistImage);
+                await _unitOfWork.Repository<ArtistImage>().AddAsync(artistImage, cancellationToken);
             }
 
-            await _unitOfWork.Complete();
+            await _unitOfWork.CompleteAsync(cancellationToken);
 
             createdArtist = artist;
-        });
+        }, cancellationToken);
 
-        var artistWithDetails = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsAsync(createdArtist!.Id);
+        var artistWithDetails = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsAsync(createdArtist!.Id,
+            cancellationToken);
         response.Artist = _mapper.Map<CreateArtistDto>(artistWithDetails);
         return response;
     }

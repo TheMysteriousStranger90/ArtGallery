@@ -1,5 +1,6 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.Contracts.Identity;
+using ArtGallery.Application.Contracts.Persistence;
 using ArtGallery.Application.DTOs;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -26,15 +27,16 @@ public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, IEnumer
     {
         _logger.LogInformation("Retrieving all users");
 
-        var users = await _userManagerService.GetAllUsersAsync();
+        var users = await _userManagerService.GetAllUsersAsync(cancellationToken);
+        var userIds = users.Select(u => u.Id).ToList();
+        var rolesByUser = await _userManagerService.GetRolesByUserIdAsync(userIds, cancellationToken);
+        var favoriteCounts = await _unitOfWork.UserFavoritesRepository.CountFavoritesAsync(userIds, cancellationToken);
         var userDtos = new List<UserDto>();
 
         foreach (var user in users)
         {
-            var favoritePaintings =
-                await _unitOfWork.UserFavoritesRepository.GetUserFavoritePaintingsAsync(user.Id);
-            var favoriteArtists = await _unitOfWork.UserFavoritesRepository.GetUserFavoriteArtistsAsync(user.Id);
-            var roles = await _userManagerService.GetUserRolesAsync(user);
+            var favorites = favoriteCounts.GetValueOrDefault(user.Id, FavoriteCounts.None);
+            var roles = rolesByUser.GetValueOrDefault(user.Id) ?? [];
 
             userDtos.Add(new UserDto
             {
@@ -46,8 +48,8 @@ public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, IEnumer
                 Created = user.Created,
                 LastActive = user.LastActive,
                 Roles = roles,
-                FavoriteArtistsCount = favoriteArtists.Count,
-                FavoritePaintingsCount = favoritePaintings.Count
+                FavoriteArtistsCount = favorites.Artists,
+                FavoritePaintingsCount = favorites.Paintings
             });
         }
 

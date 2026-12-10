@@ -17,7 +17,13 @@ public interface IUnitOfWork
     IImageRepository ImageRepository { get; }
     IUserFavoritesRepository UserFavoritesRepository { get; }
     ITagRepository TagRepository { get; }
-    Task<int> Complete();
-    Task ExecuteWithTransactionAsync(Func<Task> operation);
-    Task<T> ExecuteWithTransactionAsync<T>(Func<Task<T>> operation);
+    Task<int> CompleteAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Runs the operation in one transaction under the execution strategy (it may be retried as a whole).
+    /// </summary>
+    Task ExecuteWithTransactionAsync(Func<Task> operation, CancellationToken cancellationToken);
+
+    /// <inheritdoc cref="ExecuteWithTransactionAsync(Func{Task}, CancellationToken)"/>
+    Task<T> ExecuteWithTransactionAsync<T>(Func<Task<T>> operation, CancellationToken cancellationToken);
 }

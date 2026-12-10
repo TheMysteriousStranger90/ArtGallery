@@ -46,33 +46,33 @@ public class UpdatePaintingCommandValidator : AbstractValidator<UpdatePaintingCo
     }
 
 
-    private async Task<bool> ArtistExists(Guid id, CancellationToken token)
+    private async Task<bool> ArtistExists(Guid id, CancellationToken cancellationToken)
     {
-        return await _unitOfWork.Repository<Artist>().GetByIdAsync(id) != null;
+        return await _unitOfWork.Repository<Artist>().GetByIdAsync(id, cancellationToken) != null;
     }
 
-    private async Task<bool> GenreExistsOrNull(Guid? id, CancellationToken token)
+    private async Task<bool> GenreExistsOrNull(Guid? id, CancellationToken cancellationToken)
     {
         if (!id.HasValue)
         {
             return true;
         }
 
-        return await _unitOfWork.Repository<Genre>().GetByIdAsync(id.Value) != null;
+        return await _unitOfWork.Repository<Genre>().GetByIdAsync(id.Value, cancellationToken) != null;
     }
 
-    private async Task<bool> MuseumExistsOrNull(Guid? id, CancellationToken token)
+    private async Task<bool> MuseumExistsOrNull(Guid? id, CancellationToken cancellationToken)
     {
         if (!id.HasValue)
         {
             return true;
         }
 
-        return await _unitOfWork.Repository<Museum>().GetByIdAsync(id.Value) != null;
+        return await _unitOfWork.Repository<Museum>().GetByIdAsync(id.Value, cancellationToken) != null;
     }
 
-    private async Task<bool> TagExists(Guid id, CancellationToken token)
+    private async Task<bool> TagExists(Guid id, CancellationToken cancellationToken)
     {
-        return await _unitOfWork.Repository<Tag>().GetByIdAsync(id) != null;
+        return await _unitOfWork.Repository<Tag>().GetByIdAsync(id, cancellationToken) != null;
     }
 }

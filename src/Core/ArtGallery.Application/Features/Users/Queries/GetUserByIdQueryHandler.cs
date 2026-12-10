@@ -31,8 +31,10 @@ public class GetUserByIdQueryHandler : IRequestHandler<GetUserByIdQuery, UserDet
         }
 
         var roles = await _userManagerService.GetUserRolesAsync(user);
-        var favoritePaintings = await _unitOfWork.UserFavoritesRepository.GetUserFavoritePaintingsAsync(request.Id!);
-        var favoriteArtists = await _unitOfWork.UserFavoritesRepository.GetUserFavoriteArtistsAsync(request.Id!);
+        var favoritePaintings = await _unitOfWork.UserFavoritesRepository.GetUserFavoritePaintingsAsync(request.Id!,
+            cancellationToken);
+        var favoriteArtists = await _unitOfWork.UserFavoritesRepository.GetUserFavoriteArtistsAsync(request.Id!,
+            cancellationToken);
 
         var userDetail = _mapper.Map<UserDetailDto>(user);
         userDetail.Roles = roles.ToList();

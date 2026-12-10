@@ -49,8 +49,8 @@ public class
                 MuseumId = request.MuseumId
             };
 
-            await _unitOfWork.Repository<Exhibition>().AddAsync(exhibition);
-            await _unitOfWork.Complete();
+            await _unitOfWork.Repository<Exhibition>().AddAsync(exhibition, cancellationToken);
+            await _unitOfWork.CompleteAsync(cancellationToken);
 
             if (request.PaintingIds?.Any() == true)
             {
@@ -61,17 +61,17 @@ public class
                         ExhibitionId = exhibition.Id, PaintingId = paintingId
                     };
 
-                    await _unitOfWork.Repository<PaintingExhibition>().AddAsync(paintingExhibition);
+                    await _unitOfWork.Repository<PaintingExhibition>().AddAsync(paintingExhibition, cancellationToken);
                 }
 
-                await _unitOfWork.Complete();
+                await _unitOfWork.CompleteAsync(cancellationToken);
             }
 
             createdExhibition = exhibition;
-        });
+        }, cancellationToken);
 
         var exhibitionWithDetails = await _unitOfWork.ExhibitionRepository
-            .GetExhibitionWithPaintingsAsync(createdExhibition!.Id);
+            .GetExhibitionWithPaintingsAsync(createdExhibition!.Id, cancellationToken);
         response.Exhibition = _mapper.Map<ExhibitionDto>(exhibitionWithDetails);
         return response;
     }

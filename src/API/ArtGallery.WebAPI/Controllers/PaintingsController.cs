@@ -110,7 +110,8 @@ public class PaintingsController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(typeof(PaintingDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<PaintingDetailDto>> GetPainting(Guid id, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<PaintingDetailDto>> GetPainting(Guid id,
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting painting details for ID: {PaintingId}", id);
 
@@ -139,6 +140,7 @@ public class PaintingsController : ControllerBase
     /// Create a new painting
     /// </summary>
     /// <param name="command">Painting information</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Created painting information</returns>
     [HttpPost]
     [Authorize(Policy = "RequireAdminRole")]
@@ -146,12 +148,13 @@ public class PaintingsController : ControllerBase
     [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<PaintingDto>> CreatePainting([FromForm] CreatePaintingCommand command)
+    public async Task<ActionResult<PaintingDto>> CreatePainting([FromForm] CreatePaintingCommand command,
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Creating new painting: {Title} by artist ID {ArtistId}",
             command.Title, command.ArtistId);
 
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(command, cancellationToken);
 
         if (!response.Success)
         {
@@ -172,6 +175,7 @@ public class PaintingsController : ControllerBase
     /// </summary>
     /// <param name="paintingId">Painting ID</param>
     /// <param name="command">Updated painting information</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Updated painting information</returns>
     [HttpPut("{paintingId}")]
     [Authorize(Policy = "RequireAdminRole")]
@@ -181,7 +185,7 @@ public class PaintingsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<PaintingDto>> UpdatePainting(Guid paintingId,
-        [FromForm] UpdatePaintingCommand command)
+        [FromForm] UpdatePaintingCommand command, CancellationToken cancellationToken = default)
     {
         if (paintingId != command.Id)
         {
@@ -190,7 +194,7 @@ public class PaintingsController : ControllerBase
 
         _logger.LogInformation("Updating painting with ID: {PaintingId}", paintingId);
 
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(command, cancellationToken);
 
         if (!response.Success)
         {
@@ -206,6 +210,7 @@ public class PaintingsController : ControllerBase
     /// Delete a painting
     /// </summary>
     /// <param name="id">Painting ID to delete</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Success message</returns>
     [HttpDelete("{id}")]
     [Authorize(Policy = "RequireAdminRole")]
@@ -213,12 +218,12 @@ public class PaintingsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> DeletePainting(Guid id)
+    public async Task<IActionResult> DeletePainting(Guid id, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Deleting painting with ID: {PaintingId}", id);
 
         var command = new DeletePaintingCommand { Id = id };
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(command, cancellationToken);
 
         if (!response.Success)
         {
@@ -234,20 +239,22 @@ public class PaintingsController : ControllerBase
     /// Add a painting to the current user's favorites
     /// </summary>
     /// <param name="paintingId">ID of the painting to add to favorites</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Status of the operation</returns>
     [HttpPost("paintings/{paintingId}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> AddPaintingToFavorites(Guid paintingId)
+    public async Task<IActionResult> AddPaintingToFavorites(Guid paintingId,
+        CancellationToken cancellationToken = default)
     {
         var userId = User.GetUserId();
         _logger.LogInformation("Adding painting {PaintingId} to favorites for user {UserId}", paintingId, userId);
 
         var command = new AddPaintingToFavoriteCommand { UserId = userId, PaintingId = paintingId };
 
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command, cancellationToken);
 
         if (!result.Success)
         {
@@ -265,13 +272,14 @@ public class PaintingsController : ControllerBase
     [Authorize]
     [ProducesResponseType(typeof(UserFavoritePaintingsResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<UserFavoritePaintingsResponse>> GetFavoritePaintings()
+    public async Task<ActionResult<UserFavoritePaintingsResponse>> GetFavoritePaintings(
+        CancellationToken cancellationToken = default)
     {
         var userId = User.GetUserId();
         _logger.LogInformation("Getting favorite paintings for user {UserId}", userId);
 
         var query = new GetUserFavoritePaintingsQuery { UserId = userId };
-        var result = await _mediator.Send(query);
+        var result = await _mediator.Send(query, cancellationToken);
 
         return Ok(result);
     }
@@ -279,18 +287,20 @@ public class PaintingsController : ControllerBase
     /// Remove a painting from the current user's favorites
     /// </summary>
     /// <param name="paintingId">ID of the painting to remove from favorites</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     [HttpDelete("paintings/{paintingId}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> RemovePaintingFromFavorites(Guid paintingId)
+    public async Task<IActionResult> RemovePaintingFromFavorites(Guid paintingId,
+        CancellationToken cancellationToken = default)
     {
         var userId = User.GetUserId();
         _logger.LogInformation("Removing painting {PaintingId} from favorites for user {UserId}", paintingId, userId);
 
         var command = new RemovePaintingFromFavoriteCommand { UserId = userId, PaintingId = paintingId };
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command, cancellationToken);
 
         if (!result.Success)
         {

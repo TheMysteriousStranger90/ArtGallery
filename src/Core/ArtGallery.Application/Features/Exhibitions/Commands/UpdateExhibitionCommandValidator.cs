@@ -49,18 +49,18 @@ public class UpdateExhibitionCommandValidator : AbstractValidator<UpdateExhibiti
         return !date.Equals(default);
     }
 
-    private async Task<bool> MuseumExistsOrNull(Guid? id, CancellationToken token)
+    private async Task<bool> MuseumExistsOrNull(Guid? id, CancellationToken cancellationToken)
     {
         if (!id.HasValue)
         {
             return true;
         }
 
-        return await _unitOfWork.Repository<Museum>().GetByIdAsync(id.Value) != null;
+        return await _unitOfWork.Repository<Museum>().GetByIdAsync(id.Value, cancellationToken) != null;
     }
 
-    private async Task<bool> PaintingExists(Guid id, CancellationToken token)
+    private async Task<bool> PaintingExists(Guid id, CancellationToken cancellationToken)
     {
-        return await _unitOfWork.Repository<Painting>().GetByIdAsync(id) != null;
+        return await _unitOfWork.Repository<Painting>().GetByIdAsync(id, cancellationToken) != null;
     }
 }

@@ -20,14 +20,14 @@ public class
     {
         var response = new AddPaintingToFavoriteCommandResponse();
 
-        var painting = await _unitOfWork.PaintingRepository.GetByIdAsync(request.PaintingId);
+        var painting = await _unitOfWork.PaintingRepository.GetByIdAsync(request.PaintingId, cancellationToken);
         if (painting == null)
         {
             return response.NotFound($"Painting with ID {request.PaintingId} not found.");
         }
 
         var added = await _unitOfWork.UserFavoritesRepository.AddFavoritePaintingAsync(
-            request.UserId!, request.PaintingId);
+            request.UserId!, request.PaintingId, cancellationToken);
 
         response.IsFavorite = true;
         response.Message = added ? "Painting added to favorites successfully" : "Painting was already in favorites";

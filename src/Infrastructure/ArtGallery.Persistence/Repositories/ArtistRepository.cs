@@ -11,22 +11,35 @@ public class ArtistRepository : GenericRepository<Artist>, IArtistRepository
     {
     }
 
-    public async Task<Artist?> GetArtistWithPaintingsAsync(Guid artistId)
+    public async Task<Artist?> GetArtistWithPaintingsAsync(Guid artistId, CancellationToken cancellationToken)
     {
-        return await _context.Artists
-            .Include(a => a.Biography)
-            .Include(a => a.ArtistImage)
-            .Include(a => a.Paintings)
-            .ThenInclude(p => p.Genre)
-            .FirstOrDefaultAsync(a => a.Id == artistId);
+        return await ArtistsWithDetails().AsNoTracking()
+            .FirstOrDefaultAsync(a => a.Id == artistId, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<string>> GetAllNationalitiesAsync()
+    public async Task<Artist?> GetArtistWithPaintingsForUpdateAsync(Guid artistId,
+        CancellationToken cancellationToken)
+    {
+        return await ArtistsWithDetails().FirstOrDefaultAsync(a => a.Id == artistId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<string>> GetAllNationalitiesAsync(CancellationToken cancellationToken)
     {
         return await _context.Artists
             .Where(a => !string.IsNullOrEmpty(a.Nationality))
             .Select(a => a.Nationality)
             .Distinct()
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
+    }
+
+    // Two collections (images, paintings): split queries avoid multiplying their rows.
+    private IQueryable<Artist> ArtistsWithDetails()
+    {
+        return _context.Artists
+            .Include(a => a.Biography)
+            .Include(a => a.ArtistImage)
+            .Include(a => a.Paintings)
+            .ThenInclude(p => p.Genre)
+            .AsSplitQuery();
     }
 }

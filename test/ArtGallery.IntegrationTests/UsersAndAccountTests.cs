@@ -104,6 +104,24 @@ public sealed class UsersAndAccountTests(ArtGalleryApiFactory factory)
             .Should().Be(TestUser.RegularUser.Email);
     }
 
+    [Fact]
+    public async Task GetAllUsers_AsAdmin_ReturnsRolesAndFavoriteCounts()
+    {
+        using var admin = await CreateAdminClientAsync();
+        using var user = factory.CreateApiClient(await factory.GetAccessTokenAsync(TestUser.RegularUser));
+        var paintings = await user.GetFromJsonAsync<JsonElement>("/api/paintings?pageIndex=1&pageSize=1");
+        var paintingId = paintings.GetProperty("data")[0].GetProperty("id").GetGuid();
+        using var added = await user.PostAsync($"/api/paintings/paintings/{paintingId}", content: null);
+
+        var users = await admin.GetFromJsonAsync<JsonElement>("/api/users");
+
+        using var removed = await user.DeleteAsync($"/api/paintings/paintings/{paintingId}");
+        var regular = users.EnumerateArray()
+            .Single(u => u.GetProperty("email").GetString() == TestUser.RegularUser.Email);
+        regular.GetProperty("roles").EnumerateArray().Select(r => r.GetString()).Should().Contain("User");
+        regular.GetProperty("favoritePaintingsCount").GetInt32().Should().BeGreaterThanOrEqualTo(1);
+    }
+
     private async Task<HttpClient> CreateAdminClientAsync()
     {
         return factory.CreateApiClient(await factory.GetAccessTokenAsync(TestUser.Administrator));

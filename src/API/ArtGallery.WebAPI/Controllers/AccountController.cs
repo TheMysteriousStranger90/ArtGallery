@@ -22,6 +22,7 @@ public class AccountController(IMediator mediator) : ControllerBase
     /// Registers a new user
     /// </summary>
     /// <param name="command">User registration details</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <response code="200">Returns the newly registered user data with token</response>
     /// <response code="400">If the registration data is invalid</response>
     /// <response code="409">If the email is already registered</response>
@@ -32,9 +33,10 @@ public class AccountController(IMediator mediator) : ControllerBase
     [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
-    public async Task<ActionResult<RegistrationResponse>> RegisterAsync([FromBody] RegisterCommand command)
+    public async Task<ActionResult<RegistrationResponse>> RegisterAsync([FromBody] RegisterCommand command,
+        CancellationToken cancellationToken = default)
     {
-        var response = await mediator.Send(command);
+        var response = await mediator.Send(command, cancellationToken);
 
         return response.Success ? Ok(response) : ProblemResults.From(response);
     }
@@ -43,6 +45,7 @@ public class AccountController(IMediator mediator) : ControllerBase
     /// Authenticates a user and returns a JWT token
     /// </summary>
     /// <param name="command">User credentials</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <response code="200">Returns the user data with access token</response>
     /// <response code="401">If authentication fails</response>
     /// <response code="429">Too many requests</response>
@@ -54,9 +57,9 @@ public class AccountController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<ActionResult<AuthenticationResponse>> AuthenticateAsync(
-        [FromBody] AuthenticateCommand command)
+        [FromBody] AuthenticateCommand command, CancellationToken cancellationToken = default)
     {
-        var response = await mediator.Send(command);
+        var response = await mediator.Send(command, cancellationToken);
 
         return response.Success ? Ok(response) : ProblemResults.From(response);
     }

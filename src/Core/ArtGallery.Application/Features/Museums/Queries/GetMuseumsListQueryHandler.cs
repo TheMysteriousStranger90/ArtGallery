@@ -24,7 +24,7 @@ public class GetMuseumsListQueryHandler : IRequestHandler<GetMuseumsListQuery, L
         spec.AddInclude(m => m.City);
         spec.AddOrderBy(m => m.Name);
 
-        var museums = await _unitOfWork.MuseumRepository.ListAsync(spec);
+        var museums = await _unitOfWork.MuseumRepository.ListAsync(spec, cancellationToken);
         return _mapper.Map<List<MuseumBriefDto>>(museums);
     }
 }

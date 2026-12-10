@@ -17,13 +17,13 @@ public class DeleteTagCommandHandler : IRequestHandler<DeleteTagCommand, DeleteT
     {
         var response = new DeleteTagCommandResponse();
 
-        var tag = await _unitOfWork.TagRepository.GetByIdAsync(request.Id);
+        var tag = await _unitOfWork.TagRepository.GetByIdAsync(request.Id, cancellationToken);
         if (tag == null)
         {
             return response.NotFound($"Tag with ID {request.Id} not found.");
         }
 
-        await _unitOfWork.TagRepository.RemoveAsync(tag);
+        await _unitOfWork.TagRepository.RemoveAsync(tag, cancellationToken);
         response.Message = $"Tag '{tag.Name}' was successfully deleted";
         return response;
     }

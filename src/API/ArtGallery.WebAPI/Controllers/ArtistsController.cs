@@ -34,6 +34,7 @@ public class ArtistsController : ControllerBase
     /// <param name="search">Search term for artist name</param>
     /// <param name="nationality">Filter by nationality</param>
     /// <param name="sort">Sort field (e.g. lastName, firstName, birthDate)</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Paginated list of artists</returns>
     [HttpGet]
     [AllowAnonymous]
@@ -43,7 +44,7 @@ public class ArtistsController : ControllerBase
         [FromQuery] int pageSize = 10,
         [FromQuery] string search = "",
         [FromQuery] string nationality = "",
-        [FromQuery] string sort = "lastName")
+        [FromQuery] string sort = "lastName", CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting artists list with pageIndex: {PageIndex}, pageSize: {PageSize}, " +
                                "search: {Search}, nationality: {Nationality}, sort: {Sort}",
@@ -58,7 +59,7 @@ public class ArtistsController : ControllerBase
             Sort = sort
         };
 
-        var result = await _mediator.Send(query);
+        var result = await _mediator.Send(query, cancellationToken);
         return Ok(result);
     }
 
@@ -66,16 +67,17 @@ public class ArtistsController : ControllerBase
     /// Get a specific artist by ID
     /// </summary>
     /// <param name="id">Artist ID</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Detailed information about the artist</returns>
     [HttpGet("{id}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(ArtistDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ArtistDetailDto>> GetArtist(Guid id)
+    public async Task<ActionResult<ArtistDetailDto>> GetArtist(Guid id, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting artist details for ID: {ArtistId}", id);
 
-        var result = await _mediator.Send(new GetArtistDetailQuery { Id = id });
+        var result = await _mediator.Send(new GetArtistDetailQuery { Id = id }, cancellationToken);
 
         return result is null ? ProblemResults.NotFound($"Artist with ID {id} not found.") : Ok(result);
     }
@@ -87,12 +89,12 @@ public class ArtistsController : ControllerBase
     [HttpGet("nationalities")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(List<string>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<string>>> GetNationalities()
+    public async Task<ActionResult<List<string>>> GetNationalities(CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting all artist nationalities");
 
         var query = new GetArtistNationalitiesQuery();
-        var result = await _mediator.Send(query);
+        var result = await _mediator.Send(query, cancellationToken);
         return Ok(result);
     }
 
@@ -100,6 +102,7 @@ public class ArtistsController : ControllerBase
     /// Create a new artist
     /// </summary>
     /// <param name="command">Artist information</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Created artist information</returns>
     [HttpPost]
     [Authorize(Policy = "RequireAdminRole")]
@@ -107,12 +110,13 @@ public class ArtistsController : ControllerBase
     [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<CreateArtistDto>> CreateArtist([FromForm] CreateArtistCommand command)
+    public async Task<ActionResult<CreateArtistDto>> CreateArtist([FromForm] CreateArtistCommand command,
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Creating new artist: {FirstName} {LastName}",
             command.FirstName, command.LastName);
 
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(command, cancellationToken);
 
         return response.Success
             ? CreatedAtAction(nameof(GetArtist), new { id = response.Artist!.Id }, response.Artist)
@@ -124,6 +128,7 @@ public class ArtistsController : ControllerBase
     /// </summary>
     /// <param name="artistId">Artist ID</param>
     /// <param name="command">Updated artist information</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Updated artist information</returns>
     [HttpPut("{artistId}")]
     [Authorize(Policy = "RequireAdminRole")]
@@ -132,7 +137,8 @@ public class ArtistsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<ArtistDto>> UpdateArtist(Guid artistId, [FromForm] UpdateArtistCommand command)
+    public async Task<ActionResult<ArtistDto>> UpdateArtist(Guid artistId, [FromForm] UpdateArtistCommand command,
+        CancellationToken cancellationToken = default)
     {
         if (artistId != command.Id)
         {
@@ -141,7 +147,7 @@ public class ArtistsController : ControllerBase
 
         _logger.LogInformation("Updating artist with ID: {ArtistId}", artistId);
 
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(command, cancellationToken);
 
         return response.Success ? Ok(response.Artist) : ProblemResults.From(response);
     }
@@ -150,6 +156,7 @@ public class ArtistsController : ControllerBase
     /// Delete an artist
     /// </summary>
     /// <param name="id">Artist ID to delete</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Success message</returns>
     [HttpDelete("{id}")]
     [Authorize(Policy = "RequireAdminRole")]
@@ -157,11 +164,11 @@ public class ArtistsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> DeleteArtist(Guid id)
+    public async Task<IActionResult> DeleteArtist(Guid id, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Deleting artist with ID: {ArtistId}", id);
 
-        var response = await _mediator.Send(new DeleteArtistCommand { Id = id });
+        var response = await _mediator.Send(new DeleteArtistCommand { Id = id }, cancellationToken);
 
         return response.Success ? Ok(new { message = response.Message }) : ProblemResults.From(response);
     }
@@ -170,18 +177,20 @@ public class ArtistsController : ControllerBase
     /// Add an artist to the current user's favorites
     /// </summary>
     /// <param name="artistId">ID of the artist to add to favorites</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Status of the operation</returns>
     [HttpPost("artists/{artistId}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> AddArtistToFavorites(Guid artistId)
+    public async Task<IActionResult> AddArtistToFavorites(Guid artistId, CancellationToken cancellationToken = default)
     {
         var userId = User.GetUserId();
         _logger.LogInformation("Adding artist {ArtistId} to favorites for user {UserId}", artistId, userId);
 
-        var result = await _mediator.Send(new AddArtistToFavoriteCommand { UserId = userId, ArtistId = artistId });
+        var result = await _mediator.Send(new AddArtistToFavoriteCommand { UserId = userId, ArtistId = artistId },
+            cancellationToken);
 
         return result.Success
             ? Ok(new { isFavorite = result.IsFavorite, message = result.Message })
@@ -196,13 +205,14 @@ public class ArtistsController : ControllerBase
     [Authorize]
     [ProducesResponseType(typeof(UserFavoriteArtistsResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<UserFavoriteArtistsResponse>> GetFavoriteArtists()
+    public async Task<ActionResult<UserFavoriteArtistsResponse>> GetFavoriteArtists(
+        CancellationToken cancellationToken = default)
     {
         var userId = User.GetUserId();
         _logger.LogInformation("Getting favorite paintings for user {UserId}", userId);
 
         var query = new GetUserFavoriteArtistsQuery { UserId = userId };
-        var result = await _mediator.Send(query);
+        var result = await _mediator.Send(query, cancellationToken);
 
         return Ok(result);
     }
@@ -211,17 +221,20 @@ public class ArtistsController : ControllerBase
     /// Remove an artist from the current user's favorites
     /// </summary>
     /// <param name="artistId">ID of the artist to remove from favorites</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     [HttpDelete("artists/{artistId}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> RemoveArtistFromFavorites(Guid artistId)
+    public async Task<IActionResult> RemoveArtistFromFavorites(Guid artistId,
+        CancellationToken cancellationToken = default)
     {
         var userId = User.GetUserId();
         _logger.LogInformation("Removing artist {ArtistId} from favorites for user {UserId}", artistId, userId);
 
-        var result = await _mediator.Send(new RemoveArtistFromFavoriteCommand { UserId = userId, ArtistId = artistId });
+        var result = await _mediator.Send(new RemoveArtistFromFavoriteCommand { UserId = userId, ArtistId = artistId },
+            cancellationToken);
 
         return result.Success ? Ok(new { message = result.Message }) : ProblemResults.From(result);
     }

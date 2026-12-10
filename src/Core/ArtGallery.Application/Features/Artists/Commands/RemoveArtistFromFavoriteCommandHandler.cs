@@ -20,7 +20,7 @@ public class RemoveArtistFromFavoriteCommandHandler
         var response = new RemoveArtistFromFavoriteCommandResponse();
 
         var removed = await _unitOfWork.UserFavoritesRepository
-            .RemoveFavoriteArtistAsync(request.UserId!, request.ArtistId);
+            .RemoveFavoriteArtistAsync(request.UserId!, request.ArtistId, cancellationToken);
         if (!removed)
         {
             return response.NotFound("The artist is not in your favorites.");

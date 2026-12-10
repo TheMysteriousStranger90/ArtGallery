@@ -9,6 +9,30 @@ namespace ArtGallery.IntegrationTests;
 [Collection(ApiCollectionDefinition.Name)]
 public sealed class PagingTests(ArtGalleryApiFactory factory)
 {
+    [Fact]
+    public async Task GetPaintings_SortedByValueWithTies_ReturnsEveryPaintingOnExactlyOnePage()
+    {
+        using var client = factory.CreateApiClient();
+        var ids = new List<Guid>();
+        var total = 0;
+
+        for (var pageIndex = 1; pageIndex <= 50; pageIndex++)
+        {
+            var page = await client.GetFromJsonAsync<JsonElement>(
+                $"/api/paintings?sort=painttype&pageSize=4&pageIndex={pageIndex}");
+            total = page.GetProperty("count").GetInt32();
+            var data = page.GetProperty("data");
+            if (data.GetArrayLength() == 0)
+            {
+                break;
+            }
+
+            ids.AddRange(data.EnumerateArray().Select(p => p.GetProperty("id").GetGuid()));
+        }
+
+        ids.Should().OnlyHaveUniqueItems().And.HaveCount(total);
+    }
+
     [Theory]
     [InlineData("/api/paintings")]
     [InlineData("/api/artists")]

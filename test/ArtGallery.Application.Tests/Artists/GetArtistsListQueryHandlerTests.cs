@@ -38,9 +38,9 @@ public class GetArtistsListQueryHandlerTests
         };
         var artistDtos = artists.Select(a => new ArtistDto { FirstName = a.FirstName, LastName = a.LastName }).ToList();
 
-        _mockArtistRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Artist>>()))
+        _mockArtistRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Artist>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(artists.AsReadOnly());
-        _mockArtistRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Artist>>()))
+        _mockArtistRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Artist>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(artists.Count);
         _mockMapper.Setup(x => x.Map<IReadOnlyList<ArtistDto>>(It.IsAny<object>()))
             .Returns(artistDtos);
@@ -62,9 +62,9 @@ public class GetArtistsListQueryHandlerTests
     public async Task Handle_ReturnsEmptyList_WhenNoArtistsMatch()
     {
         // Arrange
-        _mockArtistRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Artist>>()))
+        _mockArtistRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Artist>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Artist>().AsReadOnly());
-        _mockArtistRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Artist>>()))
+        _mockArtistRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Artist>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(0);
         _mockMapper.Setup(x => x.Map<IReadOnlyList<ArtistDto>>(It.IsAny<object>()))
             .Returns(new List<ArtistDto>());
@@ -83,9 +83,9 @@ public class GetArtistsListQueryHandlerTests
     public async Task Handle_CallsRepositoryOnce_ForListAndCount()
     {
         // Arrange
-        _mockArtistRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Artist>>()))
+        _mockArtistRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Artist>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Artist>().AsReadOnly());
-        _mockArtistRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Artist>>()))
+        _mockArtistRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Artist>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(0);
         _mockMapper.Setup(x => x.Map<IReadOnlyList<ArtistDto>>(It.IsAny<object>()))
             .Returns(new List<ArtistDto>());
@@ -96,17 +96,17 @@ public class GetArtistsListQueryHandlerTests
         await _handler.Handle(query, CancellationToken.None);
 
         // Assert
-        _mockArtistRepo.Verify(x => x.ListAsync(It.IsAny<ISpecification<Artist>>()), Times.Once);
-        _mockArtistRepo.Verify(x => x.CountAsync(It.IsAny<ISpecification<Artist>>()), Times.Once);
+        _mockArtistRepo.Verify(x => x.ListAsync(It.IsAny<ISpecification<Artist>>(), It.IsAny<CancellationToken>()), Times.Once);
+        _mockArtistRepo.Verify(x => x.CountAsync(It.IsAny<ISpecification<Artist>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
     public async Task Handle_WithPagination_ReturnsCorrectPageMetadata()
     {
         // Arrange
-        _mockArtistRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Artist>>()))
+        _mockArtistRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Artist>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Artist>().AsReadOnly());
-        _mockArtistRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Artist>>()))
+        _mockArtistRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Artist>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(50);
         _mockMapper.Setup(x => x.Map<IReadOnlyList<ArtistDto>>(It.IsAny<object>()))
             .Returns(new List<ArtistDto>());
@@ -129,9 +129,9 @@ public class GetArtistsListQueryHandlerTests
         var artists = new List<Artist> { new() { Id = Guid.NewGuid(), FirstName = "Claude", LastName = "Monet" } };
         var expectedDto = new ArtistDto { FirstName = "Claude", LastName = "Monet" };
 
-        _mockArtistRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Artist>>()))
+        _mockArtistRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Artist>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(artists.AsReadOnly());
-        _mockArtistRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Artist>>()))
+        _mockArtistRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Artist>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
         _mockMapper.Setup(x => x.Map<IReadOnlyList<ArtistDto>>(It.IsAny<object>()))
             .Returns(new List<ArtistDto> { expectedDto });

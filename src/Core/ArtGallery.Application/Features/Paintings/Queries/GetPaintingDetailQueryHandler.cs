@@ -18,7 +18,7 @@ public class GetPaintingDetailQueryHandler : IRequestHandler<GetPaintingDetailQu
 
     public async Task<PaintingDetailDto?> Handle(GetPaintingDetailQuery request, CancellationToken cancellationToken)
     {
-        var painting = await _unitOfWork.PaintingRepository.GetPaintingWithDetailsAsync(request.Id);
+        var painting = await _unitOfWork.PaintingRepository.GetPaintingWithDetailsAsync(request.Id, cancellationToken);
 
         return painting == null ? null : _mapper.Map<PaintingDetailDto>(painting);
     }

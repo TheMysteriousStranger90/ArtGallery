@@ -23,7 +23,7 @@ public class DeleteArtistCommandHandler : IRequestHandler<DeleteArtistCommand, D
     {
         var response = new DeleteArtistCommandResponse();
 
-        var artist = await _unitOfWork.ArtistRepository.GetByIdAsync(request.Id);
+        var artist = await _unitOfWork.ArtistRepository.GetByIdAsync(request.Id, cancellationToken);
         if (artist == null)
         {
             return response.NotFound($"Artist with ID {request.Id} not found.");
@@ -35,16 +35,16 @@ public class DeleteArtistCommandHandler : IRequestHandler<DeleteArtistCommand, D
         await _unitOfWork.ExecuteWithTransactionAsync(async () =>
         {
             var artistImages = await _unitOfWork.Repository<ArtistImage>()
-                .ListAsync(new BaseSpecification<ArtistImage>(ai => ai.ArtistId == request.Id));
+                .ListAsync(new BaseSpecification<ArtistImage>(ai => ai.ArtistId == request.Id), cancellationToken);
 
             imagePublicIds = artistImages
                 .Select(image => image.PublicId)
                 .Where(publicId => !string.IsNullOrEmpty(publicId))
                 .ToList();
 
-            await _unitOfWork.ArtistRepository.RemoveAsync(artist);
-            await _unitOfWork.Complete();
-        });
+            await _unitOfWork.ArtistRepository.RemoveAsync(artist, cancellationToken);
+            await _unitOfWork.CompleteAsync(cancellationToken);
+        }, cancellationToken);
 
         foreach (var publicId in imagePublicIds)
         {

@@ -19,7 +19,7 @@ public class DeleteExhibitionCommandHandler : IRequestHandler<DeleteExhibitionCo
     {
         var response = new DeleteExhibitionCommandResponse();
 
-        var exhibition = await _unitOfWork.Repository<Exhibition>().GetByIdAsync(request.Id);
+        var exhibition = await _unitOfWork.Repository<Exhibition>().GetByIdAsync(request.Id, cancellationToken);
         if (exhibition == null)
         {
             return response.NotFound($"Exhibition with ID {request.Id} not found.");
@@ -27,9 +27,9 @@ public class DeleteExhibitionCommandHandler : IRequestHandler<DeleteExhibitionCo
 
         await _unitOfWork.ExecuteWithTransactionAsync(async () =>
         {
-            await _unitOfWork.Repository<Exhibition>().RemoveAsync(exhibition);
-            await _unitOfWork.Complete();
-        });
+            await _unitOfWork.Repository<Exhibition>().RemoveAsync(exhibition, cancellationToken);
+            await _unitOfWork.CompleteAsync(cancellationToken);
+        }, cancellationToken);
 
         response.Message = $"Exhibition '{exhibition.Title}' was successfully deleted.";
         return response;

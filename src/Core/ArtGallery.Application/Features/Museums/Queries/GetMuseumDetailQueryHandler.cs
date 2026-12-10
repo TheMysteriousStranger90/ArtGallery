@@ -18,7 +18,7 @@ public class GetMuseumDetailQueryHandler : IRequestHandler<GetMuseumDetailQuery,
 
     public async Task<MuseumDetailDto?> Handle(GetMuseumDetailQuery request, CancellationToken cancellationToken)
     {
-        var museum = await _unitOfWork.MuseumRepository.GetMuseumWithPaintingsAsync(request.Id);
+        var museum = await _unitOfWork.MuseumRepository.GetMuseumWithPaintingsAsync(request.Id, cancellationToken);
 
         return museum == null ? null : _mapper.Map<MuseumDetailDto>(museum);
     }

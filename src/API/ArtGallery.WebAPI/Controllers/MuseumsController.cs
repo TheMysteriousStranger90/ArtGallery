@@ -29,10 +29,10 @@ public class MuseumsController : ControllerBase
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType(typeof(List<MuseumBriefDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<MuseumBriefDto>>> GetMuseums()
+    public async Task<ActionResult<List<MuseumBriefDto>>> GetMuseums(CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting all museums");
-        var result = await _mediator.Send(new GetMuseumsListQuery());
+        var result = await _mediator.Send(new GetMuseumsListQuery(), cancellationToken);
         return Ok(result);
     }
 
@@ -43,10 +43,10 @@ public class MuseumsController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(typeof(MuseumDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<MuseumDetailDto>> GetMuseum(Guid id)
+    public async Task<ActionResult<MuseumDetailDto>> GetMuseum(Guid id, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting museum with ID: {Id}", id);
-        var result = await _mediator.Send(new GetMuseumDetailQuery { Id = id });
+        var result = await _mediator.Send(new GetMuseumDetailQuery { Id = id }, cancellationToken);
 
         return result is null ? ProblemResults.NotFound($"Museum with ID {id} not found.") : Ok(result);
     }

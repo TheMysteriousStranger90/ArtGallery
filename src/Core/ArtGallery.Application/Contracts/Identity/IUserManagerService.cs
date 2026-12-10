@@ -17,7 +17,12 @@ public interface IUserManagerService
     Task<bool> CheckUserPasswordAsync(ApplicationUser user, string password);
     Task<bool> AddUserToRoleAsync(ApplicationUser user, string roleName);
 
-    Task<IEnumerable<ApplicationUser>> GetAllUsersAsync();
+    /// <summary>Lists all users for reading only (not tracked).</summary>
+    Task<IReadOnlyList<ApplicationUser>> GetAllUsersAsync(CancellationToken cancellationToken);
+
+    /// <summary>Loads the role names of several users in one query; a user without roles is missing.</summary>
+    Task<IReadOnlyDictionary<string, IList<string>>> GetRolesByUserIdAsync(IReadOnlyCollection<string> userIds,
+        CancellationToken cancellationToken);
 
     Task<bool> RoleExistsAsync(string roleName);
     Task UpdateLastActiveAsync(string userId);

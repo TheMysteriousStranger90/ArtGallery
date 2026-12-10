@@ -71,8 +71,8 @@ public class CreatePaintingCommandHandler : IRequestHandler<CreatePaintingComman
                 painting.ImageUrl = uploadedImage.SecureUrl.ToString();
             }
 
-            await _unitOfWork.PaintingRepository.AddAsync(painting);
-            await _unitOfWork.Complete();
+            await _unitOfWork.PaintingRepository.AddAsync(painting, cancellationToken);
+            await _unitOfWork.CompleteAsync(cancellationToken);
 
             if (uploadedImage != null)
             {
@@ -84,7 +84,7 @@ public class CreatePaintingCommandHandler : IRequestHandler<CreatePaintingComman
                     PaintingId = painting.Id
                 };
 
-                await _unitOfWork.Repository<PaintingImage>().AddAsync(paintingImage);
+                await _unitOfWork.Repository<PaintingImage>().AddAsync(paintingImage, cancellationToken);
             }
 
             if (request.TagIds?.Any() == true)
@@ -92,16 +92,17 @@ public class CreatePaintingCommandHandler : IRequestHandler<CreatePaintingComman
                 foreach (var tagId in request.TagIds)
                 {
                     var paintingTag = new PaintingTag { PaintingId = painting.Id, TagId = tagId };
-                    await _unitOfWork.Repository<PaintingTag>().AddAsync(paintingTag);
+                    await _unitOfWork.Repository<PaintingTag>().AddAsync(paintingTag, cancellationToken);
                 }
             }
 
-            await _unitOfWork.Complete();
+            await _unitOfWork.CompleteAsync(cancellationToken);
 
             createdPainting = painting;
-        });
+        }, cancellationToken);
 
-        var paintingWithDetails = await _unitOfWork.PaintingRepository.GetPaintingWithDetailsAsync(createdPainting!.Id);
+        var paintingWithDetails = await _unitOfWork.PaintingRepository.GetPaintingWithDetailsAsync(createdPainting!.Id,
+            cancellationToken);
         response.Painting = _mapper.Map<PaintingDto>(paintingWithDetails);
         return response;
     }

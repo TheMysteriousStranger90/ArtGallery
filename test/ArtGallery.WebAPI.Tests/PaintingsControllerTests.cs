@@ -1,9 +1,9 @@
 using System.Security.Claims;
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Responses;
 using ArtGallery.Application.Features.Paintings.Commands;
 using ArtGallery.Application.Features.Paintings.Queries;
 using ArtGallery.Application.Helpers;
+using ArtGallery.Application.Responses;
 using ArtGallery.WebAPI.Controllers;
 using ArtGallery.WebAPI.Errors;
 using FluentAssertions;
@@ -157,7 +157,9 @@ namespace ArtGallery.WebAPI.Tests
             var paintingId = Guid.NewGuid();
             var paintingDetail = new PaintingDetailDto
             {
-                Id = paintingId, Title = "Starry Night", Description = "A famous painting"
+                Id = paintingId,
+                Title = "Starry Night",
+                Description = "A famous painting"
             };
 
             _mockMediator
@@ -227,12 +229,15 @@ namespace ArtGallery.WebAPI.Tests
             var paintingId = Guid.NewGuid();
             var command = new CreatePaintingCommand
             {
-                Title = "New Painting", Description = "A new painting", ArtistId = Guid.NewGuid()
+                Title = "New Painting",
+                Description = "A new painting",
+                ArtistId = Guid.NewGuid()
             };
 
             var response = new CreatePaintingCommandResponse
             {
-                Success = true, Painting = new PaintingDto { Id = paintingId, Title = "New Painting" }
+                Success = true,
+                Painting = new PaintingDto { Id = paintingId, Title = "New Painting" }
             };
 
             _mockMediator
@@ -295,12 +300,15 @@ namespace ArtGallery.WebAPI.Tests
             var paintingId = Guid.NewGuid();
             var command = new UpdatePaintingCommand
             {
-                Id = paintingId, Title = "Updated Painting", Description = "An updated painting"
+                Id = paintingId,
+                Title = "Updated Painting",
+                Description = "An updated painting"
             };
 
             var response = new UpdatePaintingCommandResponse
             {
-                Success = true, Painting = new PaintingDto { Id = paintingId, Title = "Updated Painting" }
+                Success = true,
+                Painting = new PaintingDto { Id = paintingId, Title = "Updated Painting" }
             };
 
             _mockMediator
@@ -373,7 +381,8 @@ namespace ArtGallery.WebAPI.Tests
 
             var response = new DeletePaintingCommandResponse
             {
-                Success = true, Message = "Painting deleted successfully"
+                Success = true,
+                Message = "Painting deleted successfully"
             };
 
             _mockMediator
@@ -438,7 +447,9 @@ namespace ArtGallery.WebAPI.Tests
 
             var response = new AddPaintingToFavoriteCommandResponse
             {
-                Success = true, IsFavorite = true, Message = "Painting added to favorites"
+                Success = true,
+                IsFavorite = true,
+                Message = "Painting added to favorites"
             };
 
             _mockMediator

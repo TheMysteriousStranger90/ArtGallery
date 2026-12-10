@@ -16,9 +16,11 @@ public class GetExhibitionDetailQueryHandler : IRequestHandler<GetExhibitionDeta
         _mapper = mapper;
     }
 
-    public async Task<ExhibitionDetailDto?> Handle(GetExhibitionDetailQuery request, CancellationToken cancellationToken)
+    public async Task<ExhibitionDetailDto?> Handle(GetExhibitionDetailQuery request,
+        CancellationToken cancellationToken)
     {
-        var exhibition = await _unitOfWork.ExhibitionRepository.GetExhibitionWithPaintingsAsync(request.Id);
+        var exhibition = await _unitOfWork.ExhibitionRepository.GetExhibitionWithPaintingsAsync(request.Id,
+            cancellationToken);
 
         return exhibition == null ? null : _mapper.Map<ExhibitionDetailDto>(exhibition);
     }

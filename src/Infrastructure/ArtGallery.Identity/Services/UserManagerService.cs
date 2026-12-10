@@ -102,12 +102,26 @@ public class UserManagerService : IUserManagerService
         return result.Succeeded;
     }
 
-    public async Task<IEnumerable<ApplicationUser>> GetAllUsersAsync()
+    public async Task<IReadOnlyList<ApplicationUser>> GetAllUsersAsync(CancellationToken cancellationToken)
     {
-        return await UserManager.Users
-            .Include(u => u.FavoritePaintings)
-            .Include(u => u.FavoriteArtists)
-            .ToListAsync();
+        // Favorites live in the application database: the handler counts them there.
+        return await UserManager.Users.AsNoTracking().ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<string, IList<string>>> GetRolesByUserIdAsync(
+        IReadOnlyCollection<string> userIds, CancellationToken cancellationToken)
+    {
+        // The request's own identity context, the one UserManager uses.
+        var dbContext = _serviceProvider.GetRequiredService<ArtGalleryIdentityDbContext>();
+
+        var rows = await dbContext.UserRoles
+            .Where(ur => userIds.Contains(ur.UserId))
+            .Join(dbContext.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { ur.UserId, RoleName = r.Name! })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(row => row.UserId)
+            .ToDictionary(group => group.Key, IList<string> (group) => group.Select(row => row.RoleName).ToList());
     }
 
     // In IdentityService

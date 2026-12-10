@@ -34,13 +34,13 @@ public class UsersController : ControllerBase
     [ProducesResponseType(typeof(IEnumerable<UserDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IEnumerable<UserDto>>> GetAllUsers()
+    public async Task<ActionResult<IEnumerable<UserDto>>> GetAllUsers(CancellationToken cancellationToken = default)
     {
         var adminId = User.GetUserId();
         _logger.LogInformation("Admin {AdminId} requesting all users", adminId);
 
         var query = new GetAllUsersQuery();
-        var result = await _mediator.Send(query);
+        var result = await _mediator.Send(query, cancellationToken);
 
         return Ok(result);
     }
@@ -54,11 +54,11 @@ public class UsersController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<UserDetailDto>> GetUserById(string id)
+    public async Task<ActionResult<UserDetailDto>> GetUserById(string id, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Requesting user details for ID: {UserId}", id);
 
-        var result = await _mediator.Send(new GetUserByIdQuery { Id = id });
+        var result = await _mediator.Send(new GetUserByIdQuery { Id = id }, cancellationToken);
 
         return result is null ? ProblemResults.NotFound($"User with ID '{id}' not found.") : Ok(result);
     }
@@ -70,12 +70,12 @@ public class UsersController : ControllerBase
     [HttpGet("me")]
     [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<UserProfileDto>> GetCurrentUser()
+    public async Task<ActionResult<UserProfileDto>> GetCurrentUser(CancellationToken cancellationToken = default)
     {
         var userId = User.GetUserId();
         _logger.LogInformation("User {UserId} requesting their profile", userId);
 
-        var result = await _mediator.Send(new GetCurrentUserQuery { UserId = userId });
+        var result = await _mediator.Send(new GetCurrentUserQuery { UserId = userId }, cancellationToken);
 
         return result is null ? ProblemResults.NotFound("User not found.") : Ok(result);
     }
@@ -90,7 +90,8 @@ public class UsersController : ControllerBase
     [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> UpdateUser(string id, [FromBody] UpdateUserRequest request)
+    public async Task<IActionResult> UpdateUser(string id, [FromBody] UpdateUserRequest request,
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Updating user with ID: {UserId}", id);
 
@@ -103,7 +104,7 @@ public class UsersController : ControllerBase
             UserName = request.UserName
         };
 
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command, cancellationToken);
 
         if (!result.Success)
         {
@@ -123,13 +124,14 @@ public class UsersController : ControllerBase
     [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> AssignRoleToUser(string id, [FromBody] AssignRoleRequest request)
+    public async Task<IActionResult> AssignRoleToUser(string id, [FromBody] AssignRoleRequest request,
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Assigning role {RoleName} to user {UserId}", request.RoleName, id);
 
         var command = new AssignRoleCommand { UserId = id, RoleName = request.RoleName };
 
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command, cancellationToken);
 
         if (!result.Success)
         {
@@ -149,13 +151,14 @@ public class UsersController : ControllerBase
     [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> RemoveRoleFromUser(string id, string roleName)
+    public async Task<IActionResult> RemoveRoleFromUser(string id, string roleName,
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Removing role {RoleName} from user {UserId}", roleName, id);
 
         var command = new RemoveRoleCommand { UserId = id, RoleName = roleName };
 
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command, cancellationToken);
 
         if (!result.Success)
         {

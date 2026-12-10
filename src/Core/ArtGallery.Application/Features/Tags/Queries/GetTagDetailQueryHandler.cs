@@ -21,7 +21,7 @@ public class GetTagDetailQueryHandler : IRequestHandler<GetTagDetailQuery, TagDe
     {
         var response = new TagDetailResponse();
 
-        var tag = await _unitOfWork.TagRepository.GetByIdAsync(request.Id);
+        var tag = await _unitOfWork.TagRepository.GetByIdAsync(request.Id, cancellationToken);
         if (tag == null)
         {
             return response.NotFound($"Tag with ID {request.Id} not found.");

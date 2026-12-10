@@ -29,13 +29,13 @@ public class CreateTagCommandHandler : IRequestHandler<CreateTagCommand, CreateT
         }
 
         var name = request.Name.Trim();
-        if (await _unitOfWork.TagRepository.GetTagByNameAsync(name) != null)
+        if (await _unitOfWork.TagRepository.GetTagByNameAsync(name, cancellationToken) != null)
         {
             return response.Conflict(ErrorCodes.TagNameTaken, $"A tag with the name '{name}' already exists.");
         }
 
         var tag = new Tag { Name = name };
-        await _unitOfWork.TagRepository.AddAsync(tag);
+        await _unitOfWork.TagRepository.AddAsync(tag, cancellationToken);
 
         response.Tag = _mapper.Map<TagDto>(tag);
         response.Message = "Tag created successfully";

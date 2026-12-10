@@ -11,32 +11,14 @@ public class MuseumRepository : GenericRepository<Museum>, IMuseumRepository
     {
     }
 
-    public async Task<Museum?> GetMuseumWithPaintingsAsync(Guid museumId)
+    public async Task<Museum?> GetMuseumWithPaintingsAsync(Guid museumId, CancellationToken cancellationToken)
     {
         return await _context.Museums
+            .AsNoTracking()
             .Include(m => m.City)
             .ThenInclude(c => c.Country)
             .Include(m => m.Paintings)
             .ThenInclude(p => p.Artist)
-            .FirstOrDefaultAsync(m => m.Id == museumId);
-    }
-
-    public async Task<IReadOnlyList<Museum>> GetMuseumsByCountryAsync(Guid countryId)
-    {
-        return await _context.Museums
-            .Include(m => m.City)
-            .ThenInclude(c => c.Country)
-            .Where(m => m.City.CountryId == countryId)
-            .OrderBy(m => m.Name)
-            .ToListAsync();
-    }
-
-    public async Task<IReadOnlyList<Museum>> GetMuseumsByCityAsync(Guid cityId)
-    {
-        return await _context.Museums
-            .Include(m => m.City)
-            .Where(m => m.CityId == cityId)
-            .OrderBy(m => m.Name)
-            .ToListAsync();
+            .FirstOrDefaultAsync(m => m.Id == museumId, cancellationToken);
     }
 }

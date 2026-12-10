@@ -36,14 +36,15 @@ public class UpdateArtistCommandHandler : IRequestHandler<UpdateArtistCommand, U
             return response.ValidationFailed(validationResult.Errors.Select(e => e.ErrorMessage));
         }
 
-        var artistToUpdate = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsAsync(request.Id);
+        var artistToUpdate = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsForUpdateAsync(request.Id,
+            cancellationToken);
         if (artistToUpdate == null)
         {
             return response.NotFound($"Artist with ID {request.Id} not found.");
         }
 
         var existingMainImage = await _unitOfWork.Repository<ArtistImage>()
-            .GetByConditionAsync(ai => ai.ArtistId == request.Id && ai.IsMain);
+            .GetByConditionAsync(ai => ai.ArtistId == request.Id && ai.IsMain, cancellationToken);
 
         ImageUploadResult? imageUploadResult = null;
         if (request.Image != null)
@@ -69,7 +70,7 @@ public class UpdateArtistCommandHandler : IRequestHandler<UpdateArtistCommand, U
                     replacedImagePublicId = existingMainImage.PublicId;
                     existingMainImage.PictureUrl = imageUploadResult.SecureUrl.ToString();
                     existingMainImage.PublicId = imageUploadResult.PublicId;
-                    await _unitOfWork.Repository<ArtistImage>().UpdateAsync(existingMainImage);
+                    await _unitOfWork.Repository<ArtistImage>().UpdateAsync(existingMainImage, cancellationToken);
                 }
                 else
                 {
@@ -81,7 +82,7 @@ public class UpdateArtistCommandHandler : IRequestHandler<UpdateArtistCommand, U
                         IsMain = true
                     };
 
-                    await _unitOfWork.Repository<ArtistImage>().AddAsync(artistImage);
+                    await _unitOfWork.Repository<ArtistImage>().AddAsync(artistImage, cancellationToken);
                 }
             }
             else if (!request.KeepExistingImage && existingMainImage != null)
@@ -96,12 +97,12 @@ public class UpdateArtistCommandHandler : IRequestHandler<UpdateArtistCommand, U
             artistToUpdate.DeathDate = request.DeathDate?.DateTime;
             artistToUpdate.Nationality = request.Nationality!;
 
-            await _unitOfWork.ArtistRepository.UpdateAsync(artistToUpdate);
+            await _unitOfWork.ArtistRepository.UpdateAsync(artistToUpdate, cancellationToken);
 
             if (request.Biography != null)
             {
                 var biography = await _unitOfWork.Repository<Biography>()
-                    .GetByConditionAsync(b => b.ArtistId == request.Id);
+                    .GetByConditionAsync(b => b.ArtistId == request.Id, cancellationToken);
 
                 if (biography == null)
                 {
@@ -113,7 +114,7 @@ public class UpdateArtistCommandHandler : IRequestHandler<UpdateArtistCommand, U
                         References = request.Biography.References!
                     };
 
-                    await _unitOfWork.Repository<Biography>().AddAsync(biography);
+                    await _unitOfWork.Repository<Biography>().AddAsync(biography, cancellationToken);
                 }
                 else
                 {
@@ -121,19 +122,20 @@ public class UpdateArtistCommandHandler : IRequestHandler<UpdateArtistCommand, U
                     biography.ShortDescription = request.Biography.ShortDescription!;
                     biography.References = request.Biography.References!;
 
-                    await _unitOfWork.Repository<Biography>().UpdateAsync(biography);
+                    await _unitOfWork.Repository<Biography>().UpdateAsync(biography, cancellationToken);
                 }
             }
 
-            await _unitOfWork.Complete();
-        });
+            await _unitOfWork.CompleteAsync(cancellationToken);
+        }, cancellationToken);
 
         if (!string.IsNullOrEmpty(replacedImagePublicId))
         {
             await _imageService.DeleteImageAsync(replacedImagePublicId);
         }
 
-        var updatedArtist = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsAsync(request.Id);
+        var updatedArtist = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsAsync(request.Id,
+            cancellationToken);
         response.Artist = _mapper.Map<ArtistDto>(updatedArtist);
         return response;
     }

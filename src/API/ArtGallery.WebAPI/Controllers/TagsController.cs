@@ -28,10 +28,10 @@ public class TagsController : ControllerBase
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType(typeof(List<TagDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<TagDto>>> GetTags()
+    public async Task<ActionResult<List<TagDto>>> GetTags(CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting all tags");
-        var result = await _mediator.Send(new GetTagsListQuery());
+        var result = await _mediator.Send(new GetTagsListQuery(), cancellationToken);
         return Ok(result.Tags);
     }
 
@@ -40,10 +40,10 @@ public class TagsController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(typeof(TagDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<TagDto>> GetTag(Guid id)
+    public async Task<ActionResult<TagDto>> GetTag(Guid id, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting tag with ID: {TagId}", id);
-        var result = await _mediator.Send(new GetTagDetailQuery { Id = id });
+        var result = await _mediator.Send(new GetTagDetailQuery { Id = id }, cancellationToken);
 
         return result.Success ? Ok(result.Tag) : ProblemResults.From(result);
     }
@@ -56,9 +56,10 @@ public class TagsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<TagDto>> CreateTag([FromBody] CreateTagCommand command)
+    public async Task<ActionResult<TagDto>> CreateTag([FromBody] CreateTagCommand command,
+        CancellationToken cancellationToken = default)
     {
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command, cancellationToken);
 
         return result.Success
             ? CreatedAtAction(nameof(GetTag), new { id = result.Tag!.Id }, result.Tag)
@@ -74,7 +75,8 @@ public class TagsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<TagDto>> UpdateTag(Guid id, [FromBody] UpdateTagCommand command)
+    public async Task<ActionResult<TagDto>> UpdateTag(Guid id, [FromBody] UpdateTagCommand command,
+        CancellationToken cancellationToken = default)
     {
         if (id != command.Id)
         {
@@ -82,7 +84,7 @@ public class TagsController : ControllerBase
         }
 
         _logger.LogInformation("Updating tag with ID: {TagId}", id);
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command, cancellationToken);
 
         return result.Success ? Ok(result.Tag) : ProblemResults.From(result);
     }
@@ -94,10 +96,10 @@ public class TagsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> DeleteTag(Guid id)
+    public async Task<IActionResult> DeleteTag(Guid id, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Deleting tag with ID: {TagId}", id);
-        var result = await _mediator.Send(new DeleteTagCommand { Id = id });
+        var result = await _mediator.Send(new DeleteTagCommand { Id = id }, cancellationToken);
 
         return result.Success ? Ok(new { message = result.Message }) : ProblemResults.From(result);
     }

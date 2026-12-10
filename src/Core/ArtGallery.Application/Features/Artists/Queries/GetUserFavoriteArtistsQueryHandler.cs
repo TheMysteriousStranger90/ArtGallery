@@ -20,7 +20,8 @@ public class
     public async Task<UserFavoriteArtistsResponse> Handle(GetUserFavoriteArtistsQuery request,
         CancellationToken cancellationToken)
     {
-        var favorites = await _unitOfWork.UserFavoritesRepository.GetUserFavoriteArtistsAsync(request.UserId!);
+        var favorites = await _unitOfWork.UserFavoritesRepository.GetUserFavoriteArtistsAsync(request.UserId!,
+            cancellationToken);
 
         return new UserFavoriteArtistsResponse
         {

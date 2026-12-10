@@ -11,9 +11,21 @@ public class PaintingRepository : GenericRepository<Painting>, IPaintingReposito
     {
     }
 
-    public async Task<Painting?> GetPaintingWithDetailsAsync(Guid id)
+    public async Task<Painting?> GetPaintingWithDetailsAsync(Guid id, CancellationToken cancellationToken)
     {
-        return await _context.Paintings
+        return await PaintingsWithDetails().AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+    }
+
+    public async Task<Painting?> GetPaintingWithDetailsForUpdateAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return await PaintingsWithDetails().FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+    }
+
+    // Three collections (images, tags, exhibitions): split queries avoid multiplying their rows.
+    private IQueryable<Painting> PaintingsWithDetails()
+    {
+        return _context.Paintings
             .Include(p => p.Artist)
             .Include(p => p.Genre)
             .Include(p => p.Museum)
@@ -24,6 +36,6 @@ public class PaintingRepository : GenericRepository<Painting>, IPaintingReposito
             .ThenInclude(pt => pt.Tag)
             .Include(p => p.Exhibitions)
             .ThenInclude(pe => pe.Exhibition)
-            .FirstOrDefaultAsync(p => p.Id == id);
+            .AsSplitQuery();
     }
 }

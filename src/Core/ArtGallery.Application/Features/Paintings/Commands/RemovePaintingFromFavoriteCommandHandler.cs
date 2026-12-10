@@ -20,7 +20,7 @@ public class RemovePaintingFromFavoriteCommandHandler
         var response = new RemovePaintingFromFavoriteCommandResponse();
 
         var removed = await _unitOfWork.UserFavoritesRepository
-            .RemoveFavoritePaintingAsync(request.UserId!, request.PaintingId);
+            .RemoveFavoritePaintingAsync(request.UserId!, request.PaintingId, cancellationToken);
         if (!removed)
         {
             return response.NotFound("The painting is not in your favorites.");

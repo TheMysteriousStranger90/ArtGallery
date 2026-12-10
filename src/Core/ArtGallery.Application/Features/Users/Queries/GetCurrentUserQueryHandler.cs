@@ -1,5 +1,6 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.Contracts.Identity;
+using ArtGallery.Application.Contracts.Persistence;
 using ArtGallery.Application.DTOs;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -38,8 +39,8 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
         }
 
         var roles = await _userManagerService.GetUserRolesAsync(user);
-        var favoritePaintings = await _unitOfWork.UserFavoritesRepository.GetUserFavoritePaintingsAsync(request.UserId);
-        var favoriteArtists = await _unitOfWork.UserFavoritesRepository.GetUserFavoriteArtistsAsync(request.UserId);
+        var counts = await _unitOfWork.UserFavoritesRepository.CountFavoritesAsync([user.Id], cancellationToken);
+        var favorites = counts.GetValueOrDefault(user.Id, FavoriteCounts.None);
 
         return new UserProfileDto
         {
@@ -51,8 +52,8 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
             Created = user.Created,
             LastActive = user.LastActive,
             Roles = roles,
-            FavoriteArtistsCount = favoriteArtists.Count,
-            FavoritePaintingsCount = favoritePaintings.Count
+            FavoriteArtistsCount = favorites.Artists,
+            FavoritePaintingsCount = favorites.Paintings
         };
     }
 }

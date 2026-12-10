@@ -68,49 +68,32 @@ public class UnitOfWork : IUnitOfWork
         return (IGenericRepository<TEntity>)_repositories[type]!;
     }
 
-    public async Task<int> Complete()
+    public async Task<int> CompleteAsync(CancellationToken cancellationToken)
     {
-        return await _context.SaveChangesAsync();
+        return await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task ExecuteWithTransactionAsync(Func<Task> operation)
+    public async Task ExecuteWithTransactionAsync(Func<Task> operation, CancellationToken cancellationToken)
+    {
+        await ExecuteWithTransactionAsync(async () =>
+        {
+            await operation();
+            return true;
+        }, cancellationToken);
+    }
+
+    public async Task<T> ExecuteWithTransactionAsync<T>(Func<Task<T>> operation,
+        CancellationToken cancellationToken)
     {
         var strategy = _context.Database.CreateExecutionStrategy();
 
-        await strategy.ExecuteAsync(async () =>
+        return await strategy.ExecuteAsync(async token =>
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
-            try
-            {
-                await operation();
-                await transaction.CommitAsync();
-            }
-            catch
-            {
-                await transaction.RollbackAsync();
-                throw;
-            }
-        });
-    }
-
-    public async Task<T> ExecuteWithTransactionAsync<T>(Func<Task<T>> operation)
-    {
-        var strategy = _context.Database.CreateExecutionStrategy();
-
-        return await strategy.ExecuteAsync(async () =>
-        {
-            using var transaction = await _context.Database.BeginTransactionAsync();
-            try
-            {
-                var result = await operation();
-                await transaction.CommitAsync();
-                return result;
-            }
-            catch
-            {
-                await transaction.RollbackAsync();
-                throw;
-            }
-        });
+            // Disposing a transaction that was not committed rolls it back, also after an exception.
+            await using var transaction = await _context.Database.BeginTransactionAsync(token);
+            var result = await operation();
+            await transaction.CommitAsync(token);
+            return result;
+        }, cancellationToken);
     }
 }

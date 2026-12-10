@@ -18,7 +18,7 @@ public class GetTagsListQueryHandler : IRequestHandler<GetTagsListQuery, TagsLis
 
     public async Task<TagsListResponse> Handle(GetTagsListQuery request, CancellationToken cancellationToken)
     {
-        var tags = await _unitOfWork.TagRepository.GetAllTagsAsync();
+        var tags = await _unitOfWork.TagRepository.GetAllTagsAsync(cancellationToken);
         var tagDtos = _mapper.Map<List<TagDto>>(tags);
 
         return new TagsListResponse { Tags = tagDtos, Count = tagDtos.Count };

@@ -98,6 +98,26 @@ public sealed class ExhibitionsTests(ArtGalleryApiFactory factory)
         await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "exhibitions.painting-not-in-exhibition");
     }
 
+    [Fact]
+    public async Task UpdateExhibition_WithNewPaintingList_ReplacesItsPaintings()
+    {
+        using var client = await CreateAdminClientAsync();
+        var paintingIds = await GetSeededPaintingIdsAsync(2);
+        var id = await CreateExhibitionAsync(client);
+        using var first = await client.PutAsJsonAsync($"/api/exhibitions/{id}", ExhibitionBody(id, paintingIds));
+
+        using var second = await client.PutAsJsonAsync($"/api/exhibitions/{id}",
+            ExhibitionBody(id, [paintingIds[1]]));
+
+        var detail = await client.GetFromJsonAsync<JsonElement>($"/api/exhibitions/{id}");
+        using var deleted = await client.DeleteAsync($"/api/exhibitions/{id}");
+        first.StatusCode.Should().Be(HttpStatusCode.OK);
+        second.StatusCode.Should().Be(HttpStatusCode.OK);
+        detail.GetProperty("paintings").EnumerateArray()
+            .Select(p => p.GetProperty("paintingId").GetGuid())
+            .Should().Equal(paintingIds[1]);
+    }
+
     private async Task<HttpClient> CreateAdminClientAsync()
     {
         return factory.CreateApiClient(await factory.GetAccessTokenAsync(TestUser.Administrator));
@@ -110,6 +130,13 @@ public sealed class ExhibitionsTests(ArtGalleryApiFactory factory)
         return (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
     }
 
+    private async Task<Guid[]> GetSeededPaintingIdsAsync(int count)
+    {
+        using var client = factory.CreateApiClient();
+        var page = await client.GetFromJsonAsync<JsonElement>($"/api/paintings?pageIndex=1&pageSize={count}");
+        return page.GetProperty("data").EnumerateArray().Select(p => p.GetProperty("id").GetGuid()).ToArray();
+    }
+
     private async Task<Guid> GetSeededPaintingIdAsync()
     {
         using var client = factory.CreateApiClient();
@@ -117,7 +144,7 @@ public sealed class ExhibitionsTests(ArtGalleryApiFactory factory)
         return page.GetProperty("data")[0].GetProperty("id").GetGuid();
     }
 
-    private static object ExhibitionBody(Guid? id)
+    private static object ExhibitionBody(Guid? id, Guid[]? paintingIds = null)
     {
         return new
         {
@@ -126,7 +153,8 @@ public sealed class ExhibitionsTests(ArtGalleryApiFactory factory)
             description = "Created by the integration tests.",
             startDate = new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc),
             endDate = new DateTime(2030, 2, 1, 0, 0, 0, DateTimeKind.Utc),
-            externalVenueAddress = "1 Test Street"
+            externalVenueAddress = "1 Test Street",
+            paintingIds = paintingIds ?? []
         };
     }
 }

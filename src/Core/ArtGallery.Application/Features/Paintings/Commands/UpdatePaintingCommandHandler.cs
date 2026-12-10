@@ -37,7 +37,8 @@ public class UpdatePaintingCommandHandler : IRequestHandler<UpdatePaintingComman
             return response.ValidationFailed(validationResult.Errors.Select(e => e.ErrorMessage));
         }
 
-        var painting = await _unitOfWork.PaintingRepository.GetPaintingWithDetailsAsync(request.Id);
+        var painting = await _unitOfWork.PaintingRepository.GetPaintingWithDetailsForUpdateAsync(request.Id,
+            cancellationToken);
         if (painting == null)
         {
             return response.NotFound($"Painting with ID {request.Id} not found.");
@@ -82,7 +83,7 @@ public class UpdatePaintingCommandHandler : IRequestHandler<UpdatePaintingComman
                         PaintingId = painting.Id
                     };
 
-                    await _unitOfWork.Repository<PaintingImage>().AddAsync(paintingImage);
+                    await _unitOfWork.Repository<PaintingImage>().AddAsync(paintingImage, cancellationToken);
                 }
             }
             else if (!request.KeepExistingImage && existingMainImage != null)
@@ -104,24 +105,25 @@ public class UpdatePaintingCommandHandler : IRequestHandler<UpdatePaintingComman
 
             foreach (var tag in painting.Tags.ToList())
             {
-                await _unitOfWork.Repository<PaintingTag>().RemoveAsync(tag);
+                await _unitOfWork.Repository<PaintingTag>().RemoveAsync(tag, cancellationToken);
             }
 
             foreach (var tagId in request.TagIds)
             {
                 var paintingTag = new PaintingTag { PaintingId = painting.Id, TagId = tagId };
-                await _unitOfWork.Repository<PaintingTag>().AddAsync(paintingTag);
+                await _unitOfWork.Repository<PaintingTag>().AddAsync(paintingTag, cancellationToken);
             }
 
-            await _unitOfWork.Complete();
-        });
+            await _unitOfWork.CompleteAsync(cancellationToken);
+        }, cancellationToken);
 
         if (!string.IsNullOrEmpty(replacedImagePublicId))
         {
             await _imageService.DeleteImageAsync(replacedImagePublicId);
         }
 
-        var updatedPainting = await _unitOfWork.PaintingRepository.GetPaintingWithDetailsAsync(request.Id);
+        var updatedPainting = await _unitOfWork.PaintingRepository.GetPaintingWithDetailsAsync(request.Id,
+            cancellationToken);
         response.Painting = _mapper.Map<PaintingDto>(updatedPainting);
         return response;
     }

@@ -6,13 +6,17 @@ namespace ArtGallery.Application.Contracts.Persistence;
 
 public interface IGenericRepository<T> where T : BaseEntity
 {
-    Task<T?> GetByIdAsync(Guid id);
-    Task<IReadOnlyList<T>> ListAllAsync();
-    Task<T?> GetEntityWithSpec(ISpecification<T> spec);
-    Task<IReadOnlyList<T>> ListAsync(ISpecification<T> spec);
-    Task<int> CountAsync(ISpecification<T> spec);
-    Task AddAsync(T entity);
-    Task UpdateAsync(T entity);
-    Task RemoveAsync(T entity);
-    Task<T?> GetByConditionAsync(Expression<Func<T, bool>> predicate);
+    /// <summary>Loads a tracked entity, ready to be changed or removed.</summary>
+    Task<T?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Lists entities for reading only: they are not tracked.</summary>
+    Task<IReadOnlyList<T>> ListAsync(ISpecification<T> spec, CancellationToken cancellationToken);
+
+    Task<int> CountAsync(ISpecification<T> spec, CancellationToken cancellationToken);
+    Task AddAsync(T entity, CancellationToken cancellationToken);
+    Task UpdateAsync(T entity, CancellationToken cancellationToken);
+    Task RemoveAsync(T entity, CancellationToken cancellationToken);
+
+    /// <summary>Loads the first matching entity, tracked.</summary>
+    Task<T?> GetByConditionAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken);
 }
