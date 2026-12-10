@@ -41,6 +41,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArtGallery.Application.Test
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArtGallery.Domain.Tests", "test\ArtGallery.Domain.Tests\ArtGallery.Domain.Tests.csproj", "{6A7BC511-3665-4122-A77D-37EF54FA0D60}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArtGallery.IntegrationTests", "test\ArtGallery.IntegrationTests\ArtGallery.IntegrationTests.csproj", "{951A3CD3-55D7-4D3D-AC37-706A60113210}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -171,6 +173,18 @@ Global
 		{6A7BC511-3665-4122-A77D-37EF54FA0D60}.Release|x64.Build.0 = Release|Any CPU
 		{6A7BC511-3665-4122-A77D-37EF54FA0D60}.Release|x86.ActiveCfg = Release|Any CPU
 		{6A7BC511-3665-4122-A77D-37EF54FA0D60}.Release|x86.Build.0 = Release|Any CPU
+		{951A3CD3-55D7-4D3D-AC37-706A60113210}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{951A3CD3-55D7-4D3D-AC37-706A60113210}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{951A3CD3-55D7-4D3D-AC37-706A60113210}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{951A3CD3-55D7-4D3D-AC37-706A60113210}.Debug|x64.Build.0 = Debug|Any CPU
+		{951A3CD3-55D7-4D3D-AC37-706A60113210}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{951A3CD3-55D7-4D3D-AC37-706A60113210}.Debug|x86.Build.0 = Debug|Any CPU
+		{951A3CD3-55D7-4D3D-AC37-706A60113210}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{951A3CD3-55D7-4D3D-AC37-706A60113210}.Release|Any CPU.Build.0 = Release|Any CPU
+		{951A3CD3-55D7-4D3D-AC37-706A60113210}.Release|x64.ActiveCfg = Release|Any CPU
+		{951A3CD3-55D7-4D3D-AC37-706A60113210}.Release|x64.Build.0 = Release|Any CPU
+		{951A3CD3-55D7-4D3D-AC37-706A60113210}.Release|x86.ActiveCfg = Release|Any CPU
+		{951A3CD3-55D7-4D3D-AC37-706A60113210}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -190,5 +204,6 @@ Global
 		{07B3AB95-7908-4F98-8F57-BFAB59E7E2E4} = {62891B07-097B-484F-9F8A-30B4D7F37405}
 		{15CFB2D8-ACD6-4CED-828F-AE23CA21A620} = {460C49F8-5ADB-4249-9AB6-78B76877A643}
 		{6A7BC511-3665-4122-A77D-37EF54FA0D60} = {460C49F8-5ADB-4249-9AB6-78B76877A643}
+		{951A3CD3-55D7-4D3D-AC37-706A60113210} = {460C49F8-5ADB-4249-9AB6-78B76877A643}
 	EndGlobalSection
 EndGlobal

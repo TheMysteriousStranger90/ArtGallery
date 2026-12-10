@@ -1,0 +1,131 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
+using Testcontainers.MsSql;
+
+namespace ArtGallery.IntegrationTests.Infrastructure;
+
+/// <summary>
+/// Hosts the real API in memory against a throw-away SQL Server container.
+/// One instance is shared by every test in <see cref="ApiCollectionDefinition"/>: startup runs the EF migrations
+/// and the seeders of both databases once.
+/// </summary>
+public sealed class ArtGalleryApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    public const string EnvironmentName = "Testing";
+
+    private const string SqlServerImage = "mcr.microsoft.com/mssql/server:2022-latest";
+
+    // Test-only signing key: it exists solely in this process and never leaves the test run.
+    private const string JwtSigningKey = "artgallery-integration-tests-signing-key-0123456789-abcdefghijklmnop";
+
+    private readonly MsSqlContainer _sqlContainer = new MsSqlBuilder(SqlServerImage).Build();
+
+    private readonly Dictionary<string, string> _accessTokens = [];
+    private readonly SemaphoreSlim _tokenLock = new(1, 1);
+
+    public async Task InitializeAsync()
+    {
+        await _sqlContainer.StartAsync();
+    }
+
+    async Task IAsyncLifetime.DisposeAsync()
+    {
+        await DisposeAsync();
+        await _sqlContainer.DisposeAsync();
+        _tokenLock.Dispose();
+    }
+
+    /// <summary>
+    /// Creates a client that talks HTTPS to the in-memory server, optionally with a bearer token.
+    /// </summary>
+    public HttpClient CreateApiClient(string? accessToken = null)
+    {
+        var client = CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
+
+        if (accessToken is not null)
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        }
+
+        return client;
+    }
+
+    /// <summary>
+    /// Signs in through <c>POST /api/account/authenticate</c> once per user and caches the token,
+    /// so the tests stay well below the authentication rate limit.
+    /// </summary>
+    public async Task<string> GetAccessTokenAsync(TestUser user)
+    {
+        await _tokenLock.WaitAsync();
+        try
+        {
+            if (_accessTokens.TryGetValue(user.Email, out var cached))
+            {
+                return cached;
+            }
+
+            using var client = CreateApiClient();
+            using var response = await client.PostAsJsonAsync(
+                "/api/account/authenticate",
+                new { email = user.Email, password = user.Password });
+
+            response.EnsureSuccessStatusCode();
+
+            var body = await response.Content.ReadFromJsonAsync<AuthenticationResult>();
+            var token = body?.Token;
+
+            if (string.IsNullOrEmpty(token))
+            {
+                throw new InvalidOperationException($"No token was returned for the seeded user {user.Email}.");
+            }
+
+            _accessTokens[user.Email] = token;
+            return token;
+        }
+        finally
+        {
+            _tokenLock.Release();
+        }
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment(EnvironmentName);
+
+        builder.ConfigureAppConfiguration((_, configuration) =>
+        {
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:ArtGalleryDbConnection"] = BuildConnectionString("ArtGalleryDB"),
+                ["ConnectionStrings:ArtGalleryIdentityDbConnection"] = BuildConnectionString("ArtGalleryIdentityDB"),
+                ["JwtSettings:Key"] = JwtSigningKey,
+                ["JwtSettings:Issuer"] = "ArtGallery.IntegrationTests",
+                ["JwtSettings:Audience"] = "ArtGallery.IntegrationTests",
+                ["JwtSettings:DurationInMinutes"] = "60",
+                ["ElasticsearchSettings:Uri"] = string.Empty,
+                ["ELASTICSEARCH_URI"] = string.Empty,
+                ["Monitoring:AlertWebhook"] = string.Empty
+            });
+        });
+    }
+
+    private string BuildConnectionString(string database)
+    {
+        var connectionString = new SqlConnectionStringBuilder(_sqlContainer.GetConnectionString())
+        {
+            InitialCatalog = database
+        };
+
+        return connectionString.ConnectionString;
+    }
+
+    private sealed record AuthenticationResult(string Token);
+}
