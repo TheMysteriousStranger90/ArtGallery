@@ -3,7 +3,7 @@ using ArtGallery.WebAPI.Helpers;
 using Asp.Versioning;
 using Asp.Versioning.ApiExplorer;
 using Microsoft.Extensions.Options;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace ArtGallery.WebAPI.Extensions;
@@ -42,7 +42,9 @@ public static class SwaggerServiceExtensions
             }
 
             // Add JWT Authentication
-            var securitySchema = new OpenApiSecurityScheme
+            const string bearerSchemeId = "Bearer";
+
+            options.AddSecurityDefinition(bearerSchemeId, new OpenApiSecurityScheme
             {
                 Description =
                     "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
@@ -50,14 +52,14 @@ public static class SwaggerServiceExtensions
                 In = ParameterLocation.Header,
                 Type = SecuritySchemeType.Http,
                 Scheme = "bearer",
-                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
-            };
+                BearerFormat = "JWT"
+            });
 
-            options.AddSecurityDefinition("Bearer", securitySchema);
-
-            var securityRequirement = new OpenApiSecurityRequirement { { securitySchema, new[] { "Bearer" } } };
-
-            options.AddSecurityRequirement(securityRequirement);
+            // HTTP schemes take no scopes, so the requirement's scope list is empty.
+            options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+            {
+                [new OpenApiSecuritySchemeReference(bearerSchemeId, document)] = []
+            });
 
             // Customize schema IDs
             options.CustomSchemaIds(type => type.FullName);
