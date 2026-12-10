@@ -1,46 +1,34 @@
 using Microsoft.AspNetCore.DataProtection;
+using Serilog;
 
 namespace ArtGallery.WebAPI.Extensions;
 
 public static class DataProtectionExtensions
 {
+    public const string ApplicationName = "ArtGalleryAPI";
+    public const string KeysPathConfigurationKey = "DataProtection:KeysPath";
+
+    /// <summary>
+    /// Registers Data Protection for the API. When <c>DataProtection:KeysPath</c> is set, the key ring is
+    /// persisted to that directory (it is created on first write); otherwise the ASP.NET Core default
+    /// key location for the current user and platform is used.
+    /// </summary>
     public static void ConfigureDataProtection(this WebApplicationBuilder builder)
     {
-        try
+        var dataProtection = builder.Services.AddDataProtection()
+            .SetApplicationName(ApplicationName);
+
+        var keysPath = builder.Configuration[KeysPathConfigurationKey];
+
+        if (string.IsNullOrWhiteSpace(keysPath))
         {
-            string dataProtectionPath = "/root/.aspnet/DataProtection-Keys";
-            var directory = new DirectoryInfo(dataProtectionPath);
-
-            if (!directory.Exists)
-            {
-                directory.Create();
-            }
-
-            var testFile = Path.Combine(dataProtectionPath, "permission-test.tmp");
-            try
-            {
-                File.WriteAllText(testFile, "test");
-                File.Delete(testFile);
-
-                builder.Services.AddDataProtection()
-                    .PersistKeysToFileSystem(directory)
-                    .SetApplicationName("ArtGalleryAPI");
-
-                Console.WriteLine($"DataProtection configured to use: {dataProtectionPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Warning: Cannot write to {dataProtectionPath}: {ex.Message}");
-                throw;
-            }
+            Log.Information("{ConfigurationKey} is not set; using the default Data Protection key location",
+                KeysPathConfigurationKey);
+            return;
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Warning: DataProtection key persistence failed: {ex.Message}");
-            Console.WriteLine("Using ephemeral keys - keys will not persist across app restarts!");
 
-            builder.Services.AddDataProtection()
-                .SetApplicationName("ArtGalleryAPI");
-        }
+        dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+
+        Log.Information("Data Protection keys are persisted to {KeysPath}", keysPath);
     }
 }

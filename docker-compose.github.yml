@@ -11,6 +11,7 @@ services:
       - "8081:8081"
     environment:
       - CERTIFICATE_PATH=/certificates
+      - DataProtection__KeysPath=/root/.aspnet/DataProtection-Keys
       - ASPNETCORE_ENVIRONMENT=Production
       - ConnectionStrings__ArtGalleryDbConnection=Server=sqlserver;Database=ArtGalleryDB;User=sa;Password=${DB_PASSWORD};TrustServerCertificate=True;Encrypt=False;
       - ConnectionStrings__ArtGalleryIdentityDbConnection=Server=sqlserver;Database=ArtGalleryIdentityDB;User=sa;Password=${DB_PASSWORD};TrustServerCertificate=True;Encrypt=False;

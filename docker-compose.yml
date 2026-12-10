@@ -11,6 +11,7 @@ services:
       - "8081:8081"
     environment:
       - CERTIFICATE_PATH=/certificates
+      - DataProtection__KeysPath=/root/.aspnet/DataProtection-Keys
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_HTTP_PORTS=8080
       - ASPNETCORE_HTTPS_PORTS=8081
