@@ -10,32 +10,24 @@
     <PackageVersion Include="Blazored.LocalStorage" Version="4.5.0"/>
     <PackageVersion Include="CloudinaryDotNet" Version="1.27.4"/>
     <PackageVersion Include="DotNetEnv" Version="3.1.1"/>
-    <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="8.17.3"/>
     <PackageVersion Include="Elastic.Serilog.Sinks" Version="8.12.3"/>
     <PackageVersion Include="FluentAssertions" Version="8.2.0"/>
     <PackageVersion Include="FluentValidation" Version="11.11.0"/>
-    <PackageVersion Include="Google.Apis.Auth" Version="1.70.0"/>
     <PackageVersion Include="MediatR" Version="12.4.1"/>
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="8.0.16"/>
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.14"/>
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.MicrosoftAccount" Version="8.0.16"/>
     <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="8.0.14"/>
-    <PackageVersion Include="Microsoft.AspNetCore.Http" Version="2.3.0"/>
-    <PackageVersion Include="Microsoft.AspNetCore.Http.Abstractions" Version="2.3.0"/>
-    <PackageVersion Include="Microsoft.AspNetCore.Http.Features" Version="2.3.0"/>
-    <PackageVersion Include="Microsoft.AspNetCore.Identity" Version="2.3.1"/>
-    <PackageVersion Include="Microsoft.AspNetCore.Identity.UI" Version="8.0.14"/>
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.14"/>
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="8.0.0"/>
     <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="8.0.16"/>
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="8.0.14"/>
-    <PackageVersion Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="8.0.14"/>
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Analyzers" Version="8.0.14"/>
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.14"/>
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.14"/>
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.14"/>
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.14"/>
     <PackageVersion Include="Microsoft.Extensions.Http" Version="8.0.1"/>
+    <!-- Transitive pin (no project references it directly) -->
+    <!-- Keep the versions the removed Elastic.Clients.Elasticsearch / Microsoft.AspNetCore.OpenApi used to bring in -->
+    <PackageVersion Include="Elastic.Transport" Version="0.5.9"/>
+    <PackageVersion Include="Microsoft.OpenApi" Version="1.4.3"/>
     <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="8.0.14"/>
     <PackageVersion Include="Microsoft.Extensions.Identity.Stores" Version="8.0.14"/>
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="8.0.0"/>
@@ -59,9 +51,7 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.15.2"/>
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.15.1"/>
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.15.3"/>
-    <PackageVersion Include="OpenTelemetry.Exporter.Console" Version="1.15.3"/>
     <!-- Health Checks -->
-    <PackageVersion Include="AspNetCore.HealthChecks.Elasticsearch" Version="8.0.0"/>
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="8.0.2"/>
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.6.1"/>
     <!-- Transitive dependency pin: CVE-2024-21907 (Newtonsoft.Json ReDoS) -->
@@ -71,7 +61,6 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.8.0"/>
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.34"/>
     <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0"/>
-    <PackageVersion Include="System.Net.Http.Json" Version="8.0.1"/>
     <PackageVersion Include="TlsCertificateLoader" Version="2.3.1"/>
     <PackageVersion Include="xunit" Version="2.5.3"/>
     <PackageVersion Include="xunit.runner.visualstudio" Version="2.5.3"/>

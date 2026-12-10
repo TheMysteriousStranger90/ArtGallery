@@ -13,12 +13,9 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer"/>
     <PackageReference Include="Blazored.LocalStorage"/>
     <PackageReference Include="Microsoft.AspNetCore.Components.Authorization"/>
-    <PackageReference Include="Microsoft.AspNetCore.Http.Abstractions"/>
     <PackageReference Include="Microsoft.AspNetCore.WebUtilities"/>
     <PackageReference Include="Microsoft.Extensions.Http"/>
-    <PackageReference Include="Serilog"/>
     <PackageReference Include="System.IdentityModel.Tokens.Jwt"/>
-    <PackageReference Include="System.Net.Http.Json"/>
   </ItemGroup>
 
   <ItemGroup>
