@@ -17,6 +17,9 @@ public interface IGenericRepository<T> where T : BaseEntity
     Task UpdateAsync(T entity, CancellationToken cancellationToken);
     Task RemoveAsync(T entity, CancellationToken cancellationToken);
 
+    /// <summary>Removes the entities in one save (soft-deletable ones are only marked deleted).</summary>
+    Task RemoveRangeAsync(IEnumerable<T> entities, CancellationToken cancellationToken);
+
     /// <summary>Loads the first matching entity, tracked.</summary>
     Task<T?> GetByConditionAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken);
 }

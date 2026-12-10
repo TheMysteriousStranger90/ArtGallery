@@ -59,6 +59,12 @@ public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
         await _context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task RemoveRangeAsync(IEnumerable<T> entities, CancellationToken cancellationToken)
+    {
+        _dbSet.RemoveRange(entities);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<T?> GetByConditionAsync(Expression<Func<T, bool>> predicate,
         CancellationToken cancellationToken)
     {
