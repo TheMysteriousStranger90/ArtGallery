@@ -7,7 +7,6 @@ using ArtGallery.Infrastructure.Extensions;
 using ArtGallery.Persistence.Context;
 using ArtGallery.Persistence.Extensions;
 using ArtGallery.WebAPI.Extensions;
-using ArtGallery.WebAPI.Middleware;
 using ArtGallery.WebAPI.Services;
 using Microsoft.EntityFrameworkCore;
 using Prometheus;
@@ -43,6 +42,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ILoggedInUserService, LoggedInUserService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllers();
+builder.Services.AddApiProblemDetails();
 builder.Services.AddSwaggerDocumentation();
 
 // Configure rate limiting
@@ -78,8 +78,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseRequestLogging();
-app.UseMiddleware<ErrorAlertMiddleware>();
-app.UseGlobalExceptionHandling();
+
+// Exceptions and empty 4xx/5xx responses become ProblemDetails (see ProblemDetailsExtensions).
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
 app.UseMetricServer(9091);
 app.UseHttpsRedirection();
 app.UseCors(CorsExtensions.PolicyName);

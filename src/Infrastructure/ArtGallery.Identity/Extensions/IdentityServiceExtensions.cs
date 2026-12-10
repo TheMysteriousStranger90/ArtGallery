@@ -1,12 +1,10 @@
 using System.Text;
-using System.Text.Json;
 using ArtGallery.Application.Contracts.Identity;
 using ArtGallery.Application.Helpers;
 using ArtGallery.Domain.Entities;
 using ArtGallery.Identity.Context;
 using ArtGallery.Identity.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -73,26 +71,9 @@ public static class IdentityServiceExtensions
                         new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["JwtSettings:Key"]!))
                 };
 
-                // An invalid or expired token is not a server error: JwtBearerHandler logs the validation
-                // failure itself, and the request is challenged (401) only when the endpoint requires auth.
-                o.Events = new JwtBearerEvents()
-                {
-                    OnChallenge = context =>
-                    {
-                        context.HandleResponse();
-                        context.Response.StatusCode = 401;
-                        context.Response.ContentType = "application/json";
-                        var result = JsonSerializer.Serialize("401 Not authorized");
-                        return context.Response.WriteAsync(result);
-                    },
-                    OnForbidden = context =>
-                    {
-                        context.Response.StatusCode = 403;
-                        context.Response.ContentType = "application/json";
-                        var result = JsonSerializer.Serialize("403 Not authorized");
-                        return context.Response.WriteAsync(result);
-                    }
-                };
+                // No custom events: an invalid or expired token is logged by JwtBearerHandler and only
+                // challenged (401 + WWW-Authenticate: Bearer) when the endpoint requires auth. The API host
+                // turns the empty 401/403 responses into ProblemDetails (UseStatusCodePages).
             });
     }
 }
