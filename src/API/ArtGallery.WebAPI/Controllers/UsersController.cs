@@ -1,8 +1,8 @@
-using System.Security.Claims;
 using ArtGallery.Application.DTOs;
 using ArtGallery.Application.Features.Users.Commands;
 using ArtGallery.Application.Features.Users.Queries;
 using ArtGallery.Application.Models.Users;
+using ArtGallery.WebAPI.Extensions;
 using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -35,7 +35,7 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<IEnumerable<UserDto>>> GetAllUsers()
     {
-        var adminId = User.FindFirstValue("uid");
+        var adminId = User.GetUserId();
         _logger.LogInformation("Admin {AdminId} requesting all users", adminId);
 
         var query = new GetAllUsersQuery();
@@ -72,7 +72,7 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<UserProfileDto>> GetCurrentUser()
     {
-        var userId = User.FindFirstValue("uid");
+        var userId = User.GetUserId();
         _logger.LogInformation("User {UserId} requesting their profile", userId);
 
         var query = new GetCurrentUserQuery { UserId = userId };

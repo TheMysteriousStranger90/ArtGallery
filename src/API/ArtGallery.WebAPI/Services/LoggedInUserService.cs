@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ArtGallery.Application.Contracts;
+using ArtGallery.WebAPI.Extensions;
 
 namespace ArtGallery.WebAPI.Services;
 
@@ -12,8 +13,7 @@ public class LoggedInUserService : ILoggedInUserService
         _contextAccessor = httpContextAccessor;
     }
 
-    public string? UserId => _contextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier)
-                             ?? _contextAccessor.HttpContext?.User?.FindFirstValue("uid");
+    public string? UserId => _contextAccessor.HttpContext?.User.GetUserId();
 
     public string? UserName => _contextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.Name)
                                ?? _contextAccessor.HttpContext?.User?.Identity?.Name;

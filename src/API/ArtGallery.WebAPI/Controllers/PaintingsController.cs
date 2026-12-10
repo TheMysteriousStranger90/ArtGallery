@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
 using ArtGallery.Application.Exceptions;
@@ -7,6 +6,7 @@ using ArtGallery.Application.Features.Paintings.Queries;
 using ArtGallery.Application.Helpers;
 using ArtGallery.Domain.Entities;
 using ArtGallery.Domain.Entities.Enums;
+using ArtGallery.WebAPI.Extensions;
 using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -45,6 +45,7 @@ public class PaintingsController : ControllerBase
     /// Get a paginated list of paintings with filtering and sorting options
     /// </summary>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(Pagination<PaintingDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Pagination<PaintingDto>>> GetPaintings(
         [FromQuery] int pageIndex = 1,
@@ -134,6 +135,7 @@ public class PaintingsController : ControllerBase
     /// <param name="id">Painting ID</param>
     /// <returns>Detailed information about the painting</returns>
     [HttpGet("{id}")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(PaintingDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PaintingDetailDto>> GetPainting(Guid id)
@@ -333,12 +335,13 @@ public class PaintingsController : ControllerBase
     /// <param name="paintingId">ID of the painting to add to favorites</param>
     /// <returns>Status of the operation</returns>
     [HttpPost("paintings/{paintingId}")]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> AddPaintingToFavorites(Guid paintingId)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.GetUserId();
         _logger.LogInformation("Adding painting {PaintingId} to favorites for user {UserId}", paintingId, userId);
 
         var command = new AddPaintingToFavoriteCommand { UserId = userId, PaintingId = paintingId };
@@ -363,7 +366,7 @@ public class PaintingsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<UserFavoritePaintingsResponse>> GetFavoritePaintings()
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.GetUserId();
         _logger.LogInformation("Getting favorite paintings for user {UserId}", userId);
 
         var query = new GetUserFavoritePaintingsQuery { UserId = userId };
@@ -382,7 +385,7 @@ public class PaintingsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> RemovePaintingFromFavorites(Guid paintingId)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.GetUserId();
         _logger.LogInformation("Removing painting {PaintingId} from favorites for user {UserId}", paintingId, userId);
 
         var command = new RemovePaintingFromFavoriteCommand { UserId = userId, PaintingId = paintingId };

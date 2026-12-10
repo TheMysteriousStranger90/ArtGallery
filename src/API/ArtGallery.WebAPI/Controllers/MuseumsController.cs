@@ -2,6 +2,7 @@ using ArtGallery.Application.DTOs;
 using ArtGallery.Application.Features.Museums.Queries;
 using Asp.Versioning;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ArtGallery.WebAPI.Controllers;
@@ -25,6 +26,7 @@ public class MuseumsController : ControllerBase
     /// Get all museums
     /// </summary>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(List<MuseumBriefDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<MuseumBriefDto>>> GetMuseums()
     {
@@ -37,6 +39,7 @@ public class MuseumsController : ControllerBase
     /// Get museum by ID with its paintings
     /// </summary>
     [HttpGet("{id:guid}")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(MuseumDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<MuseumDetailDto>> GetMuseum(Guid id)

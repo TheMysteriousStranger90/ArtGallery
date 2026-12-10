@@ -31,6 +31,7 @@ public class ExhibitionsController : ControllerBase
     /// <param name="museumId">Optional filter by museum ID</param>
     /// <returns>List of exhibitions</returns>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(List<ExhibitionDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<ExhibitionDto>>> GetExhibitions([FromQuery] Guid? museumId = null)
     {
@@ -47,6 +48,7 @@ public class ExhibitionsController : ControllerBase
     /// </summary>
     /// <returns>List of current exhibitions</returns>
     [HttpGet("current")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(List<ExhibitionDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<ExhibitionDto>>> GetCurrentExhibitions()
     {
@@ -63,6 +65,7 @@ public class ExhibitionsController : ControllerBase
     /// </summary>
     /// <returns>List of past exhibitions</returns>
     [HttpGet("past")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(List<ExhibitionDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<ExhibitionDto>>> GetPastExhibitions()
     {
@@ -79,6 +82,7 @@ public class ExhibitionsController : ControllerBase
     /// </summary>
     /// <returns>List of upcoming exhibitions</returns>
     [HttpGet("upcoming")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(List<ExhibitionDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<ExhibitionDto>>> GetUpcomingExhibitions()
     {
@@ -96,6 +100,7 @@ public class ExhibitionsController : ControllerBase
     /// <param name="id">Exhibition ID</param>
     /// <returns>Exhibition details with associated paintings</returns>
     [HttpGet("{id}")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(ExhibitionDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ExhibitionDetailDto>> GetExhibitionById(Guid id)

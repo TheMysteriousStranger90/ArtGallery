@@ -1,11 +1,11 @@
 using System.Net;
-using System.Security.Claims;
 using ArtGallery.Application.DTOs;
 using ArtGallery.Application.Exceptions;
 using ArtGallery.Application.Features.Artists.Commands;
 using ArtGallery.Application.Features.Artists.Queries;
 using ArtGallery.Application.Helpers;
 using ArtGallery.Domain.Entities;
+using ArtGallery.WebAPI.Extensions;
 using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -38,6 +38,7 @@ public class ArtistsController : ControllerBase
     /// <param name="sort">Sort field (e.g. lastName, firstName, birthDate)</param>
     /// <returns>Paginated list of artists</returns>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(Pagination<ArtistDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Pagination<ArtistDto>>> GetArtists(
         [FromQuery] int pageIndex = 1,
@@ -69,6 +70,7 @@ public class ArtistsController : ControllerBase
     /// <param name="id">Artist ID</param>
     /// <returns>Detailed information about the artist</returns>
     [HttpGet("{id}")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(ArtistDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ArtistDetailDto>> GetArtist(Guid id)
@@ -92,6 +94,7 @@ public class ArtistsController : ControllerBase
     /// </summary>
     /// <returns>List of nationalities</returns>
     [HttpGet("nationalities")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(List<string>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<string>>> GetNationalities()
     {
@@ -232,12 +235,13 @@ public class ArtistsController : ControllerBase
     /// <param name="artistId">ID of the artist to add to favorites</param>
     /// <returns>Status of the operation</returns>
     [HttpPost("artists/{artistId}")]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> AddArtistToFavorites(Guid artistId)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.GetUserId();
         _logger.LogInformation("Adding artist {ArtistId} to favorites for user {UserId}", artistId, userId);
 
         var command = new AddArtistToFavoriteCommand { UserId = userId, ArtistId = artistId };
@@ -262,7 +266,7 @@ public class ArtistsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<UserFavoriteArtistsResponse>> GetFavoriteArtists()
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.GetUserId();
         _logger.LogInformation("Getting favorite paintings for user {UserId}", userId);
 
         var query = new GetUserFavoriteArtistsQuery { UserId = userId };
@@ -282,7 +286,7 @@ public class ArtistsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> RemoveArtistFromFavorites(Guid artistId)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.GetUserId();
         _logger.LogInformation("Removing artist {ArtistId} from favorites for user {UserId}", artistId, userId);
 
         var command = new RemoveArtistFromFavoriteCommand { UserId = userId, ArtistId = artistId };

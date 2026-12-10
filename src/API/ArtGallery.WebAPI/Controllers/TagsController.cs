@@ -26,6 +26,7 @@ public class TagsController : ControllerBase
 
     /// <summary>Get all tags</summary>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(List<TagDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<TagDto>>> GetTags()
     {
@@ -36,6 +37,7 @@ public class TagsController : ControllerBase
 
     /// <summary>Get a specific tag by ID</summary>
     [HttpGet("{id}")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(TagDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<TagDto>> GetTag(Guid id)
