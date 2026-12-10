@@ -2,10 +2,10 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using ArtGallery.Application.Contracts.Identity;
-using ArtGallery.Application.Exceptions;
 using ArtGallery.Application.Helpers;
 using ArtGallery.Application.Models.Authentication;
 using ArtGallery.Domain.Entities;
+using ArtGallery.Application.Responses;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -31,20 +31,26 @@ public class AuthenticateCommandHandler : IRequestHandler<AuthenticateCommand, A
 
     public async Task<AuthenticationResponse> Handle(AuthenticateCommand request, CancellationToken cancellationToken)
     {
-        var user = await _userManagerService.UserManager.FindByEmailAsync(request.Email!);
+        var response = new AuthenticationResponse();
 
+        var validationResult = await new AuthenticateCommandValidator().ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            return response.ValidationFailed(validationResult.Errors.Select(e => e.ErrorMessage));
+        }
+
+        var user = await _userManagerService.UserManager.FindByEmailAsync(request.Email!);
         if (user == null)
         {
             _logger.LogWarning("Authentication failed: no user with the given email");
-            throw new UnauthorizedException("Invalid credentials");
+            return response.Unauthorized("Invalid credentials");
         }
 
         var isPasswordValid = await _userManagerService.UserManager.CheckPasswordAsync(user, request.Password!);
-
         if (!isPasswordValid)
         {
             _logger.LogWarning("Authentication failed: invalid password for user {UserId}", user.Id);
-            throw new UnauthorizedException("Invalid credentials");
+            return response.Unauthorized("Invalid credentials");
         }
 
         var jwtToken = await GenerateTokenAsync(user);
@@ -54,10 +60,11 @@ public class AuthenticateCommandHandler : IRequestHandler<AuthenticateCommand, A
 
         _logger.LogInformation("User {UserId} authenticated", user.Id);
 
-        return new AuthenticationResponse
-        {
-            Id = user.Id, Token = jwtToken, Email = user.Email!, UserName = user.UserName!
-        };
+        response.Id = user.Id;
+        response.Token = jwtToken;
+        response.Email = user.Email!;
+        response.UserName = user.UserName!;
+        return response;
     }
 
     private async Task<string> GenerateTokenAsync(ApplicationUser user)

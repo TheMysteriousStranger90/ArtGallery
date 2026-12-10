@@ -1,6 +1,5 @@
 using ArtGallery.Application.Features.Authentication.Commands;
 using ArtGallery.Application.Models.Authentication;
-using ArtGallery.Application.Responses;
 using ArtGallery.WebAPI.Errors;
 using ArtGallery.WebAPI.Extensions;
 using Asp.Versioning;
@@ -25,17 +24,19 @@ public class AccountController(IMediator mediator) : ControllerBase
     /// <param name="command">User registration details</param>
     /// <response code="200">Returns the newly registered user data with token</response>
     /// <response code="400">If the registration data is invalid</response>
+    /// <response code="409">If the email is already registered</response>
     /// <response code="429">Too many requests</response>
     [HttpPost("register")]
     [EnableRateLimiting(RateLimitingExtensions.RegistrationPolicy)]
     [ProducesResponseType(typeof(RegistrationResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<RegistrationResponse>> RegisterAsync([FromBody] RegisterCommand command)
     {
         var response = await mediator.Send(command);
 
-        return Ok(response);
+        return response.Success ? Ok(response) : ProblemResults.From(response);
     }
 
     /// <summary>
@@ -48,7 +49,8 @@ public class AccountController(IMediator mediator) : ControllerBase
     [HttpPost("authenticate")]
     [EnableRateLimiting(RateLimitingExtensions.AuthenticationPolicy)]
     [ProducesResponseType(typeof(AuthenticationResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<ActionResult<AuthenticationResponse>> AuthenticateAsync(
@@ -56,7 +58,7 @@ public class AccountController(IMediator mediator) : ControllerBase
     {
         var response = await mediator.Send(command);
 
-        return Ok(response);
+        return response.Success ? Ok(response) : ProblemResults.From(response);
     }
 
     /// <summary>
@@ -76,9 +78,9 @@ public class AccountController(IMediator mediator) : ControllerBase
     [HttpPost("microsoft-auth")]
     [EnableRateLimiting(RateLimitingExtensions.AuthenticationPolicy)]
     [ProducesResponseType(typeof(ExternalAuthResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<ExternalAuthResponse>> MicrosoftAuthAsync(
         [FromBody] ExternalAuthRequest request, CancellationToken cancellationToken)
@@ -87,22 +89,7 @@ public class AccountController(IMediator mediator) : ControllerBase
 
         var response = await mediator.Send(command, cancellationToken);
 
-        if (response.Success)
-        {
-            return Ok(response);
-        }
-
-        var error = new ErrorResponse
-        {
-            Errors = response.ValidationErrors is { Count: > 0 } ? response.ValidationErrors : [response.Message]
-        };
-
-        return response.ErrorKind switch
-        {
-            ErrorKind.Unauthorized => Unauthorized(error),
-            ErrorKind.Conflict => Conflict(error),
-            _ => BadRequest(error)
-        };
+        return response.Success ? Ok(response) : ProblemResults.From(response);
     }
 
     /// <summary>

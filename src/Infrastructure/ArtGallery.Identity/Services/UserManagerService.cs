@@ -1,5 +1,4 @@
 using ArtGallery.Application.Contracts.Identity;
-using ArtGallery.Application.Exceptions;
 using ArtGallery.Domain.Entities;
 using ArtGallery.Identity.Context;
 using Microsoft.AspNetCore.Identity;
@@ -115,56 +114,6 @@ public class UserManagerService : IUserManagerService
     public async Task<bool> RoleExistsAsync(string roleName)
     {
         return await _roleManager.RoleExistsAsync(roleName);
-    }
-
-    public async Task UpdateUserAsync(string userId, string firstName, string lastName, string email, string userName)
-    {
-        var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
-        {
-            throw new NotFoundException($"User with ID '{userId}' not found");
-        }
-
-        user.FirstName = firstName;
-        user.LastName = lastName;
-        user.Email = email;
-        user.UserName = userName;
-
-        var result = await _userManager.UpdateAsync(user);
-
-        if (!result.Succeeded)
-        {
-            throw new BadRequestException(
-                "Failed to update user",
-                result.Errors.Select(e => e.Description).ToList()
-            );
-        }
-    }
-
-    public async Task<IList<string>> RemoveUserFromRoleAsync(string userId, string roleName)
-    {
-        var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
-        {
-            throw new NotFoundException($"User with ID '{userId}' not found");
-        }
-
-        // Check if user has the role
-        if (!await _userManager.IsInRoleAsync(user, roleName))
-        {
-            throw new BadRequestException($"User does not have role '{roleName}'");
-        }
-
-        var result = await _userManager.RemoveFromRoleAsync(user, roleName);
-        if (!result.Succeeded)
-        {
-            throw new BadRequestException(
-                $"Failed to remove role '{roleName}'",
-                result.Errors.Select(e => e.Description).ToList()
-            );
-        }
-
-        return await GetUserRolesAsync(user);
     }
 
     public async Task UpdateLastActiveAsync(string userId)

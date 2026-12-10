@@ -1,13 +1,12 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.Contracts.Identity;
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Exceptions;
 using AutoMapper;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Users.Queries;
 
-public class GetUserByIdQueryHandler : IRequestHandler<GetUserByIdQuery, UserDetailDto>
+public class GetUserByIdQueryHandler : IRequestHandler<GetUserByIdQuery, UserDetailDto?>
 {
     private readonly IUserManagerService _userManagerService;
     private readonly IUnitOfWork _unitOfWork;
@@ -23,12 +22,12 @@ public class GetUserByIdQueryHandler : IRequestHandler<GetUserByIdQuery, UserDet
         _mapper = mapper;
     }
 
-    public async Task<UserDetailDto> Handle(GetUserByIdQuery request, CancellationToken cancellationToken)
+    public async Task<UserDetailDto?> Handle(GetUserByIdQuery request, CancellationToken cancellationToken)
     {
         var user = await _userManagerService.GetUserByIdAsync(request.Id!);
         if (user == null)
         {
-            throw new NotFoundException("User not found");
+            return null;
         }
 
         var roles = await _userManagerService.GetUserRolesAsync(user);

@@ -1,4 +1,3 @@
-using ArtGallery.Application.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -6,8 +5,8 @@ namespace ArtGallery.WebAPI.Errors;
 
 /// <summary>
 /// The single place that turns exceptions into HTTP responses (RFC 9457 ProblemDetails).
+/// Expected failures never get here: handlers return them as results (<c>ErrorKind</c> + <c>Code</c>).
 /// <list type="bullet">
-/// <item><see cref="CustomException"/> with a 4xx status keeps its status and its client-facing message.</item>
 /// <item><see cref="BadHttpRequestException"/> (malformed request) keeps its 4xx status.</item>
 /// <item>Anything else is a 500 without internal details outside Development, and triggers an alert.</item>
 /// </list>
@@ -43,12 +42,6 @@ public sealed class ApiExceptionHandler(
         var problem = new ProblemDetails { Status = statusCode, Detail = detail };
         problem.Extensions[ProblemCodes.ExtensionName] = ProblemCodes.ForStatus(statusCode);
 
-        if (exception is CustomException { ErrorMessages.Count: > 0 } customException
-            && statusCode < StatusCodes.Status500InternalServerError)
-        {
-            problem.Extensions["errors"] = customException.ErrorMessages;
-        }
-
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
@@ -61,8 +54,6 @@ public sealed class ApiExceptionHandler(
     {
         return exception switch
         {
-            CustomException custom when (int)custom.StatusCode < StatusCodes.Status500InternalServerError
-                => ((int)custom.StatusCode, custom.Message),
             BadHttpRequestException badRequest
                 => (badRequest.StatusCode, "The request is malformed."),
             _ => (StatusCodes.Status500InternalServerError,

@@ -1,5 +1,5 @@
 using ArtGallery.Application.Contracts.Identity;
-using ArtGallery.Application.Exceptions;
+using ArtGallery.Application.Responses;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
@@ -22,38 +22,32 @@ public class AssignRoleCommandHandler : IRequestHandler<AssignRoleCommand, Assig
     {
         var response = new AssignRoleCommandResponse();
 
-        try
+        var validationResult = await new AssignRoleCommandValidator().ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
         {
-            _logger.LogInformation("Assigning role {RoleName} to user {UserId}", request.RoleName, request.UserId);
-
-            if (!await _userManagerService.RoleExistsAsync(request.RoleName!))
-            {
-                throw new NotFoundException($"Role '{request.RoleName}' does not exist");
-            }
-
-            var user = await _userManagerService.GetUserByIdAsync(request.UserId!);
-            if (user == null)
-            {
-                throw new NotFoundException($"User with ID '{request.UserId}' not found");
-            }
-
-            await _userManagerService.AddUserToRoleAsync(user, request.RoleName!);
-            var updatedRoles = await _userManagerService.GetUserRolesAsync(user);
-
-            response.Success = true;
-            response.Message = $"Role '{request.RoleName}' assigned successfully";
-            response.Roles = updatedRoles;
-
-            _logger.LogInformation("Role {RoleName} assigned successfully to user {UserId}", request.RoleName,
-                request.UserId);
-        }
-        catch (Exception ex)
-        {
-            response.Success = false;
-            response.Message = ex.Message;
-            _logger.LogError(ex, "Error assigning role {RoleName} to user {UserId}", request.RoleName, request.UserId);
+            return response.ValidationFailed(validationResult.Errors.Select(e => e.ErrorMessage));
         }
 
+        _logger.LogInformation("Assigning role {RoleName} to user {UserId}", request.RoleName, request.UserId);
+
+        if (!await _userManagerService.RoleExistsAsync(request.RoleName!))
+        {
+            return response.NotFound($"Role '{request.RoleName}' does not exist.");
+        }
+
+        var user = await _userManagerService.GetUserByIdAsync(request.UserId!);
+        if (user == null)
+        {
+            return response.NotFound($"User with ID '{request.UserId}' not found.");
+        }
+
+        // Adding a role the user already has is not an error: the result is the same.
+        await _userManagerService.AddUserToRoleAsync(user, request.RoleName!);
+
+        response.Message = $"Role '{request.RoleName}' assigned successfully";
+        response.Roles = await _userManagerService.GetUserRolesAsync(user);
+
+        _logger.LogInformation("Role {RoleName} assigned to user {UserId}", request.RoleName, request.UserId);
         return response;
     }
 }
