@@ -20,7 +20,9 @@ public sealed class ArtGalleryApiFactory : WebApplicationFactory<Program>, IAsyn
     private const string SqlServerImage = "mcr.microsoft.com/mssql/server:2022-latest";
 
     // Test-only signing key: it exists solely in this process and never leaves the test run.
-    private const string JwtSigningKey = "artgallery-integration-tests-signing-key-0123456789-abcdefghijklmnop";
+    public const string JwtSigningKey = "artgallery-integration-tests-signing-key-0123456789-abcdefghijklmnop";
+    public const string JwtIssuer = "ArtGallery.IntegrationTests";
+    public const string JwtAudience = "ArtGallery.IntegrationTests";
 
     private readonly MsSqlContainer _sqlContainer = new MsSqlBuilder(SqlServerImage).Build();
 
@@ -107,8 +109,8 @@ public sealed class ArtGalleryApiFactory : WebApplicationFactory<Program>, IAsyn
                 ["ConnectionStrings:ArtGalleryDbConnection"] = BuildConnectionString("ArtGalleryDB"),
                 ["ConnectionStrings:ArtGalleryIdentityDbConnection"] = BuildConnectionString("ArtGalleryIdentityDB"),
                 ["JwtSettings:Key"] = JwtSigningKey,
-                ["JwtSettings:Issuer"] = "ArtGallery.IntegrationTests",
-                ["JwtSettings:Audience"] = "ArtGallery.IntegrationTests",
+                ["JwtSettings:Issuer"] = JwtIssuer,
+                ["JwtSettings:Audience"] = JwtAudience,
                 ["JwtSettings:DurationInMinutes"] = "60",
                 ["ElasticsearchSettings:Uri"] = string.Empty,
                 ["ELASTICSEARCH_URI"] = string.Empty,

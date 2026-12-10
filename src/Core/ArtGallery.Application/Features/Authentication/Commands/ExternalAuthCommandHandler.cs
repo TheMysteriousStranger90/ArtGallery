@@ -30,8 +30,7 @@ public class ExternalAuthCommandHandler : IRequestHandler<ExternalAuthCommand, E
 
     public async Task<ExternalAuthResponse> Handle(ExternalAuthCommand request, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Processing external authentication for provider: {Provider}, Email: {Email}",
-            request.Provider, request.Email);
+        _logger.LogInformation("Processing external authentication for provider {Provider}", request.Provider);
 
         var user = await _userManagerService.UserManager.FindByEmailAsync(request.Email!);
         bool isNewUser = false;
@@ -59,7 +58,7 @@ public class ExternalAuthCommandHandler : IRequestHandler<ExternalAuthCommand, E
             }
 
             await _userManagerService.AddUserToRoleAsync(user, "User");
-            _logger.LogInformation("Created new user via external auth: {Email}", request.Email);
+            _logger.LogInformation("Created user {UserId} via external auth", user.Id);
         }
 
         var existingLogin =
@@ -73,7 +72,7 @@ public class ExternalAuthCommandHandler : IRequestHandler<ExternalAuthCommand, E
 
             if (!addLoginResult.Succeeded)
             {
-                _logger.LogWarning("Failed to add external login for user: {Email}", request.Email);
+                _logger.LogWarning("Failed to add external login for user {UserId}", user.Id);
             }
         }
 
@@ -82,7 +81,7 @@ public class ExternalAuthCommandHandler : IRequestHandler<ExternalAuthCommand, E
         user.LastActive = DateTime.UtcNow;
         await _userManagerService.UserManager.UpdateAsync(user);
 
-        _logger.LogInformation("External authentication successful for: {Email}", request.Email);
+        _logger.LogInformation("External authentication succeeded for user {UserId}", user.Id);
 
         return new ExternalAuthResponse
         {
@@ -108,8 +107,7 @@ public class ExternalAuthCommandHandler : IRequestHandler<ExternalAuthCommand, E
 
             if (attempts > 10)
             {
-                _logger.LogError("Unable to generate unique username after 10 attempts for: {FirstName} {LastName}",
-                    firstName, lastName);
+                _logger.LogError("Unable to generate a unique username after 10 attempts");
                 throw new Exception("Unable to generate a unique username. Please try again.");
             }
         } while (await _userManagerService.UserExistsAsync(uniqueUsername));

@@ -31,13 +31,11 @@ public class AuthenticateCommandHandler : IRequestHandler<AuthenticateCommand, A
 
     public async Task<AuthenticationResponse> Handle(AuthenticateCommand request, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Attempting to authenticate user: {Email}", request.Email);
-
         var user = await _userManagerService.UserManager.FindByEmailAsync(request.Email!);
 
         if (user == null)
         {
-            _logger.LogWarning("Authentication failed - user not found: {Email}", request.Email);
+            _logger.LogWarning("Authentication failed: no user with the given email");
             throw new UnauthorizedException("Invalid credentials");
         }
 
@@ -45,7 +43,7 @@ public class AuthenticateCommandHandler : IRequestHandler<AuthenticateCommand, A
 
         if (!isPasswordValid)
         {
-            _logger.LogWarning("Authentication failed - invalid password for user: {Email}", request.Email);
+            _logger.LogWarning("Authentication failed: invalid password for user {UserId}", user.Id);
             throw new UnauthorizedException("Invalid credentials");
         }
 
@@ -54,7 +52,7 @@ public class AuthenticateCommandHandler : IRequestHandler<AuthenticateCommand, A
         user.LastActive = DateTime.UtcNow;
         await _userManagerService.UserManager.UpdateAsync(user);
 
-        _logger.LogInformation("User authenticated successfully: {Email}", request.Email);
+        _logger.LogInformation("User {UserId} authenticated", user.Id);
 
         return new AuthenticationResponse
         {

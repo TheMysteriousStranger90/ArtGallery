@@ -25,13 +25,11 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Registrat
 
     public async Task<RegistrationResponse> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Attempting to register user: {Email}", request.Email);
-
         var existingEmail = await _userManagerService.UserManager.FindByEmailAsync(request.Email!);
 
         if (existingEmail != null)
         {
-            _logger.LogWarning("Registration failed - email already exists: {Email}", request.Email);
+            _logger.LogWarning("Registration failed: the email is already registered");
             throw new BadRequestException($"Email {request.Email} already exists.");
         }
 
@@ -50,7 +48,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Registrat
 
         if (!result)
         {
-            _logger.LogError("Failed to create user: {Email}", request.Email);
+            _logger.LogError("Registration failed: the user could not be created");
             throw new BadRequestException("Failed to create user. Please check your information and try again.");
         }
 
@@ -60,7 +58,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Registrat
 
         var authResponse = await _mediator.Send(authenticateCommand, cancellationToken);
 
-        _logger.LogInformation("User registered successfully: {Email}", request.Email);
+        _logger.LogInformation("User {UserId} registered", user.Id);
 
         return new RegistrationResponse
         {
@@ -81,8 +79,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Registrat
 
             if (attempts > 10)
             {
-                _logger.LogError("Unable to generate unique username after 10 attempts for: {FirstName} {LastName}",
-                    firstName, lastName);
+                _logger.LogError("Unable to generate a unique username after 10 attempts");
                 throw new Exception("Unable to generate a unique username. Please try again.");
             }
         } while (await _userManagerService.UserExistsAsync(uniqueUsername));

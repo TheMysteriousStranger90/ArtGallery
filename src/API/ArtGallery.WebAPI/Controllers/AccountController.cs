@@ -42,11 +42,8 @@ public class AccountController : ControllerBase
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<RegistrationResponse>> RegisterAsync([FromBody] RegisterCommand command)
     {
-        _logger.LogInformation("Registration request received for email: {Email}", command.Email);
-
         var response = await _mediator.Send(command);
 
-        _logger.LogInformation("User registered successfully: {Email}", command.Email);
         return Ok(response);
     }
 
@@ -66,11 +63,8 @@ public class AccountController : ControllerBase
     public async Task<ActionResult<AuthenticationResponse>> AuthenticateAsync(
         [FromBody] AuthenticateCommand command)
     {
-        _logger.LogInformation("Authentication request received for email: {Email}", command.Email);
-
         var response = await _mediator.Send(command);
 
-        _logger.LogInformation("User authenticated successfully: {Email}", command.Email);
         return Ok(response);
     }
 

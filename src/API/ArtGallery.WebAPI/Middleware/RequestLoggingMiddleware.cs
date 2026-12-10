@@ -15,8 +15,6 @@ public class RequestLoggingMiddleware
     {
         var start = DateTime.UtcNow;
 
-        context.Request.EnableBuffering();
-
         try
         {
             await _next(context);

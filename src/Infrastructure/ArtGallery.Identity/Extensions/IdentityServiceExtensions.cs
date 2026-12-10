@@ -73,15 +73,10 @@ public static class IdentityServiceExtensions
                         new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["JwtSettings:Key"]!))
                 };
 
+                // An invalid or expired token is not a server error: JwtBearerHandler logs the validation
+                // failure itself, and the request is challenged (401) only when the endpoint requires auth.
                 o.Events = new JwtBearerEvents()
                 {
-                    OnAuthenticationFailed = c =>
-                    {
-                        c.NoResult();
-                        c.Response.StatusCode = 500;
-                        c.Response.ContentType = "text/plain";
-                        return c.Response.WriteAsync(c.Exception.ToString());
-                    },
                     OnChallenge = context =>
                     {
                         context.HandleResponse();
