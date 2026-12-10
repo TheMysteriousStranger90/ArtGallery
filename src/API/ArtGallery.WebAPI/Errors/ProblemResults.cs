@@ -20,6 +20,7 @@ public static class ProblemResults
             ErrorKind.NotFound => StatusCodes.Status404NotFound,
             ErrorKind.Conflict => StatusCodes.Status409Conflict,
             ErrorKind.Unauthorized => StatusCodes.Status401Unauthorized,
+            ErrorKind.BadRequest => StatusCodes.Status400BadRequest,
             _ => StatusCodes.Status400BadRequest
         };
 

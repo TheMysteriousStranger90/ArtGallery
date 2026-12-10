@@ -27,6 +27,12 @@ public static class BaseResponseFailures
         return response.Fail(ErrorKind.Conflict, code, message);
     }
 
+    public static TResponse BadRequest<TResponse>(this TResponse response, string code, string message)
+        where TResponse : BaseResponse
+    {
+        return response.Fail(ErrorKind.BadRequest, code, message);
+    }
+
     public static TResponse Unauthorized<TResponse>(this TResponse response, string message)
         where TResponse : BaseResponse
     {

@@ -3,7 +3,8 @@ using MediatR;
 
 namespace ArtGallery.Application.Features.Artists.Queries;
 
-public class GetArtistDetailQuery : IRequest<ArtistDetailDto>
+/// <summary>Returns the artist with paintings, or <c>null</c> when it does not exist.</summary>
+public class GetArtistDetailQuery : IRequest<ArtistDetailDto?>
 {
     public Guid Id { get; set; }
 }

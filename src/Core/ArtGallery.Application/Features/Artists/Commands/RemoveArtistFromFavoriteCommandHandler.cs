@@ -1,4 +1,5 @@
 using ArtGallery.Application.Contracts;
+using ArtGallery.Application.Responses;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Artists.Commands;
@@ -18,27 +19,14 @@ public class RemoveArtistFromFavoriteCommandHandler
     {
         var response = new RemoveArtistFromFavoriteCommandResponse();
 
-        try
+        var removed = await _unitOfWork.UserFavoritesRepository
+            .RemoveFavoriteArtistAsync(request.UserId!, request.ArtistId);
+        if (!removed)
         {
-            var result = await _unitOfWork.UserFavoritesRepository
-                .RemoveFavoriteArtistAsync(request.UserId!, request.ArtistId);
-
-            if (result)
-            {
-                response.Message = "Artist removed from favorites successfully";
-            }
-            else
-            {
-                response.Success = false;
-                response.Message = "Artist was not in your favorites";
-            }
-        }
-        catch (Exception ex)
-        {
-            response.Success = false;
-            response.Message = $"An error occurred while removing the artist from favorites: {ex.Message}";
+            return response.NotFound("The artist is not in your favorites.");
         }
 
+        response.Message = "Artist removed from favorites successfully";
         return response;
     }
 }

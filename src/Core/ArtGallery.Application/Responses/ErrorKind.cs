@@ -10,5 +10,8 @@ public enum ErrorKind
     Validation,
     NotFound,
     Conflict,
-    Unauthorized
+    Unauthorized,
+
+    /// <summary>The request cannot be processed as sent (for example, an image the image host rejects).</summary>
+    BadRequest
 }

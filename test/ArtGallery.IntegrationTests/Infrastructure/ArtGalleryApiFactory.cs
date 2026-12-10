@@ -126,7 +126,12 @@ public sealed class ArtGalleryApiFactory : WebApplicationFactory<Program>, IAsyn
                 ["Cors:AllowedOrigins:0"] = AllowedCorsOrigin,
                 ["ElasticsearchSettings:Uri"] = string.Empty,
                 ["ELASTICSEARCH_URI"] = string.Empty,
-                ["Monitoring:AlertWebhook"] = string.Empty
+                ["Monitoring:AlertWebhook"] = string.Empty,
+                // Placeholder account: the Cloudinary client needs a cloud name to be constructed.
+                // Tests that upload images replace IImageService instead of calling Cloudinary.
+                ["CloudinarySettings:CloudName"] = "integration-tests",
+                ["CloudinarySettings:ApiKey"] = "integration-tests",
+                ["CloudinarySettings:ApiSecret"] = "integration-tests"
             });
         });
 

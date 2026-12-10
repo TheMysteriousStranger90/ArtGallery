@@ -4,6 +4,7 @@ using ArtGallery.Application.DTOs;
 using ArtGallery.Domain.Entities;
 using AutoMapper;
 using CloudinaryDotNet.Actions;
+using ArtGallery.Application.Responses;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Artists.Commands;
@@ -29,124 +30,111 @@ public class UpdateArtistCommandHandler : IRequestHandler<UpdateArtistCommand, U
     {
         var response = new UpdateArtistCommandResponse();
 
-        var validator = new UpdateArtistCommandValidator();
-        var validationResult = await validator.ValidateAsync(request, cancellationToken);
-
+        var validationResult = await new UpdateArtistCommandValidator().ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
         {
-            response.Success = false;
-            response.ValidationErrors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
-            return response;
+            return response.ValidationFailed(validationResult.Errors.Select(e => e.ErrorMessage));
         }
 
-        try
+        var artistToUpdate = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsAsync(request.Id);
+        if (artistToUpdate == null)
         {
-            var artistToUpdate = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsAsync(request.Id);
+            return response.NotFound($"Artist with ID {request.Id} not found.");
+        }
 
-            if (artistToUpdate == null)
+        var existingMainImage = await _unitOfWork.Repository<ArtistImage>()
+            .GetByConditionAsync(ai => ai.ArtistId == request.Id && ai.IsMain);
+
+        ImageUploadResult? imageUploadResult = null;
+        if (request.Image != null)
+        {
+            imageUploadResult = await _imageService.AddImageAsync(request.Image);
+            if (imageUploadResult.Error != null)
             {
-                throw new Exception(nameof(Artist));
+                return response.BadRequest(ErrorCodes.ImageUploadFailed,
+                    $"Image upload failed: {imageUploadResult.Error.Message}");
+            }
+        }
+
+        // The replaced image is deleted from the image host only after the commit: deleting it inside the
+        // transaction would lose the image whenever the transaction rolled back.
+        string? replacedImagePublicId = null;
+
+        await _unitOfWork.ExecuteWithTransactionAsync(async () =>
+        {
+            if (imageUploadResult != null)
+            {
+                if (existingMainImage != null)
+                {
+                    replacedImagePublicId = existingMainImage.PublicId;
+                    existingMainImage.PictureUrl = imageUploadResult.SecureUrl.ToString();
+                    existingMainImage.PublicId = imageUploadResult.PublicId;
+                    await _unitOfWork.Repository<ArtistImage>().UpdateAsync(existingMainImage);
+                }
+                else
+                {
+                    var artistImage = new ArtistImage
+                    {
+                        ArtistId = artistToUpdate.Id,
+                        PictureUrl = imageUploadResult.SecureUrl.ToString(),
+                        PublicId = imageUploadResult.PublicId,
+                        IsMain = true
+                    };
+
+                    await _unitOfWork.Repository<ArtistImage>().AddAsync(artistImage);
+                }
+            }
+            else if (!request.KeepExistingImage && existingMainImage != null)
+            {
+                replacedImagePublicId = existingMainImage.PublicId;
+                _unitOfWork.ImageRepository.RemoveArtistImage(existingMainImage);
             }
 
-            var existingMainImage = await _unitOfWork.Repository<ArtistImage>()
-                .GetByConditionAsync(ai => ai.ArtistId == request.Id && ai.IsMain);
+            artistToUpdate.FirstName = request.FirstName!;
+            artistToUpdate.LastName = request.LastName!;
+            artistToUpdate.BirthDate = request.BirthDate?.DateTime;
+            artistToUpdate.DeathDate = request.DeathDate?.DateTime;
+            artistToUpdate.Nationality = request.Nationality!;
 
-            ImageUploadResult? imageUploadResult = null;
-            if (request.Image != null)
+            await _unitOfWork.ArtistRepository.UpdateAsync(artistToUpdate);
+
+            if (request.Biography != null)
             {
-                imageUploadResult = await _imageService.AddImageAsync(request.Image);
+                var biography = await _unitOfWork.Repository<Biography>()
+                    .GetByConditionAsync(b => b.ArtistId == request.Id);
 
-                if (imageUploadResult.Error != null)
+                if (biography == null)
                 {
-                    throw new Exception($"Image upload failed: {imageUploadResult.Error.Message}");
+                    biography = new Biography
+                    {
+                        ArtistId = request.Id,
+                        Content = request.Biography.Content!,
+                        ShortDescription = request.Biography.ShortDescription!,
+                        References = request.Biography.References!
+                    };
+
+                    await _unitOfWork.Repository<Biography>().AddAsync(biography);
+                }
+                else
+                {
+                    biography.Content = request.Biography.Content!;
+                    biography.ShortDescription = request.Biography.ShortDescription!;
+                    biography.References = request.Biography.References!;
+
+                    await _unitOfWork.Repository<Biography>().UpdateAsync(biography);
                 }
             }
 
-            await _unitOfWork.ExecuteWithTransactionAsync(async () =>
-            {
-                if (request.Image != null && imageUploadResult != null)
-                {
-                    if (existingMainImage != null)
-                    {
-                        if (!string.IsNullOrEmpty(existingMainImage.PublicId))
-                        {
-                            await _imageService.DeleteImageAsync(existingMainImage.PublicId);
-                        }
+            await _unitOfWork.Complete();
+        });
 
-                        existingMainImage.PictureUrl = imageUploadResult.SecureUrl.ToString();
-                        existingMainImage.PublicId = imageUploadResult.PublicId;
-                        await _unitOfWork.Repository<ArtistImage>().UpdateAsync(existingMainImage);
-                    }
-                    else
-                    {
-                        var artistImage = new ArtistImage
-                        {
-                            ArtistId = artistToUpdate.Id,
-                            PictureUrl = imageUploadResult.SecureUrl.ToString(),
-                            PublicId = imageUploadResult.PublicId,
-                            IsMain = true
-                        };
-
-                        await _unitOfWork.Repository<ArtistImage>().AddAsync(artistImage);
-                    }
-                }
-                else if (!request.KeepExistingImage && existingMainImage != null)
-                {
-                    if (!string.IsNullOrEmpty(existingMainImage.PublicId))
-                    {
-                        await _imageService.DeleteImageAsync(existingMainImage.PublicId);
-                    }
-
-                    _unitOfWork.ImageRepository.RemoveArtistImage(existingMainImage);
-                }
-
-                artistToUpdate.FirstName = request.FirstName!;
-                artistToUpdate.LastName = request.LastName!;
-                artistToUpdate.BirthDate = request.BirthDate?.DateTime;
-                artistToUpdate.DeathDate = request.DeathDate?.DateTime;
-                artistToUpdate.Nationality = request.Nationality!;
-
-                await _unitOfWork.ArtistRepository.UpdateAsync(artistToUpdate);
-
-                if (request.Biography != null)
-                {
-                    var biography = await _unitOfWork.Repository<Biography>()
-                        .GetByConditionAsync(b => b.ArtistId == request.Id);
-
-                    if (biography == null)
-                    {
-                        biography = new Biography
-                        {
-                            ArtistId = request.Id,
-                            Content = request.Biography.Content!,
-                            ShortDescription = request.Biography.ShortDescription!,
-                            References = request.Biography.References!
-                        };
-
-                        await _unitOfWork.Repository<Biography>().AddAsync(biography);
-                    }
-                    else
-                    {
-                        biography.Content = request.Biography.Content!;
-                        biography.ShortDescription = request.Biography.ShortDescription!;
-                        biography.References = request.Biography.References!;
-
-                        await _unitOfWork.Repository<Biography>().UpdateAsync(biography);
-                    }
-                }
-
-                await _unitOfWork.Complete();
-            });
-
-            var updatedArtist = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsAsync(request.Id);
-            response.Artist = _mapper.Map<ArtistDto>(updatedArtist);
-        }
-        catch (Exception ex)
+        if (!string.IsNullOrEmpty(replacedImagePublicId))
         {
-            response.Success = false;
-            response.Message = $"An error occurred while updating the artist: {ex.Message}";
+            await _imageService.DeleteImageAsync(replacedImagePublicId);
         }
 
+        var updatedArtist = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsAsync(request.Id);
+        response.Artist = _mapper.Map<ArtistDto>(updatedArtist);
         return response;
     }
 }

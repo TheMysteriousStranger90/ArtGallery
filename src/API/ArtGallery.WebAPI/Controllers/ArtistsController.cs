@@ -1,10 +1,8 @@
-using System.Net;
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Exceptions;
 using ArtGallery.Application.Features.Artists.Commands;
 using ArtGallery.Application.Features.Artists.Queries;
 using ArtGallery.Application.Helpers;
-using ArtGallery.Domain.Entities;
+using ArtGallery.WebAPI.Errors;
 using ArtGallery.WebAPI.Extensions;
 using Asp.Versioning;
 using MediatR;
@@ -72,21 +70,14 @@ public class ArtistsController : ControllerBase
     [HttpGet("{id}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(ArtistDetailDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ArtistDetailDto>> GetArtist(Guid id)
     {
         _logger.LogInformation("Getting artist details for ID: {ArtistId}", id);
 
-        try
-        {
-            var query = new GetArtistDetailQuery { Id = id };
-            var result = await _mediator.Send(query);
-            return Ok(result);
-        }
-        catch (Exception ex) when (ex.Message == nameof(Artist))
-        {
-            throw new NotFoundException($"Artist with id {id} not found");
-        }
+        var result = await _mediator.Send(new GetArtistDetailQuery { Id = id });
+
+        return result is null ? ProblemResults.NotFound($"Artist with ID {id} not found.") : Ok(result);
     }
 
     /// <summary>
@@ -113,7 +104,7 @@ public class ArtistsController : ControllerBase
     [HttpPost]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(typeof(CreateArtistDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<CreateArtistDto>> CreateArtist([FromForm] CreateArtistCommand command)
@@ -123,32 +114,9 @@ public class ArtistsController : ControllerBase
 
         var response = await _mediator.Send(command);
 
-        if (!response.Success)
-        {
-            if (response.ValidationErrors?.Count > 0)
-            {
-                // Return validation errors
-                var problemDetails = new ValidationProblemDetails
-                {
-                    Title = "Validation errors occurred", Status = (int)HttpStatusCode.BadRequest
-                };
-
-                foreach (var error in response.ValidationErrors)
-                {
-                    problemDetails.Errors.Add("Validation", new[] { error });
-                }
-
-                return BadRequest(problemDetails);
-            }
-
-            throw new BadRequestException(response.Message ?? "Error creating artist");
-        }
-
-        return CreatedAtAction(
-            nameof(GetArtist),
-            new { id = response.Artist!.Id },
-            response.Artist
-        );
+        return response.Success
+            ? CreatedAtAction(nameof(GetArtist), new { id = response.Artist!.Id }, response.Artist)
+            : ProblemResults.From(response);
     }
 
     /// <summary>
@@ -160,43 +128,22 @@ public class ArtistsController : ControllerBase
     [HttpPut("{artistId}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(typeof(ArtistDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<ArtistDto>> UpdateArtist(Guid artistId, [FromForm] UpdateArtistCommand command)
     {
         if (artistId != command.Id)
         {
-            return BadRequest("The ID in the URL must match the ID in the request body");
+            return ProblemResults.BadRequest("The ID in the URL must match the ID in the request body.");
         }
-
-        command.Id = artistId;
 
         _logger.LogInformation("Updating artist with ID: {ArtistId}", artistId);
 
         var response = await _mediator.Send(command);
 
-        if (!response.Success)
-        {
-            if (response.ValidationErrors?.Count > 0)
-            {
-                var problemDetails = new ValidationProblemDetails();
-
-                problemDetails.Errors.Add("Validation", response.ValidationErrors.ToArray());
-
-                return BadRequest(problemDetails);
-            }
-
-            if (response.Message?.Contains(nameof(Artist)) == true)
-            {
-                throw new NotFoundException($"Artist with ID {artistId} not found");
-            }
-
-            throw new BadRequestException(response.Message ?? "Error updating artist");
-        }
-
-        return Ok(response.Artist);
+        return response.Success ? Ok(response.Artist) : ProblemResults.From(response);
     }
 
     /// <summary>
@@ -207,29 +154,19 @@ public class ArtistsController : ControllerBase
     [HttpDelete("{id}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> DeleteArtist(Guid id)
     {
         _logger.LogInformation("Deleting artist with ID: {ArtistId}", id);
 
-        var command = new DeleteArtistCommand { Id = id };
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(new DeleteArtistCommand { Id = id });
 
-        if (!response.Success)
-        {
-            if (response.Message.Contains(nameof(Artist)))
-            {
-                throw new NotFoundException($"Artist with id {id} not found");
-            }
-
-            throw new BadRequestException(response.Message ?? "Error deleting artist");
-        }
-
-        return Ok(new { message = response.Message });
+        return response.Success ? Ok(new { message = response.Message }) : ProblemResults.From(response);
     }
 
+    /// <summary>
     /// Add an artist to the current user's favorites
     /// </summary>
     /// <param name="artistId">ID of the artist to add to favorites</param>
@@ -237,23 +174,18 @@ public class ArtistsController : ControllerBase
     [HttpPost("artists/{artistId}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> AddArtistToFavorites(Guid artistId)
     {
         var userId = User.GetUserId();
         _logger.LogInformation("Adding artist {ArtistId} to favorites for user {UserId}", artistId, userId);
 
-        var command = new AddArtistToFavoriteCommand { UserId = userId, ArtistId = artistId };
+        var result = await _mediator.Send(new AddArtistToFavoriteCommand { UserId = userId, ArtistId = artistId });
 
-        var result = await _mediator.Send(command);
-
-        if (!result.Success)
-        {
-            return BadRequest(new { message = result.Message });
-        }
-
-        return Ok(new { isFavorite = result.IsFavorite, message = result.Message });
+        return result.Success
+            ? Ok(new { isFavorite = result.IsFavorite, message = result.Message })
+            : ProblemResults.From(result);
     }
 
 
@@ -282,22 +214,15 @@ public class ArtistsController : ControllerBase
     [HttpDelete("artists/{artistId}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> RemoveArtistFromFavorites(Guid artistId)
     {
         var userId = User.GetUserId();
         _logger.LogInformation("Removing artist {ArtistId} from favorites for user {UserId}", artistId, userId);
 
-        var command = new RemoveArtistFromFavoriteCommand { UserId = userId, ArtistId = artistId };
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(new RemoveArtistFromFavoriteCommand { UserId = userId, ArtistId = artistId });
 
-        if (!result.Success)
-        {
-            return BadRequest(new { message = result.Message });
-        }
-
-        return Ok(new { message = result.Message });
+        return result.Success ? Ok(new { message = result.Message }) : ProblemResults.From(result);
     }
 }
-
