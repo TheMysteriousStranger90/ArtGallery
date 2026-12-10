@@ -34,8 +34,8 @@ jobs:
 
       - name: Restore & Build for CodeQL
         run: |
-          dotnet restore ArtGallery.sln
-          dotnet build ArtGallery.sln -c Release --no-restore
+          dotnet restore ArtGallery.slnx
+          dotnet build ArtGallery.slnx -c Release --no-restore
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
