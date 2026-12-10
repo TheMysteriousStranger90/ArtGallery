@@ -51,7 +51,9 @@ public sealed class ApiExceptionHandler(
 
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
-            HttpContext = httpContext, ProblemDetails = problem, Exception = exception
+            HttpContext = httpContext,
+            ProblemDetails = problem,
+            Exception = exception
         });
     }
 
