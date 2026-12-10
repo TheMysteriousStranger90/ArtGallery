@@ -1,5 +1,6 @@
 using ArtGallery.Application.DTOs;
 using ArtGallery.Application.Features.Museums.Queries;
+using ArtGallery.WebAPI.Errors;
 using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -41,11 +42,12 @@ public class MuseumsController : ControllerBase
     [HttpGet("{id:guid}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(MuseumDetailDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<MuseumDetailDto>> GetMuseum(Guid id)
     {
         _logger.LogInformation("Getting museum with ID: {Id}", id);
         var result = await _mediator.Send(new GetMuseumDetailQuery { Id = id });
-        return Ok(result);
+
+        return result is null ? ProblemResults.NotFound($"Museum with ID {id} not found.") : Ok(result);
     }
 }

@@ -2,6 +2,7 @@ using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
 using ArtGallery.Domain.Entities;
 using AutoMapper;
+using ArtGallery.Application.Responses;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Tags.Commands;
@@ -21,37 +22,23 @@ public class CreateTagCommandHandler : IRequestHandler<CreateTagCommand, CreateT
     {
         var response = new CreateTagCommandResponse();
 
-        var validator = new CreateTagCommandValidator();
-        var validationResult = await validator.ValidateAsync(request, cancellationToken);
+        var validationResult = await new CreateTagCommandValidator().ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
         {
-            response.Success = false;
-            response.ValidationErrors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
-            return response;
+            return response.ValidationFailed(validationResult.Errors.Select(e => e.ErrorMessage));
         }
 
-        try
+        var name = request.Name.Trim();
+        if (await _unitOfWork.TagRepository.GetTagByNameAsync(name) != null)
         {
-            var existing = await _unitOfWork.TagRepository.GetTagByNameAsync(request.Name);
-            if (existing != null)
-            {
-                response.Success = false;
-                response.Message = $"A tag with the name ''{request.Name}'' already exists";
-                return response;
-            }
-
-            var tag = new Tag { Name = request.Name.Trim() };
-            await _unitOfWork.TagRepository.AddAsync(tag);
-
-            response.Tag = _mapper.Map<TagDto>(tag);
-            response.Message = "Tag created successfully";
-        }
-        catch (Exception ex)
-        {
-            response.Success = false;
-            response.Message = $"An error occurred while creating the tag: {ex.Message}";
+            return response.Conflict(ErrorCodes.TagNameTaken, $"A tag with the name '{name}' already exists.");
         }
 
+        var tag = new Tag { Name = name };
+        await _unitOfWork.TagRepository.AddAsync(tag);
+
+        response.Tag = _mapper.Map<TagDto>(tag);
+        response.Message = "Tag created successfully";
         return response;
     }
 }

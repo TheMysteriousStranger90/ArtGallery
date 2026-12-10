@@ -9,14 +9,15 @@ namespace ArtGallery.WebAPI.Errors;
 /// derived shapes keep their members (for example <c>errors</c> of a validation problem), and with the
 /// shared <c>traceId</c> / <c>code</c> extensions from <see cref="ProblemDetailsOptions"/>.
 /// Unlike an <see cref="ObjectResult"/>, it is not rewritten by <c>[Produces("application/json")]</c>.
+/// It derives from <see cref="ActionResult"/> so actions declared as <c>ActionResult&lt;T&gt;</c> can return it.
 /// </summary>
-public sealed class ProblemDetailsActionResult(ProblemDetails problem) : IActionResult
+public sealed class ProblemDetailsActionResult(ProblemDetails problem) : ActionResult
 {
     public const string ContentType = "application/problem+json";
 
     public ProblemDetails Problem { get; } = problem;
 
-    public async Task ExecuteResultAsync(ActionContext context)
+    public override async Task ExecuteResultAsync(ActionContext context)
     {
         var httpContext = context.HttpContext;
         var services = httpContext.RequestServices;
