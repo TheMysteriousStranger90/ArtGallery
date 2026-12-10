@@ -6,11 +6,11 @@
 
   <PropertyGroup Label="Framework">
     <!--
-      All projects in this solution target net8.0.
+      All projects in this solution target net10.0 (LTS).
       TargetFramework must stay here because no individual .csproj sets it.
     -->
-    <TargetFramework>net8.0</TargetFramework>
-    <LangVersion>latest</LangVersion>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
