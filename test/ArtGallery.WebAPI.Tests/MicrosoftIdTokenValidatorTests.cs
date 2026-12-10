@@ -141,12 +141,12 @@ public sealed class MicrosoftIdTokenValidatorTests : IDisposable
             ["tid"] = TenantId
         };
         foreach (var (type, value) in claims ?? new Dictionary<string, object>
-                 {
-                     ["oid"] = "object-id-1",
-                     ["email"] = "ada@example.com",
-                     ["given_name"] = "Ada",
-                     ["family_name"] = "Lovelace"
-                 })
+        {
+            ["oid"] = "object-id-1",
+            ["email"] = "ada@example.com",
+            ["given_name"] = "Ada",
+            ["family_name"] = "Lovelace"
+        })
         {
             payload[type] = value;
         }
