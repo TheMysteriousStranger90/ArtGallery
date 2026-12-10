@@ -1,10 +1,13 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using ArtGallery.Application.Contracts.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.MsSql;
 
 namespace ArtGallery.IntegrationTests.Infrastructure;
@@ -31,6 +34,9 @@ public sealed class ArtGalleryApiFactory : WebApplicationFactory<Program>, IAsyn
     private readonly MsSqlContainer _sqlContainer = new MsSqlBuilder(SqlServerImage).Build();
 
     private readonly Dictionary<string, string> _accessTokens = [];
+
+    /// <summary>Replaces Microsoft Graph for the external-login tests.</summary>
+    public FakeMicrosoftGraphService MicrosoftGraph { get; } = new();
     private readonly SemaphoreSlim _tokenLock = new(1, 1);
 
     public async Task InitializeAsync()
@@ -125,6 +131,12 @@ public sealed class ArtGalleryApiFactory : WebApplicationFactory<Program>, IAsyn
         });
 
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, TestClientIpStartupFilter>());
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IMicrosoftGraphService>();
+            services.AddSingleton<IMicrosoftGraphService>(MicrosoftGraph);
+        });
     }
 
     /// <summary>
