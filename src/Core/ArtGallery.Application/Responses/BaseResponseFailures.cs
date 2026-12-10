@@ -15,10 +15,11 @@ public static class BaseResponseFailures
             "One or more validation errors occurred.");
     }
 
-    public static TResponse NotFound<TResponse>(this TResponse response, string message)
+    public static TResponse NotFound<TResponse>(this TResponse response, string message,
+        string code = ErrorCodes.NotFound)
         where TResponse : BaseResponse
     {
-        return response.Fail(ErrorKind.NotFound, ErrorCodes.NotFound, message);
+        return response.Fail(ErrorKind.NotFound, code, message);
     }
 
     public static TResponse Conflict<TResponse>(this TResponse response, string code, string message)

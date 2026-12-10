@@ -1,8 +1,7 @@
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Exceptions;
 using ArtGallery.Application.Features.Exhibitions.Commands;
 using ArtGallery.Application.Features.Exhibitions.Queries;
-using ArtGallery.Domain.Entities;
+using ArtGallery.WebAPI.Errors;
 using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -102,21 +101,14 @@ public class ExhibitionsController : ControllerBase
     [HttpGet("{id}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(ExhibitionDetailDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ExhibitionDetailDto>> GetExhibitionById(Guid id)
     {
         _logger.LogInformation("Getting exhibition details for ID: {ExhibitionId}", id);
 
-        try
-        {
-            var query = new GetExhibitionDetailQuery { Id = id };
-            var result = await _mediator.Send(query);
-            return Ok(result);
-        }
-        catch (Exception ex) when (ex.Message == nameof(Exhibition))
-        {
-            throw new NotFoundException($"Exhibition with ID {id} not found");
-        }
+        var result = await _mediator.Send(new GetExhibitionDetailQuery { Id = id });
+
+        return result is null ? ProblemResults.NotFound($"Exhibition with ID {id} not found.") : Ok(result);
     }
 
     /// <summary>
@@ -127,7 +119,7 @@ public class ExhibitionsController : ControllerBase
     [HttpPost]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(typeof(ExhibitionDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<ExhibitionDto>> CreateExhibition([FromBody] CreateExhibitionCommand command)
@@ -136,23 +128,9 @@ public class ExhibitionsController : ControllerBase
 
         var response = await _mediator.Send(command);
 
-        if (!response.Success)
-        {
-            if (response.ValidationErrors?.Count > 0)
-            {
-                var problemDetails = new ValidationProblemDetails();
-                foreach (var error in response.ValidationErrors)
-                {
-                    problemDetails.Errors.Add("Validation", new[] { error });
-                }
-
-                return BadRequest(problemDetails);
-            }
-
-            throw new BadRequestException(response.Message ?? "Failed to create exhibition");
-        }
-
-        return CreatedAtAction(nameof(GetExhibitionById), new { id = response.Exhibition!.Id }, response.Exhibition);
+        return response.Success
+            ? CreatedAtAction(nameof(GetExhibitionById), new { id = response.Exhibition!.Id }, response.Exhibition)
+            : ProblemResults.From(response);
     }
 
     /// <summary>
@@ -164,43 +142,22 @@ public class ExhibitionsController : ControllerBase
     [HttpPut("{id}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(typeof(ExhibitionDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<ExhibitionDto>> UpdateExhibition(Guid id, [FromBody] UpdateExhibitionCommand command)
     {
         if (id != command.Id)
         {
-            return BadRequest("The ID in the URL must match the ID in the request body");
+            return ProblemResults.BadRequest("The ID in the URL must match the ID in the request body.");
         }
 
         _logger.LogInformation("Updating exhibition with ID: {ExhibitionId}", id);
 
         var response = await _mediator.Send(command);
 
-        if (!response.Success)
-        {
-            if (response.ValidationErrors?.Count > 0)
-            {
-                var problemDetails = new ValidationProblemDetails();
-                foreach (var error in response.ValidationErrors)
-                {
-                    problemDetails.Errors.Add("Validation", new[] { error });
-                }
-
-                return BadRequest(problemDetails);
-            }
-
-            if (response.Message?.Contains(nameof(Exhibition)) == true)
-            {
-                throw new NotFoundException($"Exhibition with ID {id} not found");
-            }
-
-            throw new BadRequestException(response.Message ?? "Failed to update exhibition");
-        }
-
-        return Ok(response.Exhibition);
+        return response.Success ? Ok(response.Exhibition) : ProblemResults.From(response);
     }
 
     /// <summary>
@@ -211,27 +168,16 @@ public class ExhibitionsController : ControllerBase
     [HttpDelete("{id}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> DeleteExhibition(Guid id)
     {
         _logger.LogInformation("Deleting exhibition with ID: {ExhibitionId}", id);
 
-        var command = new DeleteExhibitionCommand { Id = id };
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(new DeleteExhibitionCommand { Id = id });
 
-        if (!response.Success)
-        {
-            if (response.Message?.Contains(nameof(Exhibition)) == true)
-            {
-                throw new NotFoundException($"Exhibition with ID {id} not found");
-            }
-
-            throw new BadRequestException(response.Message ?? "Failed to delete exhibition");
-        }
-
-        return Ok(new { message = response.Message });
+        return response.Success ? Ok(new { message = response.Message }) : ProblemResults.From(response);
     }
 
     /// <summary>
@@ -243,34 +189,17 @@ public class ExhibitionsController : ControllerBase
     [HttpPost("{exhibitionId}/paintings/{paintingId}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> AddPaintingToExhibition(Guid exhibitionId, Guid paintingId)
     {
         _logger.LogInformation("Adding painting {PaintingId} to exhibition {ExhibitionId}", paintingId, exhibitionId);
 
-        var command = new AddPaintingToExhibitionCommand { ExhibitionId = exhibitionId, PaintingId = paintingId };
+        var response = await _mediator.Send(
+            new AddPaintingToExhibitionCommand { ExhibitionId = exhibitionId, PaintingId = paintingId });
 
-        var response = await _mediator.Send(command);
-
-        if (!response.Success)
-        {
-            if (response.Message?.Contains(nameof(Exhibition)) == true)
-            {
-                throw new NotFoundException($"Exhibition with ID {exhibitionId} not found");
-            }
-
-            if (response.Message?.Contains(nameof(Painting)) == true)
-            {
-                throw new NotFoundException($"Painting with ID {paintingId} not found");
-            }
-
-            throw new BadRequestException(response.Message ?? "Failed to add painting to exhibition");
-        }
-
-        return Ok(new { message = response.Message });
+        return response.Success ? Ok(new { message = response.Message }) : ProblemResults.From(response);
     }
 
     /// <summary>
@@ -282,7 +211,7 @@ public class ExhibitionsController : ControllerBase
     [HttpDelete("{exhibitionId}/paintings/{paintingId}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> RemovePaintingFromExhibition(Guid exhibitionId, Guid paintingId)
@@ -290,20 +219,9 @@ public class ExhibitionsController : ControllerBase
         _logger.LogInformation("Removing painting {PaintingId} from exhibition {ExhibitionId}", paintingId,
             exhibitionId);
 
-        var command = new RemovePaintingFromExhibitionCommand { ExhibitionId = exhibitionId, PaintingId = paintingId };
+        var response = await _mediator.Send(
+            new RemovePaintingFromExhibitionCommand { ExhibitionId = exhibitionId, PaintingId = paintingId });
 
-        var response = await _mediator.Send(command);
-
-        if (!response.Success)
-        {
-            if (response.Message?.Contains("Relation") == true)
-            {
-                throw new NotFoundException($"Painting {paintingId} is not part of exhibition {exhibitionId}");
-            }
-
-            throw new BadRequestException(response.Message ?? "Failed to remove painting from exhibition");
-        }
-
-        return Ok(new { message = response.Message });
+        return response.Success ? Ok(new { message = response.Message }) : ProblemResults.From(response);
     }
 }

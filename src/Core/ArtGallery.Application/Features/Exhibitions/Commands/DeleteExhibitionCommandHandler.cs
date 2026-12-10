@@ -1,5 +1,6 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Domain.Entities;
+using ArtGallery.Application.Responses;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Exhibitions.Commands;
@@ -18,32 +19,19 @@ public class DeleteExhibitionCommandHandler : IRequestHandler<DeleteExhibitionCo
     {
         var response = new DeleteExhibitionCommandResponse();
 
-        try
+        var exhibition = await _unitOfWork.Repository<Exhibition>().GetByIdAsync(request.Id);
+        if (exhibition == null)
         {
-            var exhibition = await _unitOfWork.Repository<Exhibition>().GetByIdAsync(request.Id);
-
-            if (exhibition == null)
-            {
-                response.Success = false;
-                response.Message = $"Exhibition with ID {request.Id} was not found.";
-                return response;
-            }
-
-            await _unitOfWork.ExecuteWithTransactionAsync(async () =>
-            {
-                await _unitOfWork.Repository<Exhibition>().RemoveAsync(exhibition);
-
-                await _unitOfWork.Complete();
-            });
-
-            response.Message = $"Exhibition '{exhibition.Title}' was successfully deleted.";
-        }
-        catch (Exception ex)
-        {
-            response.Success = false;
-            response.Message = $"An error occurred while deleting the exhibition: {ex.Message}";
+            return response.NotFound($"Exhibition with ID {request.Id} not found.");
         }
 
+        await _unitOfWork.ExecuteWithTransactionAsync(async () =>
+        {
+            await _unitOfWork.Repository<Exhibition>().RemoveAsync(exhibition);
+            await _unitOfWork.Complete();
+        });
+
+        response.Message = $"Exhibition '{exhibition.Title}' was successfully deleted.";
         return response;
     }
 }

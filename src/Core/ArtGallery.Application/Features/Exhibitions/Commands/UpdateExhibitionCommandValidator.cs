@@ -42,20 +42,11 @@ public class UpdateExhibitionCommandValidator : AbstractValidator<UpdateExhibiti
 
         RuleForEach(e => e.PaintingIds)
             .MustAsync(PaintingExists).WithMessage("One or more paintings do not exist.");
-
-        RuleFor(e => e)
-            .MustAsync(ExhibitionExists)
-            .WithMessage("The exhibition with the specified ID does not exist.");
     }
 
     private bool BeAValidDate(DateTime date)
     {
         return !date.Equals(default);
-    }
-
-    private async Task<bool> ExhibitionExists(UpdateExhibitionCommand command, CancellationToken token)
-    {
-        return await _unitOfWork.Repository<Exhibition>().GetByIdAsync(command.Id) != null;
     }
 
     private async Task<bool> MuseumExistsOrNull(Guid? id, CancellationToken token)
