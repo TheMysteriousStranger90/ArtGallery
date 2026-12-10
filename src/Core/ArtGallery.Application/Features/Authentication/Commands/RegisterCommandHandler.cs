@@ -10,16 +10,19 @@ namespace ArtGallery.Application.Features.Authentication.Commands;
 public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegistrationResponse>
 {
     private readonly IUserManagerService _userManagerService;
-    private readonly IMediator _mediator;
+    private readonly IJwtTokenService _jwtTokenService;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<RegisterCommandHandler> _logger;
 
     public RegisterCommandHandler(
         IUserManagerService userManagerService,
-        IMediator mediator,
+        IJwtTokenService jwtTokenService,
+        TimeProvider timeProvider,
         ILogger<RegisterCommandHandler> logger)
     {
         _userManagerService = userManagerService;
-        _mediator = mediator;
+        _jwtTokenService = jwtTokenService;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
@@ -45,7 +48,9 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Registrat
             FirstName = request.FirstName!,
             LastName = request.LastName!,
             UserName = await GenerateUniqueUsernameAsync(request.FirstName!, request.LastName!),
-            EmailConfirmed = true
+            EmailConfirmed = true,
+            Created = _timeProvider.GetUtcNow().UtcDateTime,
+            LastActive = _timeProvider.GetUtcNow().UtcDateTime // registering signs the user in
         };
 
         if (!await _userManagerService.CreateUserAsync(user, request.Password!))
@@ -57,17 +62,13 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Registrat
 
         await _userManagerService.AddUserToRoleAsync(user, "User");
 
-        var authResponse = await _mediator.Send(
-            new AuthenticateCommand { Email = request.Email, Password = request.Password }, cancellationToken);
-        if (!authResponse.Success)
-        {
-            throw new InvalidOperationException($"The newly registered user {user.Id} could not sign in.");
-        }
+        // The password was just set: issue the token directly instead of signing in again.
+        var token = await _jwtTokenService.CreateTokenAsync(user);
 
         _logger.LogInformation("User {UserId} registered", user.Id);
 
         response.Id = user.Id;
-        response.Token = authResponse.Token;
+        response.Token = token;
         response.Email = user.Email!;
         response.UserName = user.UserName!;
         return response;

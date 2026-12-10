@@ -41,7 +41,7 @@ public static class IdentityServiceExtensions
             .AddEntityFrameworkStores<ArtGalleryIdentityDbContext>()
             .AddDefaultTokenProviders();
 
-        services.AddScoped<IAuthenticationService, AuthenticationService>();
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IUserManagerService, UserManagerService>();
         services.AddAuthorization(opt =>
         {

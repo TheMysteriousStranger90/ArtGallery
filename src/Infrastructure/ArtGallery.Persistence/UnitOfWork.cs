@@ -11,6 +11,7 @@ namespace ArtGallery.Persistence;
 public class UnitOfWork : IUnitOfWork
 {
     private readonly ArtGalleryDbContext _context;
+    private readonly TimeProvider _timeProvider;
     private Hashtable? _repositories;
 
     private IArtistRepository? _artistRepository;
@@ -21,9 +22,10 @@ public class UnitOfWork : IUnitOfWork
     private IUserFavoritesRepository? _userFavoritesRepository;
     private ITagRepository? _tagRepository;
 
-    public UnitOfWork(ArtGalleryDbContext context)
+    public UnitOfWork(ArtGalleryDbContext context, TimeProvider timeProvider)
     {
         _context = context;
+        _timeProvider = timeProvider;
     }
 
     public IArtistRepository ArtistRepository =>
@@ -33,7 +35,7 @@ public class UnitOfWork : IUnitOfWork
         _paintingRepository ??= new PaintingRepository(_context);
 
     public IExhibitionRepository ExhibitionRepository =>
-        _exhibitionRepository ??= new ExhibitionRepository(_context);
+        _exhibitionRepository ??= new ExhibitionRepository(_context, _timeProvider);
 
     public IMuseumRepository MuseumRepository =>
         _museumRepository ??= new MuseumRepository(_context);

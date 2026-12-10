@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace ArtGallery.WebAPI.Middleware;
 
 public class RequestLoggingMiddleware
@@ -13,7 +15,7 @@ public class RequestLoggingMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
-        var start = DateTime.UtcNow;
+        var start = Stopwatch.GetTimestamp();
 
         try
         {
@@ -21,7 +23,7 @@ public class RequestLoggingMiddleware
         }
         finally
         {
-            var elapsed = DateTime.UtcNow - start;
+            var elapsed = Stopwatch.GetElapsedTime(start);
 
             _logger.LogInformation(
                 "Request {Method} {Path} => {StatusCode} (Took: {ElapsedMs}ms)",

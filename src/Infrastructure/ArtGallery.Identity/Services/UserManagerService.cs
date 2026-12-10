@@ -129,14 +129,4 @@ public class UserManagerService : IUserManagerService
     {
         return await _roleManager.RoleExistsAsync(roleName);
     }
-
-    public async Task UpdateLastActiveAsync(string userId)
-    {
-        var user = await UserManager.FindByIdAsync(userId);
-        if (user != null)
-        {
-            user.LastActive = DateTime.UtcNow;
-            await UserManager.UpdateAsync(user);
-        }
-    }
 }

@@ -1,17 +1,11 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 using ArtGallery.Application.Contracts.Identity;
 using ArtGallery.Application.Contracts.Infrastructure;
-using ArtGallery.Application.Helpers;
 using ArtGallery.Application.Models.Authentication;
 using ArtGallery.Application.Responses;
 using ArtGallery.Domain.Entities;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 
 namespace ArtGallery.Application.Features.Authentication.Commands;
 
@@ -25,7 +19,8 @@ namespace ArtGallery.Application.Features.Authentication.Commands;
 public sealed class ExternalAuthCommandHandler(
     IUserManagerService userManagerService,
     IMicrosoftGraphService microsoftGraphService,
-    IOptions<JwtSettings> jwtSettings,
+    IJwtTokenService jwtTokenService,
+    TimeProvider timeProvider,
     ILogger<ExternalAuthCommandHandler> logger)
     : IRequestHandler<ExternalAuthCommand, ExternalAuthResponse>
 {
@@ -71,9 +66,9 @@ public sealed class ExternalAuthCommandHandler(
             isNewUser = true;
         }
 
-        var jwtToken = await GenerateTokenAsync(user);
+        var jwtToken = await jwtTokenService.CreateTokenAsync(user);
 
-        user.LastActive = DateTime.UtcNow;
+        user.LastActive = timeProvider.GetUtcNow().UtcDateTime;
         await userManager.UpdateAsync(user);
 
         logger.LogInformation("External authentication succeeded for user {UserId}", user.Id);
@@ -99,7 +94,8 @@ public sealed class ExternalAuthCommandHandler(
             FirstName = externalUser.FirstName,
             LastName = externalUser.LastName,
             UserName = await GenerateUniqueUsernameAsync(externalUser),
-            EmailConfirmed = true
+            EmailConfirmed = true,
+            Created = timeProvider.GetUtcNow().UtcDateTime
         };
 
         var created = await userManager.CreateAsync(user);
@@ -144,42 +140,6 @@ public sealed class ExternalAuthCommandHandler(
 
         logger.LogError("Unable to generate a unique username after 10 attempts");
         throw new InvalidOperationException("Unable to generate a unique username.");
-    }
-
-    private async Task<string> GenerateTokenAsync(ApplicationUser user)
-    {
-        var settings = jwtSettings.Value;
-        var userClaims = await userManagerService.UserManager.GetClaimsAsync(user);
-        var roles = await userManagerService.GetUserRolesAsync(user);
-
-        var roleClaims = new List<Claim>();
-        foreach (var role in roles)
-        {
-            roleClaims.Add(new Claim(ClaimTypes.Role, role));
-            roleClaims.Add(new Claim("roles", role));
-        }
-
-        var claims = new[]
-            {
-                new Claim(JwtRegisteredClaimNames.UniqueName, user.UserName!),
-                new Claim(JwtRegisteredClaimNames.NameId, user.Id),
-                new Claim(JwtRegisteredClaimNames.Email, user.Email!), new Claim("uid", user.Id),
-                new Claim("first_name", user.FirstName), new Claim("last_name", user.LastName)
-            }
-            .Union(userClaims)
-            .Union(roleClaims);
-
-        var symmetricSecurityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.Key));
-        var signingCredentials = new SigningCredentials(symmetricSecurityKey, SecurityAlgorithms.HmacSha256);
-
-        var jwtSecurityToken = new JwtSecurityToken(
-            issuer: settings.Issuer,
-            audience: settings.Audience,
-            claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(settings.DurationInMinutes),
-            signingCredentials: signingCredentials);
-
-        return new JwtSecurityTokenHandler().WriteToken(jwtSecurityToken);
     }
 
     private static ExternalAuthResponse Failure(ErrorKind kind, string code, string message,

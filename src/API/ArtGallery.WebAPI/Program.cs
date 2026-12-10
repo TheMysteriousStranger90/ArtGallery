@@ -24,7 +24,6 @@ builder.ConfigureEnhancedLogging();
 builder.ConfigureTlsCertificates();
 
 // Configure error alerts and monitoring
-builder.ConfigureErrorAlerts();
 builder.ConfigureMonitoring();
 
 // Configure core services

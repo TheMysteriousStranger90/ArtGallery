@@ -89,32 +89,4 @@ public class LoggedInUserService : ILoggedInUserService
 
         return headers;
     }
-
-    public DateTime? GetTokenExpirationTime()
-    {
-        var expClaim = _contextAccessor.HttpContext?.User?.FindFirstValue("exp");
-        if (string.IsNullOrEmpty(expClaim))
-        {
-            return null;
-        }
-
-        if (long.TryParse(expClaim, out long expSeconds))
-        {
-            return DateTimeOffset.FromUnixTimeSeconds(expSeconds).DateTime;
-        }
-
-        return null;
-    }
-
-    public int GetTokenTimeRemaining()
-    {
-        var expTime = GetTokenExpirationTime();
-        if (expTime == null)
-        {
-            return 0;
-        }
-
-        var timeRemaining = expTime.Value - DateTime.UtcNow;
-        return timeRemaining.TotalSeconds > 0 ? (int)timeRemaining.TotalSeconds : 0;
-    }
 }

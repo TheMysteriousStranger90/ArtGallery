@@ -14,15 +14,18 @@ public class CreatePaintingCommandHandler : IRequestHandler<CreatePaintingComman
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
     private readonly IImageService _imageService;
+    private readonly TimeProvider _timeProvider;
 
     public CreatePaintingCommandHandler(
         IUnitOfWork unitOfWork,
         IMapper mapper,
-        IImageService imageService)
+        IImageService imageService,
+        TimeProvider timeProvider)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _imageService = imageService;
+        _timeProvider = timeProvider;
     }
 
     public async Task<CreatePaintingCommandResponse> Handle(CreatePaintingCommand request,
@@ -30,7 +33,7 @@ public class CreatePaintingCommandHandler : IRequestHandler<CreatePaintingComman
     {
         var response = new CreatePaintingCommandResponse();
 
-        var validationResult = await new CreatePaintingCommandValidator(_unitOfWork)
+        var validationResult = await new CreatePaintingCommandValidator(_unitOfWork, _timeProvider)
             .ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
         {

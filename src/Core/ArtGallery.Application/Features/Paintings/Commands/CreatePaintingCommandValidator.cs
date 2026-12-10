@@ -8,7 +8,7 @@ public class CreatePaintingCommandValidator : AbstractValidator<CreatePaintingCo
 {
     private readonly IUnitOfWork _unitOfWork;
 
-    public CreatePaintingCommandValidator(IUnitOfWork unitOfWork)
+    public CreatePaintingCommandValidator(IUnitOfWork unitOfWork, TimeProvider timeProvider)
     {
         _unitOfWork = unitOfWork;
 
@@ -22,7 +22,8 @@ public class CreatePaintingCommandValidator : AbstractValidator<CreatePaintingCo
         RuleFor(p => p.CreationYear)
             .NotEmpty().WithMessage("{PropertyName} is required.")
             .GreaterThan(0).WithMessage("{PropertyName} must be greater than 0.")
-            .LessThanOrEqualTo(DateTime.Now.Year).WithMessage("{PropertyName} cannot be in the future.");
+            .LessThanOrEqualTo(_ => timeProvider.GetUtcNow().Year)
+            .WithMessage("{PropertyName} cannot be in the future.");
 
         RuleFor(p => p.Medium)
             .NotEmpty().WithMessage("{PropertyName} is required.")

@@ -7,13 +7,19 @@ namespace ArtGallery.Persistence.Repositories;
 
 public class ExhibitionRepository : GenericRepository<Exhibition>, IExhibitionRepository
 {
-    public ExhibitionRepository(ArtGalleryDbContext context) : base(context)
+    private readonly TimeProvider _timeProvider;
+
+    public ExhibitionRepository(ArtGalleryDbContext context, TimeProvider timeProvider) : base(context)
     {
+        _timeProvider = timeProvider;
     }
+
+    // Exhibition dates are whole UTC days.
+    private DateTime Today => _timeProvider.GetUtcNow().UtcDateTime.Date;
 
     public async Task<IReadOnlyList<Exhibition>> GetCurrentExhibitionsAsync(CancellationToken cancellationToken)
     {
-        var today = DateTime.UtcNow.Date;
+        var today = Today;
         return await _context.Exhibitions
             .AsNoTracking()
             .Include(e => e.Museum)
@@ -24,7 +30,7 @@ public class ExhibitionRepository : GenericRepository<Exhibition>, IExhibitionRe
 
     public async Task<IReadOnlyList<Exhibition>> GetUpcomingExhibitionsAsync(CancellationToken cancellationToken)
     {
-        var today = DateTime.UtcNow.Date;
+        var today = Today;
         return await _context.Exhibitions
             .AsNoTracking()
             .Include(e => e.Museum)
@@ -35,7 +41,7 @@ public class ExhibitionRepository : GenericRepository<Exhibition>, IExhibitionRe
 
     public async Task<IReadOnlyList<Exhibition>> GetPastExhibitionsAsync(CancellationToken cancellationToken)
     {
-        var today = DateTime.UtcNow.Date;
+        var today = Today;
         return await _context.Exhibitions
             .AsNoTracking()
             .Include(e => e.Museum)

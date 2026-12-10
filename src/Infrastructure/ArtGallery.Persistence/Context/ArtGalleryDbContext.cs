@@ -11,6 +11,7 @@ namespace ArtGallery.Persistence.Context;
 public class ArtGalleryDbContext : DbContext
 {
     private readonly ILoggedInUserService _loggedInUserService;
+    private readonly TimeProvider _timeProvider;
 
     public DbSet<Artist> Artists { get; set; }
     public DbSet<Painting> Paintings { get; set; }
@@ -27,10 +28,12 @@ public class ArtGalleryDbContext : DbContext
     public DbSet<PaintingImage> PaintingImages { get; set; }
 
     public ArtGalleryDbContext(DbContextOptions<ArtGalleryDbContext> options,
-        ILoggedInUserService loggedInUserService)
+        ILoggedInUserService loggedInUserService,
+        TimeProvider timeProvider)
         : base(options)
     {
         _loggedInUserService = loggedInUserService;
+        _timeProvider = timeProvider;
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -63,16 +66,18 @@ public class ArtGalleryDbContext : DbContext
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
         foreach (var entry in ChangeTracker.Entries<BaseEntity>())
         {
             switch (entry.State)
             {
                 case EntityState.Added:
-                    entry.Entity.CreatedDate = DateTime.UtcNow;
+                    entry.Entity.CreatedDate = now;
                     entry.Entity.CreatedBy = _loggedInUserService.UserId;
                     break;
                 case EntityState.Modified:
-                    entry.Entity.LastModifiedDate = DateTime.UtcNow;
+                    entry.Entity.LastModifiedDate = now;
                     entry.Entity.LastModifiedBy = _loggedInUserService.UserId;
                     break;
             }

@@ -25,5 +25,4 @@ public interface IUserManagerService
         CancellationToken cancellationToken);
 
     Task<bool> RoleExistsAsync(string roleName);
-    Task UpdateLastActiveAsync(string userId);
 }

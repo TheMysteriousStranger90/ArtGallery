@@ -23,7 +23,8 @@ public static class SeedDataUserInitializer
         if (seedDemoUsers)
         {
             var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            await SeedUsersAsync(userManager);
+            var now = serviceProvider.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
+            await SeedUsersAsync(userManager, now);
         }
     }
 
@@ -42,7 +43,7 @@ public static class SeedDataUserInitializer
         }
     }
 
-    private static async Task SeedUsersAsync(UserManager<ApplicationUser> userManager)
+    private static async Task SeedUsersAsync(UserManager<ApplicationUser> userManager, DateTime now)
     {
         var users = new List<(ApplicationUser User, string Password, string Role)>
         {
@@ -55,7 +56,7 @@ public static class SeedDataUserInitializer
                     FirstName = "System",
                     LastName = "Administrator",
                     EmailConfirmed = true,
-                    Created = DateTime.UtcNow
+                    Created = now
                 },
                 "Admin@123!",
                 "Administrator"
@@ -70,7 +71,7 @@ public static class SeedDataUserInitializer
                     FirstName = "Art",
                     LastName = "Curator",
                     EmailConfirmed = true,
-                    Created = DateTime.UtcNow
+                    Created = now
                 },
                 "Curator@123!",
                 "Moderator"
@@ -85,7 +86,7 @@ public static class SeedDataUserInitializer
                     FirstName = "Maria",
                     LastName = "Rodriguez",
                     EmailConfirmed = true,
-                    Created = DateTime.UtcNow
+                    Created = now
                 },
                 "User@123!",
                 "User"
@@ -100,7 +101,7 @@ public static class SeedDataUserInitializer
                     FirstName = "Alexander",
                     LastName = "Chen",
                     EmailConfirmed = true,
-                    Created = DateTime.UtcNow
+                    Created = now
                 },
                 "User@123!",
                 "User"
@@ -115,7 +116,7 @@ public static class SeedDataUserInitializer
                     FirstName = "Sophia",
                     LastName = "Petrov",
                     EmailConfirmed = true,
-                    Created = DateTime.UtcNow
+                    Created = now
                 },
                 "User@123!",
                 "User"
