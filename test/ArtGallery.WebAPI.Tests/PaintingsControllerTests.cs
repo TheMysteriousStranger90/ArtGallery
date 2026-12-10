@@ -1,12 +1,12 @@
 using System.Security.Claims;
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Exceptions;
+using ArtGallery.Application.Responses;
 using ArtGallery.Application.Features.Paintings.Commands;
 using ArtGallery.Application.Features.Paintings.Queries;
 using ArtGallery.Application.Helpers;
-using ArtGallery.Domain.Entities;
 using ArtGallery.WebAPI.Controllers;
+using ArtGallery.WebAPI.Errors;
 using FluentAssertions;
 using MediatR;
 using Microsoft.AspNetCore.Http;
@@ -194,7 +194,7 @@ namespace ArtGallery.WebAPI.Tests
         }
 
         [Fact]
-        public async Task GetPainting_ThrowsNotFoundException_WhenPaintingNotFound()
+        public async Task GetPainting_ReturnsNotFoundProblem_WhenPaintingNotFound()
         {
             // Arrange
             var paintingId = Guid.NewGuid();
@@ -207,10 +207,16 @@ namespace ArtGallery.WebAPI.Tests
             _mockMediator
                 .Setup(m => m.Send(It.Is<GetPaintingDetailQuery>(q => q.Id == paintingId),
                     It.IsAny<CancellationToken>()))
-                .ThrowsAsync(new Exception(nameof(Painting)));
+                .ReturnsAsync((PaintingDetailDto?)null);
 
-            // Act & Assert
-            await Assert.ThrowsAsync<NotFoundException>(() => _controller.GetPainting(paintingId));
+            // Act
+            var result = await _controller.GetPainting(paintingId);
+
+            // Assert
+            var problem = result.Result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status404NotFound);
+            problem.Extensions["code"].Should().Be("not-found");
+            _mockMemoryCache.Verify(m => m.CreateEntry(It.IsAny<object>()), Times.Never);
         }
 
         #endregion
@@ -257,7 +263,7 @@ namespace ArtGallery.WebAPI.Tests
         }
 
         [Fact]
-        public async Task CreatePainting_ReturnsBadRequest_WhenInvalidCommand()
+        public async Task CreatePainting_ReturnsValidationProblem_WhenInvalidCommand()
         {
             // Arrange
             var command = new CreatePaintingCommand
@@ -265,10 +271,7 @@ namespace ArtGallery.WebAPI.Tests
                 // Missing required fields
             };
 
-            var response = new CreatePaintingCommandResponse
-            {
-                Success = false, ValidationErrors = new List<string> { "Title is required" }
-            };
+            var response = new CreatePaintingCommandResponse().ValidationFailed(["Title is required"]);
 
             _mockMediator
                 .Setup(m => m.Send(command, It.IsAny<CancellationToken>()))
@@ -278,9 +281,11 @@ namespace ArtGallery.WebAPI.Tests
             var result = await _controller.CreatePainting(command);
 
             // Assert
-            var badRequestResult = result.Result.Should().BeOfType<BadRequestObjectResult>().Subject;
-            var validationProblems = badRequestResult.Value.Should().BeAssignableTo<ValidationProblemDetails>().Subject;
-            validationProblems.Errors.Should().ContainKey("Validation");
+            var problem = result.Result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status400BadRequest);
+            problem.Extensions["code"].Should().Be("validation-failed");
+            problem.Should().BeAssignableTo<HttpValidationProblemDetails>()
+                .Which.Errors["Validation"].Should().Contain("Title is required");
         }
 
         #endregion
@@ -324,7 +329,7 @@ namespace ArtGallery.WebAPI.Tests
         }
 
         [Fact]
-        public async Task UpdatePainting_ReturnsBadRequest_WhenIdMismatch()
+        public async Task UpdatePainting_ReturnsBadRequestProblem_WhenIdMismatch()
         {
             // Arrange
             var paintingId = Guid.NewGuid();
@@ -335,27 +340,31 @@ namespace ArtGallery.WebAPI.Tests
             var result = await _controller.UpdatePainting(paintingId, command);
 
             // Assert
-            result.Result.Should().BeOfType<BadRequestObjectResult>();
+            var problem = result.Result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status400BadRequest);
+            problem.Extensions["code"].Should().Be("bad-request");
         }
 
         [Fact]
-        public async Task UpdatePainting_ThrowsNotFoundException_WhenPaintingNotFound()
+        public async Task UpdatePainting_ReturnsNotFoundProblem_WhenPaintingNotFound()
         {
             // Arrange
             var paintingId = Guid.NewGuid();
             var command = new UpdatePaintingCommand { Id = paintingId, Title = "Updated Painting" };
 
-            var response = new UpdatePaintingCommandResponse
-            {
-                Success = false, Message = $"{nameof(Painting)} not found"
-            };
+            var response = new UpdatePaintingCommandResponse().NotFound($"Painting with ID {paintingId} not found.");
 
             _mockMediator
                 .Setup(m => m.Send(command, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(response);
 
-            // Act & Assert
-            await Assert.ThrowsAsync<NotFoundException>(() => _controller.UpdatePainting(paintingId, command));
+            // Act
+            var result = await _controller.UpdatePainting(paintingId, command);
+
+            // Assert
+            var problem = result.Result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status404NotFound);
+            problem.Extensions["code"].Should().Be("not-found");
         }
 
         #endregion
@@ -393,23 +402,25 @@ namespace ArtGallery.WebAPI.Tests
         }
 
         [Fact]
-        public async Task DeletePainting_ThrowsNotFoundException_WhenPaintingNotFound()
+        public async Task DeletePainting_ReturnsNotFoundProblem_WhenPaintingNotFound()
         {
             // Arrange
             var paintingId = Guid.NewGuid();
 
-            var response = new DeletePaintingCommandResponse
-            {
-                Success = false, Message = $"{nameof(Painting)} not found"
-            };
+            var response = new DeletePaintingCommandResponse().NotFound($"Painting with ID {paintingId} not found.");
 
             _mockMediator
                 .Setup(m => m.Send(It.Is<DeletePaintingCommand>(c => c.Id == paintingId),
                     It.IsAny<CancellationToken>()))
                 .ReturnsAsync(response);
 
-            // Act & Assert
-            await Assert.ThrowsAsync<NotFoundException>(() => _controller.DeletePainting(paintingId));
+            // Act
+            var result = await _controller.DeletePainting(paintingId);
+
+            // Assert
+            var problem = result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status404NotFound);
+            problem.Extensions["code"].Should().Be("not-found");
         }
 
         #endregion

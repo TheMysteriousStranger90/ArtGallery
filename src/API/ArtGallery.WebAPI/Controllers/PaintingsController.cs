@@ -1,11 +1,10 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Exceptions;
 using ArtGallery.Application.Features.Paintings.Commands;
 using ArtGallery.Application.Features.Paintings.Queries;
 using ArtGallery.Application.Helpers;
-using ArtGallery.Domain.Entities;
 using ArtGallery.Domain.Entities.Enums;
+using ArtGallery.WebAPI.Errors;
 using ArtGallery.WebAPI.Extensions;
 using Asp.Versioning;
 using MediatR;
@@ -137,7 +136,7 @@ public class PaintingsController : ControllerBase
     [HttpGet("{id}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(PaintingDetailDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PaintingDetailDto>> GetPainting(Guid id)
     {
         _logger.LogInformation("Getting painting details for ID: {PaintingId}", id);
@@ -156,11 +155,11 @@ public class PaintingsController : ControllerBase
                 {
                     _logger.LogInformation("Painting details not found in cache. Fetching from database.");
 
-                    try
-                    {
-                        var query = new GetPaintingDetailQuery { Id = id };
-                        paintingDetail = await _mediator.Send(query);
+                    paintingDetail = await _mediator.Send(new GetPaintingDetailQuery { Id = id });
 
+                    // A missing painting is not cached: it may be created later.
+                    if (paintingDetail != null)
+                    {
                         var cacheEntryOptions = new MemoryCacheEntryOptions
                         {
                             AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10),
@@ -170,10 +169,6 @@ public class PaintingsController : ControllerBase
 
                         _memoryCache.Set(cacheKey, paintingDetail, cacheEntryOptions);
                         _cacheKeyService.AddKey(cacheKey);
-                    }
-                    catch (Exception ex) when (ex.Message == nameof(Painting))
-                    {
-                        throw new NotFoundException($"Painting with ID {id} not found");
                     }
                 }
             }
@@ -187,7 +182,9 @@ public class PaintingsController : ControllerBase
             _logger.LogInformation("Painting details found in cache.");
         }
 
-        return Ok(paintingDetail);
+        return paintingDetail is null
+            ? ProblemResults.NotFound($"Painting with ID {id} not found.")
+            : Ok(paintingDetail);
     }
 
     /// <summary>
@@ -198,7 +195,7 @@ public class PaintingsController : ControllerBase
     [HttpPost]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(typeof(PaintingDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<PaintingDto>> CreatePainting([FromForm] CreatePaintingCommand command)
@@ -210,18 +207,7 @@ public class PaintingsController : ControllerBase
 
         if (!response.Success)
         {
-            if (response.ValidationErrors?.Count > 0)
-            {
-                var problemDetails = new ValidationProblemDetails();
-                foreach (var error in response.ValidationErrors)
-                {
-                    problemDetails.Errors.Add("Validation", new[] { error });
-                }
-
-                return BadRequest(problemDetails);
-            }
-
-            throw new BadRequestException(response.Message ?? "Error creating painting");
+            return ProblemResults.From(response);
         }
 
         // Invalidate cache after creating a painting
@@ -243,8 +229,8 @@ public class PaintingsController : ControllerBase
     [HttpPut("{paintingId}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(typeof(PaintingDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<PaintingDto>> UpdatePainting(Guid paintingId,
@@ -252,10 +238,8 @@ public class PaintingsController : ControllerBase
     {
         if (paintingId != command.Id)
         {
-            return BadRequest("The ID in the URL must match the ID in the request body");
+            return ProblemResults.BadRequest("The ID in the URL must match the ID in the request body.");
         }
-
-        command.Id = paintingId;
 
         _logger.LogInformation("Updating painting with ID: {PaintingId}", paintingId);
 
@@ -263,21 +247,7 @@ public class PaintingsController : ControllerBase
 
         if (!response.Success)
         {
-            if (response.ValidationErrors?.Count > 0)
-            {
-                var problemDetails = new ValidationProblemDetails();
-
-                problemDetails.Errors.Add("Validation", response.ValidationErrors.ToArray());
-
-                return BadRequest(problemDetails);
-            }
-
-            if (response.Message?.Contains(nameof(Painting)) == true)
-            {
-                throw new NotFoundException($"Painting with ID {paintingId} not found");
-            }
-
-            throw new BadRequestException(response.Message ?? "Error updating painting");
+            return ProblemResults.From(response);
         }
 
         // Invalidate cache after updating
@@ -299,7 +269,7 @@ public class PaintingsController : ControllerBase
     [HttpDelete("{id}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> DeletePainting(Guid id)
@@ -311,12 +281,7 @@ public class PaintingsController : ControllerBase
 
         if (!response.Success)
         {
-            if (response.Message?.Contains(nameof(Painting)) == true)
-            {
-                throw new NotFoundException($"Painting with ID {id} not found");
-            }
-
-            throw new BadRequestException(response.Message ?? "Error deleting painting");
+            return ProblemResults.From(response);
         }
 
         // Invalidate cache after deletion
@@ -330,6 +295,7 @@ public class PaintingsController : ControllerBase
         return Ok(new { message = response.Message });
     }
 
+    /// <summary>
     /// Add a painting to the current user's favorites
     /// </summary>
     /// <param name="paintingId">ID of the painting to add to favorites</param>
@@ -337,7 +303,7 @@ public class PaintingsController : ControllerBase
     [HttpPost("paintings/{paintingId}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> AddPaintingToFavorites(Guid paintingId)
     {
@@ -350,7 +316,7 @@ public class PaintingsController : ControllerBase
 
         if (!result.Success)
         {
-            return BadRequest(new { message = result.Message });
+            return ProblemResults.From(result);
         }
 
         return Ok(new { isFavorite = result.IsFavorite, message = result.Message });
@@ -381,7 +347,7 @@ public class PaintingsController : ControllerBase
     [HttpDelete("paintings/{paintingId}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> RemovePaintingFromFavorites(Guid paintingId)
     {
@@ -393,7 +359,7 @@ public class PaintingsController : ControllerBase
 
         if (!result.Success)
         {
-            return BadRequest(new { message = result.Message });
+            return ProblemResults.From(result);
         }
 
         return Ok(new { message = result.Message });

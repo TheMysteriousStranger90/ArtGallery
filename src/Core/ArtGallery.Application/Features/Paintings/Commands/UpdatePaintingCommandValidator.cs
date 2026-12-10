@@ -43,16 +43,8 @@ public class UpdatePaintingCommandValidator : AbstractValidator<UpdatePaintingCo
         RuleForEach(p => p.TagIds)
             .MustAsync(TagExists).WithMessage("One or more tags do not exist.")
             .When(p => p.TagIds != null && p.TagIds.Any());
-
-        RuleFor(p => p)
-            .MustAsync(PaintingExists)
-            .WithMessage("The painting with the specified ID does not exist.");
     }
 
-    private async Task<bool> PaintingExists(UpdatePaintingCommand command, CancellationToken token)
-    {
-        return await _unitOfWork.Repository<Painting>().GetByIdAsync(command.Id) != null;
-    }
 
     private async Task<bool> ArtistExists(Guid id, CancellationToken token)
     {
