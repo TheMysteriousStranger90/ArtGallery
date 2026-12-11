@@ -105,12 +105,53 @@ public sealed class OpenApiDocumentTests(ArtGalleryApiFactory factory)
 
     private static string Normalize(string json)
     {
-        var indented = JsonNode.Parse(json)!.ToJsonString(new JsonSerializerOptions
+        var document = JsonNode.Parse(json)!;
+        NormalizeLineEndings(document);
+        var indented = document.ToJsonString(new JsonSerializerOptions
         {
             WriteIndented = true,
             Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         });
         return indented.ReplaceLineEndings("\n") + "\n";
+    }
+
+    /// <summary>
+    /// Descriptions come from XML doc comments, so a multi-line comment carries the line endings of the
+    /// source file on the machine that built it (CRLF on a Windows checkout, LF on CI). Compare them as LF.
+    /// </summary>
+    private static void NormalizeLineEndings(JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonObject jsonObject:
+                foreach (var (name, child) in jsonObject.ToList())
+                {
+                    if (child is JsonValue value && value.TryGetValue<string>(out var text))
+                    {
+                        jsonObject[name] = text.ReplaceLineEndings("\n");
+                    }
+                    else
+                    {
+                        NormalizeLineEndings(child);
+                    }
+                }
+
+                break;
+            case JsonArray jsonArray:
+                for (var index = 0; index < jsonArray.Count; index++)
+                {
+                    if (jsonArray[index] is JsonValue value && value.TryGetValue<string>(out var text))
+                    {
+                        jsonArray[index] = text.ReplaceLineEndings("\n");
+                    }
+                    else
+                    {
+                        NormalizeLineEndings(jsonArray[index]);
+                    }
+                }
+
+                break;
+        }
     }
 
     private static string FindSnapshotPath()

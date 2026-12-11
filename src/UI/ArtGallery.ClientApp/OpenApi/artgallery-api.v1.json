@@ -217,7 +217,7 @@
           "Account"
         ],
         "summary": "Authenticates a user with a Microsoft ID token",
-        "description": "Send the ID token MSAL returns at sign-in (`idToken`). It must be issued to this app's client id\r\n(`MicrosoftAuth:ClientId`). A Microsoft account is never linked to an existing\r\nlocal account by email: when the email is already registered, the call returns 409.",
+        "description": "Send the ID token MSAL returns at sign-in (`idToken`). It must be issued to this app's client id\n(`MicrosoftAuth:ClientId`). A Microsoft account is never linked to an existing\nlocal account by email: when the email is already registered, the call returns 409.",
         "parameters": [
           {
             "name": "api-version",
