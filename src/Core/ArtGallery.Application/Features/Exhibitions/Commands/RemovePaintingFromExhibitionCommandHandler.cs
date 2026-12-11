@@ -1,6 +1,6 @@
 using ArtGallery.Application.Contracts;
-using ArtGallery.Domain.Entities;
 using ArtGallery.Application.Responses;
+using ArtGallery.Domain.Entities;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Exhibitions.Commands;

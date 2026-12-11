@@ -1,9 +1,9 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
+using ArtGallery.Application.Responses;
 using ArtGallery.Application.Specifications;
 using ArtGallery.Domain.Entities;
 using AutoMapper;
-using ArtGallery.Application.Responses;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Exhibitions.Commands;
@@ -64,7 +64,8 @@ public class
                 {
                     var paintingExhibition = new PaintingExhibition
                     {
-                        ExhibitionId = exhibition.Id, PaintingId = paintingId
+                        ExhibitionId = exhibition.Id,
+                        PaintingId = paintingId
                     };
 
                     await _unitOfWork.Repository<PaintingExhibition>().AddAsync(paintingExhibition, cancellationToken);

@@ -1,7 +1,7 @@
 using ArtGallery.Application.Contracts.Identity;
 using ArtGallery.Application.Models.Authentication;
-using ArtGallery.Domain.Entities;
 using ArtGallery.Application.Responses;
+using ArtGallery.Domain.Entities;
 using MediatR;
 using Microsoft.Extensions.Logging;
 

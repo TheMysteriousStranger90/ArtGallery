@@ -13,19 +13,19 @@ public class ArtGalleryDbContext : DbContext
     private readonly ILoggedInUserService _loggedInUserService;
     private readonly TimeProvider _timeProvider;
 
-    public DbSet<Artist> Artists { get; set; }
-    public DbSet<Painting> Paintings { get; set; }
-    public DbSet<Biography> Biographies { get; set; }
-    public DbSet<Exhibition> Exhibitions { get; set; }
-    public DbSet<Genre> Genres { get; set; }
-    public DbSet<Museum> Museums { get; set; }
-    public DbSet<City> Cities { get; set; }
-    public DbSet<Country> Countries { get; set; }
-    public DbSet<Tag> Tags { get; set; }
-    public DbSet<PaintingTag> PaintingTags { get; set; }
-    public DbSet<PaintingExhibition> PaintingExhibitions { get; set; }
-    public DbSet<ArtistImage> ArtistImages { get; set; }
-    public DbSet<PaintingImage> PaintingImages { get; set; }
+    public DbSet<Artist> Artists => Set<Artist>();
+    public DbSet<Painting> Paintings => Set<Painting>();
+    public DbSet<Biography> Biographies => Set<Biography>();
+    public DbSet<Exhibition> Exhibitions => Set<Exhibition>();
+    public DbSet<Genre> Genres => Set<Genre>();
+    public DbSet<Museum> Museums => Set<Museum>();
+    public DbSet<City> Cities => Set<City>();
+    public DbSet<Country> Countries => Set<Country>();
+    public DbSet<Tag> Tags => Set<Tag>();
+    public DbSet<PaintingTag> PaintingTags => Set<PaintingTag>();
+    public DbSet<PaintingExhibition> PaintingExhibitions => Set<PaintingExhibition>();
+    public DbSet<ArtistImage> ArtistImages => Set<ArtistImage>();
+    public DbSet<PaintingImage> PaintingImages => Set<PaintingImage>();
 
     public ArtGalleryDbContext(DbContextOptions<ArtGalleryDbContext> options,
         ILoggedInUserService loggedInUserService,

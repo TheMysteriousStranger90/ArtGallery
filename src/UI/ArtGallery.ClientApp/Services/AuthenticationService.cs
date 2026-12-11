@@ -144,7 +144,9 @@ public class AuthenticationService : IAuthenticationService
 
             var request = new ExternalAuthRequest
             {
-                Provider = "Microsoft", IdToken = idToken, ReturnUrl = returnUrl
+                Provider = "Microsoft",
+                IdToken = idToken,
+                ReturnUrl = returnUrl
             };
 
             _logger.LogInformation("Sending Microsoft auth request to API");

@@ -1,4 +1,4 @@
-﻿using ArtGallery.Application.DTOs;
+using ArtGallery.Application.DTOs;
 using ArtGallery.Application.Features.Tags.Commands;
 using ArtGallery.Application.Features.Tags.Queries;
 using ArtGallery.WebAPI.Errors;

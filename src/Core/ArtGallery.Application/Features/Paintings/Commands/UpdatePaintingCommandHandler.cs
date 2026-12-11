@@ -1,10 +1,10 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.Contracts.Infrastructure;
 using ArtGallery.Application.DTOs;
+using ArtGallery.Application.Responses;
 using ArtGallery.Domain.Entities;
 using AutoMapper;
 using CloudinaryDotNet.Actions;
-using ArtGallery.Application.Responses;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Paintings.Commands;

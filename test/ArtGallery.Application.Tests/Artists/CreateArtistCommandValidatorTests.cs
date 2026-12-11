@@ -12,7 +12,10 @@ public class CreateArtistCommandValidatorTests
     {
         var command = new CreateArtistCommand
         {
-            FirstName = "Claude", LastName = "Monet", Nationality = "French", BirthDate = new DateTime(1840, 11, 14)
+            FirstName = "Claude",
+            LastName = "Monet",
+            Nationality = "French",
+            BirthDate = new DateTime(1840, 11, 14)
         };
 
         var result = await _validator.ValidateAsync(command);

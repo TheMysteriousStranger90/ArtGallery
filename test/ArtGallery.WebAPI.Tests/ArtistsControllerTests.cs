@@ -1,10 +1,10 @@
 using System.Security.Claims;
 using System.Text.Json;
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Responses;
 using ArtGallery.Application.Features.Artists.Commands;
 using ArtGallery.Application.Features.Artists.Queries;
 using ArtGallery.Application.Helpers;
+using ArtGallery.Application.Responses;
 using ArtGallery.WebAPI.Controllers;
 using ArtGallery.WebAPI.Errors;
 using FluentAssertions;
@@ -331,7 +331,9 @@ namespace ArtGallery.WebAPI.Tests
 
             var response = new AddArtistToFavoriteCommandResponse
             {
-                Success = true, IsFavorite = true, Message = "Artist added to favorites successfully"
+                Success = true,
+                IsFavorite = true,
+                Message = "Artist added to favorites successfully"
             };
 
             _mockMediator

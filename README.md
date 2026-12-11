@@ -142,10 +142,11 @@ Before you begin, ensure you have the following installed:
 
 ### 3. Configure Environment Variables
 ```bash
-# Copy and configure environments file (.env for development and .env.production for production) 
-cp .env .env.production
+# docker compose and local `dotnet run` both read .env; fill in at least DB_PASSWORD and JWT_*
+cp .env.example .env
 
-# Edit .env.production with your settings
+# Only for running the API with ASPNETCORE_ENVIRONMENT=Production outside Docker
+cp .env.production.example .env.production
 ```
 
 ### 4. Start the Application
@@ -168,38 +169,31 @@ docker-compose ps
 
 ### Environment Variables
 
-Create a `.env.production` file in the root directory:
+Configuration comes from environment variables, never from committed files. Two templates are committed;
+the filled-in copies are git-ignored:
 
-```bash
-# JWT Configuration
-JWT_KEY=your-super-secret-jwt-key-minimum-32-characters-long
-JWT_ISSUER=https://localhost:8081
-JWT_AUDIENCE=https://localhost:8081
+| Template | Copy to | Read by |
+|----------|---------|---------|
+| `.env.example` | `.env` | `docker compose` (variable substitution) and `dotnet run` of the API outside Production |
+| `.env.production.example` | `.env.production` | the API with `ASPNETCORE_ENVIRONMENT=Production` outside Docker |
 
-# Cloudinary Configuration
-CLOUDINARY_CLOUD_NAME=your-cloud-name
-CLOUDINARY_API_KEY=your-api-key
-CLOUDINARY_API_SECRET=your-api-secret
+Docker Compose needs these in `.env`:
 
-# External Authentication
-MICROSOFT_CLIENT_ID=your-microsoft-client-id
-MICROSOFT_CLIENT_SECRET=your-microsoft-client-secret
-
-# Database Configuration (optional - defaults provided)
-SQL_SERVER_PASSWORD=YourStrong!Password
-```
+| Variable | Required | Notes |
+|----------|----------|-------|
+| `DB_PASSWORD` | yes | SQL Server SA password (8+ characters, upper/lower case, digits, symbols; no `$`). Set when the `sqlserver-data` volume is first created. |
+| `JWT_KEY` | yes | Signing key of the access tokens, 32+ random characters |
+| `JWT_ISSUER`, `JWT_AUDIENCE` | yes | Issuer and audience of the access tokens |
+| `JWT_DURATION_MINUTES` | no | Token lifetime, default 60 |
+| `CLOUDINARYSETTINGS__CLOUDNAME`, `__APIKEY`, `__APISECRET` | no | Image upload |
+| `AUTOMAPPER_LICENSE_KEY` | no | Without it AutoMapper logs a warning |
+| `MICROSOFT_CLIENT_ID` | no | App registration for "Sign in with Microsoft" |
 
 ### Database Configuration
 
-The application automatically manages two databases:
-
-```bash
-# Main application database
-ArtGalleryDbConnection=Server=sqlserver;Database=ArtGalleryDB;User=sa;Password=YourStrong!Password;TrustServerCertificate=True;
-
-# Identity/authentication database  
-ArtGalleryIdentityDbConnection=Server=sqlserver;Database=ArtGalleryIdentityDB;User=sa;Password=YourStrong!Password;TrustServerCertificate=True;
-```
+The application uses two databases on the same SQL Server (`ArtGalleryDB` and `ArtGalleryIdentityDB`).
+In Docker their connection strings are built from `DB_PASSWORD`; for a local run set
+`ConnectionStrings__ArtGalleryDbConnection` and `ConnectionStrings__ArtGalleryIdentityDbConnection` in `.env`.
 
 Both databases are automatically:
 - Created during first startup
@@ -208,7 +202,9 @@ Both databases are automatically:
 
 ### Default Users
 
-The system creates these default users during initial setup:
+Roles are always created. These demo users, with well-known passwords, are created only in Development
+or when `Seed__DemoUsers=true` (Docker Compose runs the API in Production, so add that variable to the
+API service if you want them there):
 
 | Email | Password | Role | Description |
 |-------|----------|------|-------------|

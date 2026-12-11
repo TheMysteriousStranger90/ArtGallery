@@ -1,9 +1,9 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.Contracts.Infrastructure;
 using ArtGallery.Application.DTOs;
+using ArtGallery.Application.Responses;
 using ArtGallery.Domain.Entities;
 using AutoMapper;
-using ArtGallery.Application.Responses;
 using CloudinaryDotNet.Actions;
 using MediatR;
 

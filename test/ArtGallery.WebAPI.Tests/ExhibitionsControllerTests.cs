@@ -1,7 +1,7 @@
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Responses;
 using ArtGallery.Application.Features.Exhibitions.Commands;
 using ArtGallery.Application.Features.Exhibitions.Queries;
+using ArtGallery.Application.Responses;
 using ArtGallery.WebAPI.Controllers;
 using ArtGallery.WebAPI.Errors;
 using FluentAssertions;
@@ -186,7 +186,9 @@ namespace ArtGallery.WebAPI.Tests
             var exhibitionId = Guid.NewGuid();
             var expectedExhibition = new ExhibitionDetailDto
             {
-                Id = exhibitionId, Title = "Test Exhibition", Description = "Exhibition Description"
+                Id = exhibitionId,
+                Title = "Test Exhibition",
+                Description = "Exhibition Description"
             };
 
             _mockMediator
@@ -246,7 +248,9 @@ namespace ArtGallery.WebAPI.Tests
                 Success = true,
                 Exhibition = new ExhibitionDto
                 {
-                    Id = exhibitionId, Title = "New Exhibition", Description = "New Exhibition Description"
+                    Id = exhibitionId,
+                    Title = "New Exhibition",
+                    Description = "New Exhibition Description"
                 }
             };
 
@@ -324,7 +328,9 @@ namespace ArtGallery.WebAPI.Tests
             var exhibitionId = Guid.NewGuid();
             var command = new UpdateExhibitionCommand
             {
-                Id = exhibitionId, Title = "Updated Exhibition", Description = "Updated Description"
+                Id = exhibitionId,
+                Title = "Updated Exhibition",
+                Description = "Updated Description"
             };
 
             var response = new UpdateExhibitionCommandResponse
@@ -332,7 +338,9 @@ namespace ArtGallery.WebAPI.Tests
                 Success = true,
                 Exhibition = new ExhibitionDto
                 {
-                    Id = exhibitionId, Title = "Updated Exhibition", Description = "Updated Description"
+                    Id = exhibitionId,
+                    Title = "Updated Exhibition",
+                    Description = "Updated Description"
                 }
             };
 
@@ -400,7 +408,8 @@ namespace ArtGallery.WebAPI.Tests
             var exhibitionId = Guid.NewGuid();
             var response = new DeleteExhibitionCommandResponse
             {
-                Success = true, Message = "Exhibition deleted successfully"
+                Success = true,
+                Message = "Exhibition deleted successfully"
             };
 
             _mockMediator

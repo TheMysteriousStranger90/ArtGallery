@@ -1,7 +1,7 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
-using AutoMapper;
 using ArtGallery.Application.Responses;
+using AutoMapper;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Tags.Commands;

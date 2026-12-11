@@ -36,7 +36,8 @@ public class FavoritesStateService
 
     public async Task LoadPaintingFavoritesAsync()
     {
-        if (_paintingsLoaded) { return; }
+        if (_paintingsLoaded)
+        { return; }
 
         try
         {
@@ -58,7 +59,8 @@ public class FavoritesStateService
 
     public async Task LoadArtistFavoritesAsync()
     {
-        if (_artistsLoaded) { return; }
+        if (_artistsLoaded)
+        { return; }
 
         try
         {

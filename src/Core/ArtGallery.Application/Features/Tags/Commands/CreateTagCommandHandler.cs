@@ -1,8 +1,8 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
+using ArtGallery.Application.Responses;
 using ArtGallery.Domain.Entities;
 using AutoMapper;
-using ArtGallery.Application.Responses;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Tags.Commands;
