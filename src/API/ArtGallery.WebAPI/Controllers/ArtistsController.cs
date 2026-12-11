@@ -238,7 +238,7 @@ public class ArtistsController : ControllerBase
     /// </summary>
     /// <param name="artistId">ID of the artist to remove from favorites</param>
     /// <param name="cancellationToken">Cancels the request</param>
-    [HttpDelete("artists/{artistId}")]
+    [HttpDelete("artists/{artistId}", Name = "RemoveArtistFromFavorites")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

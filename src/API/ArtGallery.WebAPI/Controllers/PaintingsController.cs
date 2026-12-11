@@ -289,7 +289,7 @@ public class PaintingsController : ControllerBase
     /// </summary>
     /// <param name="paintingId">ID of the painting to remove from favorites</param>
     /// <param name="cancellationToken">Cancels the request</param>
-    [HttpDelete("paintings/{paintingId}")]
+    [HttpDelete("paintings/{paintingId}", Name = "RemovePaintingFromFavorites")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

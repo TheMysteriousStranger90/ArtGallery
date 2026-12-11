@@ -407,7 +407,7 @@ Contributions are welcome. Please fork the repository and create a pull request 
 
 ## Author
 
-**Bohdan Harabadzhyu**
+**Bohdan Harabadzhyu (Bogdan Garabagiu)**
 
 ## License
 
