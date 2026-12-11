@@ -188,6 +188,7 @@ Docker Compose needs these in `.env`:
 | `CLOUDINARYSETTINGS__CLOUDNAME`, `__APIKEY`, `__APISECRET` | no | Image upload |
 | `AUTOMAPPER_LICENSE_KEY` | no | Without it AutoMapper logs a warning |
 | `MICROSOFT_CLIENT_ID` | no | App registration for "Sign in with Microsoft" |
+| `SEED_DEMO_USERS` | no | `true` creates the demo users below (well-known passwords: local use only) |
 
 ### Database Configuration
 
@@ -203,8 +204,8 @@ Both databases are automatically:
 ### Default Users
 
 Roles are always created. These demo users, with well-known passwords, are created only in Development
-or when `Seed__DemoUsers=true` (Docker Compose runs the API in Production, so add that variable to the
-API service if you want them there):
+or when `Seed__DemoUsers=true` (Docker Compose runs the API in Production: set `SEED_DEMO_USERS=true`
+in `.env` to get them there):
 
 | Email | Password | Role | Description |
 |-------|----------|------|-------------|
