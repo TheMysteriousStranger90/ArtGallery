@@ -20,22 +20,13 @@ public class
     public async Task<UserFavoriteArtistsResponse> Handle(GetUserFavoriteArtistsQuery request,
         CancellationToken cancellationToken)
     {
-        var response = new UserFavoriteArtistsResponse();
+        var favorites = await _unitOfWork.UserFavoritesRepository.GetUserFavoriteArtistsAsync(request.UserId!,
+            cancellationToken);
 
-        try
+        return new UserFavoriteArtistsResponse
         {
-            var favorites = await _unitOfWork.UserFavoritesRepository.GetUserFavoriteArtistsAsync(request.UserId!);
-
-            response.FavoriteArtists = _mapper.Map<List<ArtistDto>>(favorites.Select(f => f.Artist));
-            response.Count = favorites.Count;
-            response.Success = true;
-        }
-        catch (Exception ex)
-        {
-            response.Success = false;
-            response.Message = $"An error occurred while retrieving favorite artists: {ex.Message}";
-        }
-
-        return response;
+            FavoriteArtists = _mapper.Map<List<ArtistDto>>(favorites.Select(f => f.Artist)),
+            Count = favorites.Count
+        };
     }
 }

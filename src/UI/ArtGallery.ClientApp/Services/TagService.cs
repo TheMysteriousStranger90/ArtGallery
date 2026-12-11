@@ -1,4 +1,4 @@
-﻿using ArtGallery.ClientApp.Constants;
+using ArtGallery.ClientApp.Constants;
 using ArtGallery.ClientApp.Services.Interfaces;
 
 namespace ArtGallery.ClientApp.Services;
@@ -18,7 +18,7 @@ public class TagService : ITagService
     {
         try
         {
-            return await _client.TagsGETAllAsync(apiVersion);
+            return await _client.TagsAllAsync(apiVersion);
         }
         catch (Exception ex)
         {
@@ -31,7 +31,7 @@ public class TagService : ITagService
     {
         try
         {
-            return await _client.TagsGETByIdAsync(id, apiVersion);
+            return await _client.TagsGETAsync(id, apiVersion);
         }
         catch (Exception ex)
         {
@@ -44,7 +44,7 @@ public class TagService : ITagService
     {
         try
         {
-            return await _client.TagsPOSTAsync(apiVersion, name);
+            return await _client.TagsPOSTAsync(apiVersion, new CreateTagCommand { Name = name });
         }
         catch (Exception ex)
         {
@@ -57,7 +57,7 @@ public class TagService : ITagService
     {
         try
         {
-            return await _client.TagsPUTAsync(id, apiVersion, name);
+            return await _client.TagsPUTAsync(id, apiVersion, new UpdateTagCommand { Id = id, Name = name });
         }
         catch (Exception ex)
         {
@@ -70,7 +70,7 @@ public class TagService : ITagService
     {
         try
         {
-            await _client.TagsDELETEByIdAsync(id, apiVersion);
+            await _client.TagsDELETEAsync(id, apiVersion);
             return true;
         }
         catch (Exception ex)

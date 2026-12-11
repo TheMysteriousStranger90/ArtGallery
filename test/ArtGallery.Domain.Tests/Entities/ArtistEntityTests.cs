@@ -44,7 +44,10 @@ public class ArtistEntityTests
 
         var artist = new Artist
         {
-            FirstName = "Vincent", LastName = "van Gogh", BirthDate = birthDate, DeathDate = deathDate
+            FirstName = "Vincent",
+            LastName = "van Gogh",
+            BirthDate = birthDate,
+            DeathDate = deathDate
         };
 
         artist.BirthDate.Should().Be(birthDate);

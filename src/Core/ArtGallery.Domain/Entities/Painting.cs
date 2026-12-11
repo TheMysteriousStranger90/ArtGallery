@@ -3,7 +3,7 @@ using ArtGallery.Domain.Entities.Enums;
 
 namespace ArtGallery.Domain.Entities;
 
-public class Painting : BaseEntity
+public class Painting : BaseEntity, ISoftDeletable
 {
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;

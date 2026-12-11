@@ -22,7 +22,8 @@ public class
     {
         var response = new UserFavoritePaintingsResponse();
 
-        var favorites = await _unitOfWork.UserFavoritesRepository.GetUserFavoritePaintingsAsync(request.UserId!);
+        var favorites = await _unitOfWork.UserFavoritesRepository.GetUserFavoritePaintingsAsync(request.UserId!,
+            cancellationToken);
 
         response.FavoritePaintings = _mapper.Map<List<PaintingDto>>(favorites.Select(f => f.Painting));
         response.Count = favorites.Count;

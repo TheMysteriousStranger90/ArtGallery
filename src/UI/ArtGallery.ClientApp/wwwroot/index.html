@@ -60,8 +60,9 @@
 <script>
     let msalInstance;
     let msalLoaded = false;
+    // The API validates the ID token (audience = this app's client id); no Graph access is needed.
     let loginRequest = {
-        scopes: ["User.Read"],
+        scopes: ["openid", "profile", "email"],
         prompt: "select_account"
     };
 
@@ -106,15 +107,14 @@
 
             console.log('Starting Microsoft authentication...');
             const loginResponse = await msalInstance.loginPopup(loginRequest);
-            console.log('Microsoft auth response:', loginResponse);
 
-            if (loginResponse && loginResponse.accessToken) {
-                console.log('Access token received, calling .NET callback...');
+            if (loginResponse && loginResponse.idToken) {
+                console.log('ID token received, calling .NET callback...');
 
-                await dotNetHelper.invokeMethodAsync('OnMicrosoftAuthSuccess', loginResponse.accessToken);
+                await dotNetHelper.invokeMethodAsync('OnMicrosoftAuthSuccess', loginResponse.idToken);
             } else {
-                console.error('No access token in response');
-                await dotNetHelper.invokeMethodAsync('OnMicrosoftAuthError', 'No access token received from Microsoft');
+                console.error('No ID token in response');
+                await dotNetHelper.invokeMethodAsync('OnMicrosoftAuthError', 'No ID token received from Microsoft');
             }
         } catch (error) {
             console.error('Microsoft authentication error:', error);

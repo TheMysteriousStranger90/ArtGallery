@@ -1,4 +1,5 @@
 using ArtGallery.Application.Contracts.Identity;
+using ArtGallery.Application.Responses;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
@@ -22,29 +23,34 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Updat
     {
         var response = new UpdateUserCommandResponse();
 
-        try
+        var validationResult = await new UpdateUserCommandValidator().ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
         {
-            _logger.LogInformation("Updating user with ID: {UserId}", request.Id);
-
-            await _userManagerService.UpdateUserAsync(
-                request.Id!,
-                request.FirstName!,
-                request.LastName!,
-                request.Email!,
-                request.UserName!);
-
-            response.Success = true;
-            response.Message = "User updated successfully";
-
-            _logger.LogInformation("User {UserId} updated successfully", request.Id);
-        }
-        catch (Exception ex)
-        {
-            response.Success = false;
-            response.Message = ex.Message;
-            _logger.LogError(ex, "Error updating user {UserId}", request.Id);
+            return response.ValidationFailed(validationResult.Errors.Select(e => e.ErrorMessage));
         }
 
+        _logger.LogInformation("Updating user with ID: {UserId}", request.Id);
+
+        var user = await _userManagerService.GetUserByIdAsync(request.Id!);
+        if (user == null)
+        {
+            return response.NotFound($"User with ID '{request.Id}' not found.");
+        }
+
+        user.FirstName = request.FirstName!;
+        user.LastName = request.LastName!;
+        user.Email = request.Email!;
+        user.UserName = request.UserName!;
+
+        // Identity rejects, for example, a user name or email that another account already uses.
+        var updated = await _userManagerService.UserManager.UpdateAsync(user);
+        if (!updated.Succeeded)
+        {
+            return response.ValidationFailed(updated.Errors.Select(error => error.Description));
+        }
+
+        response.Message = "User updated successfully";
+        _logger.LogInformation("User {UserId} updated successfully", request.Id);
         return response;
     }
 }

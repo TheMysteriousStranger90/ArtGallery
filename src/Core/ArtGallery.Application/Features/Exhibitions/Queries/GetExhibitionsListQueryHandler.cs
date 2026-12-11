@@ -29,7 +29,7 @@ public class GetExhibitionsListQueryHandler : IRequestHandler<GetExhibitionsList
             spec.AddInclude(e => e.Museum.City.Country);
             spec.AddOrderBy(e => e.StartDate);
 
-            exhibitions = await _unitOfWork.Repository<Exhibition>().ListAsync(spec);
+            exhibitions = await _unitOfWork.Repository<Exhibition>().ListAsync(spec, cancellationToken);
         }
         else
         {
@@ -38,7 +38,7 @@ public class GetExhibitionsListQueryHandler : IRequestHandler<GetExhibitionsList
             spec.AddInclude(e => e.Museum.City.Country);
             spec.AddOrderBy(e => e.StartDate);
 
-            exhibitions = await _unitOfWork.Repository<Exhibition>().ListAsync(spec);
+            exhibitions = await _unitOfWork.Repository<Exhibition>().ListAsync(spec, cancellationToken);
         }
 
         return _mapper.Map<List<ExhibitionDto>>(exhibitions);

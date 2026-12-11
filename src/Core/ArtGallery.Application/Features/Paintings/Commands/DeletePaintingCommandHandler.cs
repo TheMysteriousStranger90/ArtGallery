@@ -1,20 +1,19 @@
 using ArtGallery.Application.Contracts;
-using ArtGallery.Application.Contracts.Infrastructure;
-using ArtGallery.Application.Specifications;
-using ArtGallery.Domain.Entities;
+using ArtGallery.Application.Responses;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Paintings.Commands;
 
+/// <summary>
+/// Soft-deletes the painting. Its images stay on the image host, so the painting can be restored.
+/// </summary>
 public class DeletePaintingCommandHandler : IRequestHandler<DeletePaintingCommand, DeletePaintingCommandResponse>
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IImageService _imageService;
 
-    public DeletePaintingCommandHandler(IUnitOfWork unitOfWork, IImageService imageService)
+    public DeletePaintingCommandHandler(IUnitOfWork unitOfWork)
     {
         _unitOfWork = unitOfWork;
-        _imageService = imageService;
     }
 
     public async Task<DeletePaintingCommandResponse> Handle(DeletePaintingCommand request,
@@ -22,42 +21,15 @@ public class DeletePaintingCommandHandler : IRequestHandler<DeletePaintingComman
     {
         var response = new DeletePaintingCommandResponse();
 
-        try
+        var painting = await _unitOfWork.PaintingRepository.GetByIdAsync(request.Id, cancellationToken);
+        if (painting == null)
         {
-            var painting = await _unitOfWork.PaintingRepository.GetByIdAsync(request.Id);
-
-            if (painting == null)
-            {
-                throw new Exception(nameof(Painting));
-            }
-
-            await _unitOfWork.ExecuteWithTransactionAsync(async () =>
-            {
-                var paintingImages = await _unitOfWork.Repository<PaintingImage>()
-                    .ListAsync(new BaseSpecification<PaintingImage>(pi => pi.PaintingId == request.Id));
-
-                foreach (var image in paintingImages)
-                {
-                    if (!string.IsNullOrEmpty(image.PublicId))
-                    {
-                        await _imageService.DeleteImageAsync(image.PublicId);
-                    }
-                }
-
-                //await _unitOfWork.Repository<Painting>().RemoveAsync(painting);
-                await _unitOfWork.PaintingRepository.RemoveAsync(painting);
-
-                await _unitOfWork.Complete();
-            });
-
-            response.Message = $"Painting {painting.Title} was successfully deleted.";
-        }
-        catch (Exception ex)
-        {
-            response.Success = false;
-            response.Message = $"An error occurred while deleting the painting: {ex.Message}";
+            return response.NotFound($"Painting with ID {request.Id} not found.");
         }
 
+        await _unitOfWork.PaintingRepository.RemoveAsync(painting, cancellationToken);
+
+        response.Message = $"Painting {painting.Title} was successfully deleted.";
         return response;
     }
 }

@@ -27,7 +27,12 @@ public static class LoggingExtensions
             .Enrich.WithProperty("ApplicationName", "ArtGalleryAPI")
             .Enrich.WithProperty("Environment", environment);
 
-        ConfigureElasticsearchSink(loggerConfiguration, assemblyName, configuration);
+        // Skipping TLS certificate validation is a local-development escape hatch only.
+        var allowInvalidElasticsearchCertificates = builder.Environment.IsDevelopment()
+            && configuration.GetValue<bool>("ElasticsearchSettings:AllowInvalidCertificates");
+
+        ConfigureElasticsearchSink(loggerConfiguration, assemblyName, configuration,
+            allowInvalidElasticsearchCertificates);
 
         var logger = loggerConfiguration.CreateLogger();
         Log.Logger = logger;
@@ -43,7 +48,8 @@ public static class LoggingExtensions
     private static void ConfigureElasticsearchSink(
         LoggerConfiguration loggerConfig,
         string assemblyName,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        bool allowInvalidCertificates)
     {
         var elasticsearchUri = configuration["ELASTICSEARCH_URI"] ?? configuration["ElasticsearchSettings:Uri"];
 
@@ -90,7 +96,10 @@ public static class LoggingExtensions
                         transport.Authentication(new Elastic.Transport.BasicAuthentication(username, password));
                     }
 
-                    transport.ServerCertificateValidationCallback((sender, cert, chain, errors) => true);
+                    if (allowInvalidCertificates)
+                    {
+                        transport.ServerCertificateValidationCallback((_, _, _, _) => true);
+                    }
 
                     transport.RequestTimeout(TimeSpan.FromSeconds(30));
                 }

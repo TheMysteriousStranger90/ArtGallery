@@ -33,8 +33,8 @@ public class GetArtistsListQueryHandler : IRequestHandler<GetArtistsListQuery, P
         var spec = new ArtistSpecification(artistParams);
         var countSpec = new ArtistWithFiltersForCountSpecification(artistParams);
 
-        var artists = await _unitOfWork.Repository<Artist>().ListAsync(spec);
-        var totalItems = await _unitOfWork.Repository<Artist>().CountAsync(countSpec);
+        var artists = await _unitOfWork.Repository<Artist>().ListAsync(spec, cancellationToken);
+        var totalItems = await _unitOfWork.Repository<Artist>().CountAsync(countSpec, cancellationToken);
 
         var artistDtos = _mapper.Map<IReadOnlyList<ArtistDto>>(artists);
 

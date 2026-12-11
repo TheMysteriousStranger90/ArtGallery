@@ -1,15 +1,10 @@
-using System.Text.Json;
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.Extensions;
-using ArtGallery.Identity.Context;
 using ArtGallery.Identity.Extensions;
 using ArtGallery.Infrastructure.Extensions;
-using ArtGallery.Persistence.Context;
 using ArtGallery.Persistence.Extensions;
 using ArtGallery.WebAPI.Extensions;
-using ArtGallery.WebAPI.Middleware;
 using ArtGallery.WebAPI.Services;
-using Microsoft.EntityFrameworkCore;
 using Prometheus;
 using Serilog;
 
@@ -25,7 +20,6 @@ builder.ConfigureEnhancedLogging();
 builder.ConfigureTlsCertificates();
 
 // Configure error alerts and monitoring
-builder.ConfigureErrorAlerts();
 builder.ConfigureMonitoring();
 
 // Configure core services
@@ -39,10 +33,12 @@ builder.Services.UseHttpClientMetrics();
 builder.ConfigureDataProtection();
 
 // Configure additional services
-builder.Services.AddMemoryCache();
+// In-memory only (single instance); add an IDistributedCache (e.g. Redis) to give it a shared second level.
+builder.Services.AddHybridCache();
 builder.Services.AddScoped<ILoggedInUserService, LoggedInUserService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllers();
+builder.Services.AddApiProblemDetails();
 builder.Services.AddSwaggerDocumentation();
 
 // Configure rate limiting
@@ -78,129 +74,47 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseRequestLogging();
-app.UseMiddleware<ErrorAlertMiddleware>();
-app.UseGlobalExceptionHandling();
-app.UseMetricServer(9091);
+
+// Exceptions and empty 4xx/5xx responses become ProblemDetails (see ProblemDetailsExtensions).
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
 app.UseHttpsRedirection();
-app.UseCors("Open");
-app.UseRateLimiter();
 app.UseRouting();
 
-// Custom middleware for logging requests and responses
-app.Use(async (context, next) =>
-{
-    var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
-
-    if (context.Request.Path.StartsWithSegments("/api"))
-    {
-        logger.LogInformation("Method: {Method}, Path: {Path}", context.Request.Method, context.Request.Path);
-        logger.LogInformation("Content-Type: {ContentType}", context.Request.ContentType);
-        logger.LogInformation("Content-Length: {ContentLength}", context.Request.ContentLength);
-        logger.LogInformation("Authorization Header: {HasAuth}", context.Request.Headers.ContainsKey("Authorization"));
-
-        if (context.Request.Method == "POST" && context.Request.ContentLength > 0)
-        {
-            context.Request.EnableBuffering();
-            var body = await new StreamReader(context.Request.Body).ReadToEndAsync();
-            context.Request.Body.Position = 0;
-            logger.LogInformation("Request Body: {Body}", body);
-        }
-    }
-
-    try
-    {
-        await next();
-
-        if (context.Request.Path.StartsWithSegments("/api"))
-        {
-            logger.LogInformation("=== RESPONSE ===");
-            logger.LogInformation("Status: {StatusCode} for {Method} {Path}",
-                context.Response.StatusCode, context.Request.Method, context.Request.Path);
-        }
-    }
-    catch (JsonException ex)
-    {
-        logger.LogError(ex, "JSON deserialization error for request {Method} {Path}",
-            context.Request.Method, context.Request.Path);
-
-        context.Response.StatusCode = 400;
-        context.Response.ContentType = "application/json";
-
-        var errorResponse = new { errors = new[] { "Invalid JSON format in request body" }, details = ex.Message };
-
-        await context.Response.WriteAsync(JsonSerializer.Serialize(errorResponse));
-        return;
-    }
-    catch (InvalidOperationException ex) when (ex.Message.Contains("model binding"))
-    {
-        logger.LogError(ex, "Model binding error for request {Method} {Path}",
-            context.Request.Method, context.Request.Path);
-
-        context.Response.StatusCode = 400;
-        context.Response.ContentType = "application/json";
-
-        var errorResponse = new { errors = new[] { "Invalid request model" }, details = ex.Message };
-
-        await context.Response.WriteAsync(JsonSerializer.Serialize(errorResponse));
-        return;
-    }
-});
+// After UseRouting: these need the selected endpoint (metrics label, CORS and rate-limit metadata).
+app.UseHttpMetrics();
+app.UseCors(CorsExtensions.PolicyName);
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
-app.UseHttpMetrics();
-app.MapMetrics();
 app.MapHealthChecks("/health");
-
-// Initialize databases and seed data
-using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
-    var logger = Log.ForContext<Program>();
-
-    try
-    {
-        logger.Information("Starting database initialization...");
-
-        // Get DbContext instances
-        var artGalleryContext = services.GetRequiredService<ArtGalleryDbContext>();
-        var identityContext = services.GetRequiredService<ArtGalleryIdentityDbContext>();
-
-        /*
-        // Ensure databases are created
-        await artGalleryContext.Database.EnsureCreatedAsync();
-        await identityContext.Database.EnsureCreatedAsync();
-        */
-
-        // Run migrations
-        await artGalleryContext.Database.MigrateAsync();
-        await identityContext.Database.MigrateAsync();
-
-        logger.Information("Database initialization completed");
-
-        // Seed data
-        logger.Information("Starting application seeding...");
-        await ArtGallery.Identity.SeedData.SeedDataUserInitializer.Initialize(services);
-        logger.Information("Application seeding completed");
-    }
-    catch (Exception ex)
-    {
-        logger.Fatal(ex, "An error occurred during database initialization or application seeding");
-        throw;
-    }
-}
+app.MapDevelopmentMetrics();
 
 try
 {
+    await app.InitializeDatabasesAsync();
+
     Log.Information("Starting ArtGallery WebAPI");
-    app.Run();
+    await app.RunAsync();
 }
-catch (Exception ex)
+catch (Exception ex) when (ex is not HostAbortedException)
 {
-    Log.Fatal(ex, "Application terminated unexpectedly");
+    // Outermost boundary: record why the process stops, then let it fail with a non-zero exit code.
+    Log.Fatal(ex, "ArtGallery WebAPI terminated unexpectedly");
+    throw;
 }
 finally
 {
-    Log.CloseAndFlush();
+    await Log.CloseAndFlushAsync();
 }
+
+public partial class Program;

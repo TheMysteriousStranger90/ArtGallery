@@ -14,7 +14,7 @@ public class GetArtistNationalitiesQueryHandler : IRequestHandler<GetArtistNatio
 
     public async Task<List<string>> Handle(GetArtistNationalitiesQuery request, CancellationToken cancellationToken)
     {
-        var nationalities = await _unitOfWork.ArtistRepository.GetAllNationalitiesAsync();
+        var nationalities = await _unitOfWork.ArtistRepository.GetAllNationalitiesAsync(cancellationToken);
         return nationalities.ToList();
     }
 }

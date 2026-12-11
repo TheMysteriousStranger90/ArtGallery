@@ -1,13 +1,13 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.Contracts.Identity;
+using ArtGallery.Application.Contracts.Persistence;
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Exceptions;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
 namespace ArtGallery.Application.Features.Users.Queries;
 
-public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, UserProfileDto>
+public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, UserProfileDto?>
 {
     private readonly IUserManagerService _userManagerService;
     private readonly IUnitOfWork _unitOfWork;
@@ -23,24 +23,24 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
         _logger = logger;
     }
 
-    public async Task<UserProfileDto> Handle(GetCurrentUserQuery request, CancellationToken cancellationToken)
+    public async Task<UserProfileDto?> Handle(GetCurrentUserQuery request, CancellationToken cancellationToken)
     {
         _logger.LogInformation("Retrieving current user profile for ID: {UserId}", request.UserId);
 
         if (string.IsNullOrEmpty(request.UserId))
         {
-            throw new UnauthorizedException("User identity cannot be determined");
+            return null;
         }
 
         var user = await _userManagerService.GetUserByIdAsync(request.UserId);
         if (user == null)
         {
-            throw new NotFoundException("User not found");
+            return null;
         }
 
         var roles = await _userManagerService.GetUserRolesAsync(user);
-        var favoritePaintings = await _unitOfWork.UserFavoritesRepository.GetUserFavoritePaintingsAsync(request.UserId);
-        var favoriteArtists = await _unitOfWork.UserFavoritesRepository.GetUserFavoriteArtistsAsync(request.UserId);
+        var counts = await _unitOfWork.UserFavoritesRepository.CountFavoritesAsync([user.Id], cancellationToken);
+        var favorites = counts.GetValueOrDefault(user.Id, FavoriteCounts.None);
 
         return new UserProfileDto
         {
@@ -52,8 +52,8 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
             Created = user.Created,
             LastActive = user.LastActive,
             Roles = roles,
-            FavoriteArtistsCount = favoriteArtists.Count,
-            FavoritePaintingsCount = favoritePaintings.Count
+            FavoriteArtistsCount = favorites.Artists,
+            FavoritePaintingsCount = favorites.Paintings
         };
     }
 }

@@ -23,3 +23,12 @@
 **/values.dev.yaml
 LICENSE
 README.md
+
+# Secrets and local configuration: settings reach the container as environment variables
+**/.env.*
+src/API/ArtGallery.WebAPI/appsettings.json
+src/API/ArtGallery.WebAPI/appsettings.Production.json
+**/certificates
+**/*.pem
+**/*.pfx
+**/*.DotSettings.user

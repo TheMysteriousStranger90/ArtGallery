@@ -1,5 +1,6 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
+using ArtGallery.Application.Responses;
 using AutoMapper;
 using MediatR;
 
@@ -20,45 +21,30 @@ public class UpdateTagCommandHandler : IRequestHandler<UpdateTagCommand, UpdateT
     {
         var response = new UpdateTagCommandResponse();
 
-        var validator = new UpdateTagCommandValidator();
-        var validationResult = await validator.ValidateAsync(request, cancellationToken);
+        var validationResult = await new UpdateTagCommandValidator().ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
         {
-            response.Success = false;
-            response.ValidationErrors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
-            return response;
+            return response.ValidationFailed(validationResult.Errors.Select(e => e.ErrorMessage));
         }
 
-        try
+        var tag = await _unitOfWork.TagRepository.GetByIdAsync(request.Id, cancellationToken);
+        if (tag == null)
         {
-            var tag = await _unitOfWork.TagRepository.GetByIdAsync(request.Id);
-            if (tag == null)
-            {
-                response.Success = false;
-                response.Message = $"Tag with ID {request.Id} not found";
-                return response;
-            }
-
-            var existing = await _unitOfWork.TagRepository.GetTagByNameAsync(request.Name);
-            if (existing != null && existing.Id != request.Id)
-            {
-                response.Success = false;
-                response.Message = $"A tag with the name ''{request.Name}'' already exists";
-                return response;
-            }
-
-            tag.Name = request.Name.Trim();
-            await _unitOfWork.TagRepository.UpdateAsync(tag);
-
-            response.Tag = _mapper.Map<TagDto>(tag);
-            response.Message = "Tag updated successfully";
+            return response.NotFound($"Tag with ID {request.Id} not found.");
         }
-        catch (Exception ex)
+
+        var name = request.Name.Trim();
+        var existing = await _unitOfWork.TagRepository.GetTagByNameAsync(name, cancellationToken);
+        if (existing != null && existing.Id != request.Id)
         {
-            response.Success = false;
-            response.Message = $"An error occurred while updating the tag: {ex.Message}";
+            return response.Conflict(ErrorCodes.TagNameTaken, $"A tag with the name '{name}' already exists.");
         }
 
+        tag.Name = name;
+        await _unitOfWork.TagRepository.UpdateAsync(tag, cancellationToken);
+
+        response.Tag = _mapper.Map<TagDto>(tag);
+        response.Message = "Tag updated successfully";
         return response;
     }
 }

@@ -1,4 +1,4 @@
-﻿using ArtGallery.ClientApp.Auth;
+using ArtGallery.ClientApp.Auth;
 using ArtGallery.ClientApp.Constants;
 using ArtGallery.ClientApp.Services;
 using ArtGallery.ClientApp.Services.Interfaces;

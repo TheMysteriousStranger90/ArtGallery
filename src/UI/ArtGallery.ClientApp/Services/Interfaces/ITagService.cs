@@ -1,4 +1,4 @@
-﻿using ArtGallery.ClientApp.Constants;
+using ArtGallery.ClientApp.Constants;
 
 namespace ArtGallery.ClientApp.Services.Interfaces;
 

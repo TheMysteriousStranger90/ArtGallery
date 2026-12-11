@@ -1,17 +1,16 @@
-using System.Security.Claims;
-using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Exceptions;
 using ArtGallery.Application.Features.Paintings.Commands;
 using ArtGallery.Application.Features.Paintings.Queries;
 using ArtGallery.Application.Helpers;
-using ArtGallery.Domain.Entities;
 using ArtGallery.Domain.Entities.Enums;
+using ArtGallery.WebAPI.Caching;
+using ArtGallery.WebAPI.Errors;
+using ArtGallery.WebAPI.Extensions;
 using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace ArtGallery.WebAPI.Controllers;
 
@@ -21,30 +20,38 @@ namespace ArtGallery.WebAPI.Controllers;
 [ApiVersion("1.0")]
 public class PaintingsController : ControllerBase
 {
-    private const string PaintingsCacheKey = "Paintings";
-    private static readonly SemaphoreSlim semaphore = new SemaphoreSlim(1, 1);
-    private readonly IMemoryCache _memoryCache;
-    private readonly ICacheKeyService _cacheKeyService;
+    // Every cached paintings entry carries this tag, so one call invalidates them all.
+    private const string PaintingsCacheTag = CacheTags.Paintings;
+    private static readonly string[] PaintingsCacheTags = [PaintingsCacheTag];
 
+    private static readonly HybridCacheEntryOptions ListCacheOptions = new()
+    {
+        Expiration = TimeSpan.FromMinutes(5),
+        LocalCacheExpiration = TimeSpan.FromMinutes(5)
+    };
+
+    private static readonly HybridCacheEntryOptions DetailCacheOptions = new()
+    {
+        Expiration = TimeSpan.FromMinutes(10),
+        LocalCacheExpiration = TimeSpan.FromMinutes(10)
+    };
+
+    private readonly HybridCache _cache;
     private readonly IMediator _mediator;
     private readonly ILogger<PaintingsController> _logger;
 
-    public PaintingsController(
-        IMediator mediator,
-        ILogger<PaintingsController> logger,
-        IMemoryCache memoryCache,
-        ICacheKeyService cacheKeyService)
+    public PaintingsController(IMediator mediator, ILogger<PaintingsController> logger, HybridCache cache)
     {
         _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _memoryCache = memoryCache ?? throw new ArgumentNullException(nameof(memoryCache));
-        _cacheKeyService = cacheKeyService ?? throw new ArgumentNullException(nameof(cacheKeyService));
+        _cache = cache ?? throw new ArgumentNullException(nameof(cache));
     }
 
     /// <summary>
     /// Get a paginated list of paintings with filtering and sorting options
     /// </summary>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(Pagination<PaintingDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Pagination<PaintingDto>>> GetPaintings(
         [FromQuery] int pageIndex = 1,
@@ -56,7 +63,8 @@ public class PaintingsController : ControllerBase
         [FromQuery] PaintType? paintType = null,
         [FromQuery] int? fromYear = null,
         [FromQuery] int? toYear = null,
-        [FromQuery] string sort = "title")
+        [FromQuery] string sort = "title",
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation(
             "Getting paintings with filters: pageIndex={PageIndex}, pageSize={PageSize}, search={Search}, " +
@@ -64,66 +72,31 @@ public class PaintingsController : ControllerBase
             "fromYear={FromYear}, toYear={ToYear}, sort={Sort}",
             pageIndex, pageSize, search, artistId, genreId, museumId, paintType, fromYear, toYear, sort);
 
-        // Create a cache key based on all query parameters
-        string cacheKey =
-            $"{PaintingsCacheKey}_{pageIndex}_{pageSize}_{search}_{artistId}_{genreId}_{museumId}_{paintType}_{fromYear}_{toYear}_{sort}";
-
-        // Try to get from cache first
-        if (!_memoryCache.TryGetValue(cacheKey, out Pagination<PaintingDto>? paintingResult))
+        var query = new GetPaintingsListQuery
         {
-            try
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            Search = search,
+            ArtistId = artistId,
+            GenreId = genreId,
+            MuseumId = museumId,
+            PaintType = paintType,
+            FromYear = fromYear,
+            ToYear = toYear,
+            Sort = sort
+        };
+
+        var cacheKey =
+            $"{PaintingsCacheTag}:list:{pageIndex}:{pageSize}:{search}:{artistId}:{genreId}:{museumId}:{paintType}:{fromYear}:{toYear}:{sort}";
+
+        // HybridCache runs the factory once per key even under concurrent requests (stampede protection).
+        var paintingResult = await _cache.GetOrCreateAsync(cacheKey,
+            async token =>
             {
-                // Use semaphore to prevent cache stampede
-                await semaphore.WaitAsync();
-
-                // Double-check after acquiring the lock
-                if (!_memoryCache.TryGetValue(cacheKey, out paintingResult))
-                {
-                    _logger.LogInformation("Paintings not found in cache. Fetching from database.");
-
-                    var query = new GetPaintingsListQuery
-                    {
-                        PageIndex = pageIndex,
-                        PageSize = pageSize,
-                        Search = search,
-                        ArtistId = artistId,
-                        GenreId = genreId,
-                        MuseumId = museumId,
-                        PaintType = paintType,
-                        FromYear = fromYear,
-                        ToYear = toYear,
-                        Sort = sort
-                    };
-
-                    paintingResult = await _mediator.Send(query);
-
-                    // Set up cache options
-                    var cacheEntryOptions = new MemoryCacheEntryOptions
-                    {
-                        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5),
-                        SlidingExpiration = TimeSpan.FromMinutes(2),
-                        Priority = CacheItemPriority.Normal,
-                        Size = 1024
-                    };
-
-                    // Add to cache and register cache key
-                    _memoryCache.Set(cacheKey, paintingResult, cacheEntryOptions);
-                    _cacheKeyService.AddKey(cacheKey);
-                }
-                else
-                {
-                    _logger.LogInformation("Paintings found in cache after acquiring lock.");
-                }
-            }
-            finally
-            {
-                semaphore.Release();
-            }
-        }
-        else
-        {
-            _logger.LogInformation("Paintings found in cache.");
-        }
+                _logger.LogInformation("Paintings list is not cached; loading it from the database");
+                return await _mediator.Send(query, token);
+            },
+            ListCacheOptions, PaintingsCacheTags, cancellationToken);
 
         return Ok(paintingResult);
     }
@@ -132,98 +105,64 @@ public class PaintingsController : ControllerBase
     /// Get a specific painting by ID
     /// </summary>
     /// <param name="id">Painting ID</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Detailed information about the painting</returns>
     [HttpGet("{id}")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(PaintingDetailDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<PaintingDetailDto>> GetPainting(Guid id)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PaintingDetailDto>> GetPainting(Guid id,
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting painting details for ID: {PaintingId}", id);
 
-        // Create a cache key for individual painting
-        string cacheKey = $"{PaintingsCacheKey}_Detail_{id}";
+        var cacheKey = $"{PaintingsCacheTag}:detail:{id}";
 
-        // Try to get from cache first
-        if (!_memoryCache.TryGetValue(cacheKey, out PaintingDetailDto? paintingDetail))
-        {
-            try
+        var paintingDetail = await _cache.GetOrCreateAsync(cacheKey,
+            async token =>
             {
-                await semaphore.WaitAsync();
+                _logger.LogInformation("Painting {PaintingId} is not cached; loading it from the database", id);
+                return await _mediator.Send(new GetPaintingDetailQuery { Id = id }, token);
+            },
+            DetailCacheOptions, PaintingsCacheTags, cancellationToken);
 
-                if (!_memoryCache.TryGetValue(cacheKey, out paintingDetail))
-                {
-                    _logger.LogInformation("Painting details not found in cache. Fetching from database.");
-
-                    try
-                    {
-                        var query = new GetPaintingDetailQuery { Id = id };
-                        paintingDetail = await _mediator.Send(query);
-
-                        var cacheEntryOptions = new MemoryCacheEntryOptions
-                        {
-                            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10),
-                            SlidingExpiration = TimeSpan.FromMinutes(5),
-                            Priority = CacheItemPriority.Normal
-                        };
-
-                        _memoryCache.Set(cacheKey, paintingDetail, cacheEntryOptions);
-                        _cacheKeyService.AddKey(cacheKey);
-                    }
-                    catch (Exception ex) when (ex.Message == nameof(Painting))
-                    {
-                        throw new NotFoundException($"Painting with ID {id} not found");
-                    }
-                }
-            }
-            finally
-            {
-                semaphore.Release();
-            }
-        }
-        else
+        if (paintingDetail is null)
         {
-            _logger.LogInformation("Painting details found in cache.");
+            // A missing painting is not kept in the cache: it may be created later.
+            await _cache.RemoveAsync(cacheKey, cancellationToken);
         }
 
-        return Ok(paintingDetail);
+        return paintingDetail is null
+            ? ProblemResults.NotFound($"Painting with ID {id} not found.")
+            : Ok(paintingDetail);
     }
 
     /// <summary>
     /// Create a new painting
     /// </summary>
     /// <param name="command">Painting information</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Created painting information</returns>
     [HttpPost]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(typeof(PaintingDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<PaintingDto>> CreatePainting([FromForm] CreatePaintingCommand command)
+    public async Task<ActionResult<PaintingDto>> CreatePainting([FromForm] CreatePaintingCommand command,
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Creating new painting: {Title} by artist ID {ArtistId}",
             command.Title, command.ArtistId);
 
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(command, cancellationToken);
 
         if (!response.Success)
         {
-            if (response.ValidationErrors?.Count > 0)
-            {
-                var problemDetails = new ValidationProblemDetails();
-                foreach (var error in response.ValidationErrors)
-                {
-                    problemDetails.Errors.Add("Validation", new[] { error });
-                }
-
-                return BadRequest(problemDetails);
-            }
-
-            throw new BadRequestException(response.Message ?? "Error creating painting");
+            return ProblemResults.From(response);
         }
 
-        // Invalidate cache after creating a painting
-        InvalidatePaintingsCache();
+        await InvalidatePaintingsCacheAsync();
 
         return CreatedAtAction(
             nameof(GetPainting),
@@ -237,54 +176,33 @@ public class PaintingsController : ControllerBase
     /// </summary>
     /// <param name="paintingId">Painting ID</param>
     /// <param name="command">Updated painting information</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Updated painting information</returns>
     [HttpPut("{paintingId}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(typeof(PaintingDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<PaintingDto>> UpdatePainting(Guid paintingId,
-        [FromForm] UpdatePaintingCommand command)
+        [FromForm] UpdatePaintingCommand command, CancellationToken cancellationToken = default)
     {
         if (paintingId != command.Id)
         {
-            return BadRequest("The ID in the URL must match the ID in the request body");
+            return ProblemResults.BadRequest("The ID in the URL must match the ID in the request body.");
         }
-
-        command.Id = paintingId;
 
         _logger.LogInformation("Updating painting with ID: {PaintingId}", paintingId);
 
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(command, cancellationToken);
 
         if (!response.Success)
         {
-            if (response.ValidationErrors?.Count > 0)
-            {
-                var problemDetails = new ValidationProblemDetails();
-
-                problemDetails.Errors.Add("Validation", response.ValidationErrors.ToArray());
-
-                return BadRequest(problemDetails);
-            }
-
-            if (response.Message?.Contains(nameof(Painting)) == true)
-            {
-                throw new NotFoundException($"Painting with ID {paintingId} not found");
-            }
-
-            throw new BadRequestException(response.Message ?? "Error updating painting");
+            return ProblemResults.From(response);
         }
 
-        // Invalidate cache after updating
-        InvalidatePaintingsCache();
-
-        // Also remove specific painting detail cache
-        var detailCacheKey = $"{PaintingsCacheKey}_Detail_{paintingId}";
-        _memoryCache.Remove(detailCacheKey);
-        _cacheKeyService.RemoveKey(detailCacheKey);
+        await InvalidatePaintingsCacheAsync();
 
         return Ok(response.Painting);
     }
@@ -293,61 +211,55 @@ public class PaintingsController : ControllerBase
     /// Delete a painting
     /// </summary>
     /// <param name="id">Painting ID to delete</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Success message</returns>
     [HttpDelete("{id}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> DeletePainting(Guid id)
+    public async Task<IActionResult> DeletePainting(Guid id, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Deleting painting with ID: {PaintingId}", id);
 
         var command = new DeletePaintingCommand { Id = id };
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(command, cancellationToken);
 
         if (!response.Success)
         {
-            if (response.Message?.Contains(nameof(Painting)) == true)
-            {
-                throw new NotFoundException($"Painting with ID {id} not found");
-            }
-
-            throw new BadRequestException(response.Message ?? "Error deleting painting");
+            return ProblemResults.From(response);
         }
 
-        // Invalidate cache after deletion
-        InvalidatePaintingsCache();
-
-        // Also remove specific painting detail cache
-        var detailCacheKey = $"{PaintingsCacheKey}_Detail_{id}";
-        _memoryCache.Remove(detailCacheKey);
-        _cacheKeyService.RemoveKey(detailCacheKey);
+        await InvalidatePaintingsCacheAsync();
 
         return Ok(new { message = response.Message });
     }
 
+    /// <summary>
     /// Add a painting to the current user's favorites
     /// </summary>
     /// <param name="paintingId">ID of the painting to add to favorites</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Status of the operation</returns>
     [HttpPost("paintings/{paintingId}")]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> AddPaintingToFavorites(Guid paintingId)
+    public async Task<IActionResult> AddPaintingToFavorites(Guid paintingId,
+        CancellationToken cancellationToken = default)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.GetUserId();
         _logger.LogInformation("Adding painting {PaintingId} to favorites for user {UserId}", paintingId, userId);
 
         var command = new AddPaintingToFavoriteCommand { UserId = userId, PaintingId = paintingId };
 
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command, cancellationToken);
 
         if (!result.Success)
         {
-            return BadRequest(new { message = result.Message });
+            return ProblemResults.From(result);
         }
 
         return Ok(new { isFavorite = result.IsFavorite, message = result.Message });
@@ -361,13 +273,14 @@ public class PaintingsController : ControllerBase
     [Authorize]
     [ProducesResponseType(typeof(UserFavoritePaintingsResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<UserFavoritePaintingsResponse>> GetFavoritePaintings()
+    public async Task<ActionResult<UserFavoritePaintingsResponse>> GetFavoritePaintings(
+        CancellationToken cancellationToken = default)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.GetUserId();
         _logger.LogInformation("Getting favorite paintings for user {UserId}", userId);
 
         var query = new GetUserFavoritePaintingsQuery { UserId = userId };
-        var result = await _mediator.Send(query);
+        var result = await _mediator.Send(query, cancellationToken);
 
         return Ok(result);
     }
@@ -375,22 +288,24 @@ public class PaintingsController : ControllerBase
     /// Remove a painting from the current user's favorites
     /// </summary>
     /// <param name="paintingId">ID of the painting to remove from favorites</param>
-    [HttpDelete("paintings/{paintingId}")]
+    /// <param name="cancellationToken">Cancels the request</param>
+    [HttpDelete("paintings/{paintingId}", Name = "RemovePaintingFromFavorites")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> RemovePaintingFromFavorites(Guid paintingId)
+    public async Task<IActionResult> RemovePaintingFromFavorites(Guid paintingId,
+        CancellationToken cancellationToken = default)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.GetUserId();
         _logger.LogInformation("Removing painting {PaintingId} from favorites for user {UserId}", paintingId, userId);
 
         var command = new RemovePaintingFromFavoriteCommand { UserId = userId, PaintingId = paintingId };
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command, cancellationToken);
 
         if (!result.Success)
         {
-            return BadRequest(new { message = result.Message });
+            return ProblemResults.From(result);
         }
 
         return Ok(new { message = result.Message });
@@ -398,19 +313,13 @@ public class PaintingsController : ControllerBase
 
 
     /// <summary>
-    /// Invalidates all paintings-related cache entries
+    /// Invalidates every cached paintings list and painting detail.
     /// </summary>
-    private void InvalidatePaintingsCache()
+    private async Task InvalidatePaintingsCacheAsync()
     {
-        var keysToRemove = _cacheKeyService.GetKeysStartingWith(PaintingsCacheKey);
-
-        foreach (var key in keysToRemove)
-        {
-            _memoryCache.Remove(key);
-            _cacheKeyService.RemoveKey(key);
-        }
-
-        _logger.LogInformation("Invalidated {Count} painting cache entries", keysToRemove.Count());
+        // Not tied to the request token: the write has already happened, so the cache must follow it.
+        await _cache.RemoveByTagAsync(PaintingsCacheTag, CancellationToken.None);
+        _logger.LogInformation("Invalidated the paintings cache");
     }
 }
 

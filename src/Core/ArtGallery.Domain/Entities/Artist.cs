@@ -2,7 +2,7 @@ using ArtGallery.Domain.Common;
 
 namespace ArtGallery.Domain.Entities;
 
-public class Artist : BaseEntity
+public class Artist : BaseEntity, ISoftDeletable
 {
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;

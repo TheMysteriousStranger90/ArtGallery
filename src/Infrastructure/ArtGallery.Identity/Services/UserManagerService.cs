@@ -1,5 +1,4 @@
 using ArtGallery.Application.Contracts.Identity;
-using ArtGallery.Application.Exceptions;
 using ArtGallery.Domain.Entities;
 using ArtGallery.Identity.Context;
 using Microsoft.AspNetCore.Identity;
@@ -103,77 +102,31 @@ public class UserManagerService : IUserManagerService
         return result.Succeeded;
     }
 
-    public async Task<IEnumerable<ApplicationUser>> GetAllUsersAsync()
+    public async Task<IReadOnlyList<ApplicationUser>> GetAllUsersAsync(CancellationToken cancellationToken)
     {
-        return await UserManager.Users
-            .Include(u => u.FavoritePaintings)
-            .Include(u => u.FavoriteArtists)
-            .ToListAsync();
+        // Favorites live in the application database: the handler counts them there.
+        return await UserManager.Users.AsNoTracking().ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<string, IList<string>>> GetRolesByUserIdAsync(
+        IReadOnlyCollection<string> userIds, CancellationToken cancellationToken)
+    {
+        // The request's own identity context, the one UserManager uses.
+        var dbContext = _serviceProvider.GetRequiredService<ArtGalleryIdentityDbContext>();
+
+        var rows = await dbContext.UserRoles
+            .Where(ur => userIds.Contains(ur.UserId))
+            .Join(dbContext.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { ur.UserId, RoleName = r.Name! })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(row => row.UserId)
+            .ToDictionary(group => group.Key, IList<string> (group) => group.Select(row => row.RoleName).ToList());
     }
 
     // In IdentityService
     public async Task<bool> RoleExistsAsync(string roleName)
     {
         return await _roleManager.RoleExistsAsync(roleName);
-    }
-
-    public async Task UpdateUserAsync(string userId, string firstName, string lastName, string email, string userName)
-    {
-        var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
-        {
-            throw new NotFoundException($"User with ID '{userId}' not found");
-        }
-
-        user.FirstName = firstName;
-        user.LastName = lastName;
-        user.Email = email;
-        user.UserName = userName;
-
-        var result = await _userManager.UpdateAsync(user);
-
-        if (!result.Succeeded)
-        {
-            throw new BadRequestException(
-                "Failed to update user",
-                result.Errors.Select(e => e.Description).ToList()
-            );
-        }
-    }
-
-    public async Task<IList<string>> RemoveUserFromRoleAsync(string userId, string roleName)
-    {
-        var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
-        {
-            throw new NotFoundException($"User with ID '{userId}' not found");
-        }
-
-        // Check if user has the role
-        if (!await _userManager.IsInRoleAsync(user, roleName))
-        {
-            throw new BadRequestException($"User does not have role '{roleName}'");
-        }
-
-        var result = await _userManager.RemoveFromRoleAsync(user, roleName);
-        if (!result.Succeeded)
-        {
-            throw new BadRequestException(
-                $"Failed to remove role '{roleName}'",
-                result.Errors.Select(e => e.Description).ToList()
-            );
-        }
-
-        return await GetUserRolesAsync(user);
-    }
-
-    public async Task UpdateLastActiveAsync(string userId)
-    {
-        var user = await UserManager.FindByIdAsync(userId);
-        if (user != null)
-        {
-            user.LastActive = DateTime.UtcNow;
-            await UserManager.UpdateAsync(user);
-        }
     }
 }

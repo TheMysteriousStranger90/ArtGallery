@@ -17,6 +17,4 @@ public interface ILoggedInUserService
     string? GetClaimValue(string claimType);
     IEnumerable<Claim> GetAllClaims();
     Dictionary<string, string> GetRequestHeaders();
-    DateTime? GetTokenExpirationTime();
-    int GetTokenTimeRemaining();
 }

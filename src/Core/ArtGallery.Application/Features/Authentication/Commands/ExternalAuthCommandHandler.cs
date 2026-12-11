@@ -1,88 +1,77 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 using ArtGallery.Application.Contracts.Identity;
-using ArtGallery.Application.Helpers;
+using ArtGallery.Application.Contracts.Infrastructure;
 using ArtGallery.Application.Models.Authentication;
+using ArtGallery.Application.Responses;
 using ArtGallery.Domain.Entities;
 using MediatR;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 
 namespace ArtGallery.Application.Features.Authentication.Commands;
 
-public class ExternalAuthCommandHandler : IRequestHandler<ExternalAuthCommand, ExternalAuthResponse>
+/// <summary>
+/// Signs a user in with a Microsoft ID token issued to this application.
+/// An existing account is found only through its linked external login (provider + external id).
+/// A new account is created only when the email is not registered yet; an external login is never
+/// linked to an existing local account by email, because the provider's email is not a proof of
+/// ownership of that account.
+/// </summary>
+public sealed class ExternalAuthCommandHandler(
+    IUserManagerService userManagerService,
+    IMicrosoftIdTokenValidator microsoftIdTokenValidator,
+    IJwtTokenService jwtTokenService,
+    TimeProvider timeProvider,
+    ILogger<ExternalAuthCommandHandler> logger)
+    : IRequestHandler<ExternalAuthCommand, ExternalAuthResponse>
 {
-    private readonly IUserManagerService _userManagerService;
-    private readonly JwtSettings _jwtSettings;
-    private readonly ILogger<ExternalAuthCommandHandler> _logger;
+    public const string InvalidTokenCode = "external-auth.invalid-token";
+    public const string EmailAlreadyRegisteredCode = "external-auth.email-already-registered";
+    public const string ValidationFailedCode = "validation-failed";
 
-    public ExternalAuthCommandHandler(
-        IUserManagerService userManagerService,
-        IOptions<JwtSettings> jwtSettings,
-        ILogger<ExternalAuthCommandHandler> logger)
-    {
-        _userManagerService = userManagerService;
-        _jwtSettings = jwtSettings.Value;
-        _logger = logger;
-    }
+    private const string DefaultRole = "User";
 
     public async Task<ExternalAuthResponse> Handle(ExternalAuthCommand request, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Processing external authentication for provider: {Provider}, Email: {Email}",
-            request.Provider, request.Email);
-
-        var user = await _userManagerService.UserManager.FindByEmailAsync(request.Email!);
-        bool isNewUser = false;
-
-        if (user == null)
+        var validation = await new ExternalAuthCommandValidator().ValidateAsync(request, cancellationToken);
+        if (!validation.IsValid)
         {
+            return Failure(ErrorKind.Validation, ValidationFailedCode, "The request is invalid.",
+                validation.Errors.Select(error => error.ErrorMessage).ToList());
+        }
+
+        var provider = request.Provider!;
+        logger.LogInformation("Processing external authentication for provider {Provider}", provider);
+
+        var externalUser = await microsoftIdTokenValidator.ValidateAsync(request.IdToken!, cancellationToken);
+        if (externalUser is null)
+        {
+            return Failure(ErrorKind.Unauthorized, InvalidTokenCode, "The Microsoft ID token is not valid.");
+        }
+
+        var userManager = userManagerService.UserManager;
+        var isNewUser = false;
+        var user = await userManager.FindByLoginAsync(provider, externalUser.ExternalId);
+
+        if (user is null)
+        {
+            if (await userManager.FindByEmailAsync(externalUser.Email) is not null)
+            {
+                logger.LogWarning("External login for provider {Provider} refused: the email is already registered",
+                    provider);
+                return Failure(ErrorKind.Conflict, EmailAlreadyRegisteredCode,
+                    "An account with this email already exists. Sign in with your password instead.");
+            }
+
+            user = await CreateUserWithLoginAsync(provider, externalUser);
             isNewUser = true;
-            var uniqueUsername = await GenerateUniqueUsernameAsync(request.FirstName!, request.LastName!);
-
-            user = new ApplicationUser
-            {
-                Email = request.Email!.ToLowerInvariant(),
-                FirstName = request.FirstName!,
-                LastName = request.LastName!,
-                UserName = uniqueUsername,
-                EmailConfirmed = true
-            };
-
-            var createResult = await _userManagerService.UserManager.CreateAsync(user);
-            if (!createResult.Succeeded)
-            {
-                _logger.LogError("Failed to create user via external auth: {Errors}",
-                    string.Join(", ", createResult.Errors.Select(e => e.Description)));
-                throw new Exception("Failed to create user account");
-            }
-
-            await _userManagerService.AddUserToRoleAsync(user, "User");
-            _logger.LogInformation("Created new user via external auth: {Email}", request.Email);
         }
 
-        var existingLogin =
-            await _userManagerService.UserManager.FindByLoginAsync(request.Provider!, request.ExternalId!);
-        if (existingLogin == null)
-        {
-            var loginInfo =
-                new Microsoft.AspNetCore.Identity.UserLoginInfo(request.Provider!, request.ExternalId!,
-                    request.Provider);
-            var addLoginResult = await _userManagerService.UserManager.AddLoginAsync(user, loginInfo);
+        var jwtToken = await jwtTokenService.CreateTokenAsync(user);
 
-            if (!addLoginResult.Succeeded)
-            {
-                _logger.LogWarning("Failed to add external login for user: {Email}", request.Email);
-            }
-        }
+        user.LastActive = timeProvider.GetUtcNow().UtcDateTime;
+        await userManager.UpdateAsync(user);
 
-        var jwtToken = await GenerateTokenAsync(user);
-
-        user.LastActive = DateTime.UtcNow;
-        await _userManagerService.UserManager.UpdateAsync(user);
-
-        _logger.LogInformation("External authentication successful for: {Email}", request.Email);
+        logger.LogInformation("External authentication succeeded for user {UserId}", user.Id);
 
         return new ExternalAuthResponse
         {
@@ -90,65 +79,84 @@ public class ExternalAuthCommandHandler : IRequestHandler<ExternalAuthCommand, E
             Token = jwtToken,
             Email = user.Email!,
             UserName = user.UserName!,
-            Provider = request.Provider!,
+            Provider = provider,
             IsNewUser = isNewUser
         };
     }
 
-    private async Task<string> GenerateUniqueUsernameAsync(string firstName, string lastName)
+    private async Task<ApplicationUser> CreateUserWithLoginAsync(string provider, ExternalUserInfo externalUser)
     {
-        string baseUsername = $"{firstName}{lastName}";
-        string uniqueUsername;
-        int attempts = 0;
+        var userManager = userManagerService.UserManager;
 
-        do
+        var user = new ApplicationUser
         {
-            uniqueUsername = $"{baseUsername}{new Random().Next(100, 999)}".ToLowerInvariant();
-            attempts++;
+            Email = externalUser.Email.ToLowerInvariant(),
+            FirstName = externalUser.FirstName,
+            LastName = externalUser.LastName,
+            UserName = await GenerateUniqueUsernameAsync(externalUser),
+            EmailConfirmed = true,
+            Created = timeProvider.GetUtcNow().UtcDateTime
+        };
 
-            if (attempts > 10)
-            {
-                _logger.LogError("Unable to generate unique username after 10 attempts for: {FirstName} {LastName}",
-                    firstName, lastName);
-                throw new Exception("Unable to generate a unique username. Please try again.");
-            }
-        } while (await _userManagerService.UserExistsAsync(uniqueUsername));
-
-        return uniqueUsername;
-    }
-
-    private async Task<string> GenerateTokenAsync(ApplicationUser user)
-    {
-        var userClaims = await _userManagerService.UserManager.GetClaimsAsync(user);
-        var roles = await _userManagerService.GetUserRolesAsync(user);
-
-        var roleClaims = new List<Claim>();
-        foreach (var role in roles)
+        var created = await userManager.CreateAsync(user);
+        if (!created.Succeeded)
         {
-            roleClaims.Add(new Claim(ClaimTypes.Role, role));
-            roleClaims.Add(new Claim("roles", role));
+            throw new InvalidOperationException(
+                $"Creating a user for an external login failed: {Describe(created)}");
         }
 
-        var claims = new[]
+        var loginAdded = await userManager.AddLoginAsync(user,
+            new UserLoginInfo(provider, externalUser.ExternalId, provider));
+        if (!loginAdded.Succeeded)
+        {
+            // Without the login the next sign-in would hit the email conflict; don't leave the user behind.
+            await userManager.DeleteAsync(user);
+            throw new InvalidOperationException(
+                $"Linking the external login to the new user failed: {Describe(loginAdded)}");
+        }
+
+        await userManagerService.AddUserToRoleAsync(user, DefaultRole);
+        logger.LogInformation("Created user {UserId} via external auth", user.Id);
+
+        return user;
+    }
+
+    private async Task<string> GenerateUniqueUsernameAsync(ExternalUserInfo externalUser)
+    {
+        var baseUsername = $"{externalUser.FirstName}{externalUser.LastName}";
+        if (string.IsNullOrWhiteSpace(baseUsername))
+        {
+            baseUsername = "user";
+        }
+
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            var candidate = $"{baseUsername}{Random.Shared.Next(100, 999)}".ToLowerInvariant();
+            if (!await userManagerService.UserExistsAsync(candidate))
             {
-                new Claim(JwtRegisteredClaimNames.UniqueName, user.UserName!),
-                new Claim(JwtRegisteredClaimNames.NameId, user.Id.ToString()),
-                new Claim(JwtRegisteredClaimNames.Email, user.Email!), new Claim("uid", user.Id),
-                new Claim("first_name", user.FirstName!), new Claim("last_name", user.LastName!)
+                return candidate;
             }
-            .Union(userClaims)
-            .Union(roleClaims);
+        }
 
-        var symmetricSecurityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.Key));
-        var signingCredentials = new SigningCredentials(symmetricSecurityKey, SecurityAlgorithms.HmacSha256);
+        logger.LogError("Unable to generate a unique username after 10 attempts");
+        throw new InvalidOperationException("Unable to generate a unique username.");
+    }
 
-        var jwtSecurityToken = new JwtSecurityToken(
-            issuer: _jwtSettings.Issuer,
-            audience: _jwtSettings.Audience,
-            claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(_jwtSettings.DurationInMinutes),
-            signingCredentials: signingCredentials);
+    private static ExternalAuthResponse Failure(ErrorKind kind, string code, string message,
+        List<string>? validationErrors = null)
+    {
+        return new ExternalAuthResponse
+        {
+            Success = false,
+            ErrorKind = kind,
+            Code = code,
+            Message = message,
+            ValidationErrors = validationErrors
+        };
+    }
 
-        return new JwtSecurityTokenHandler().WriteToken(jwtSecurityToken);
+    private static string Describe(IdentityResult result)
+    {
+        return string.Join("; ", result.Errors.Select(error => error.Code));
     }
 }

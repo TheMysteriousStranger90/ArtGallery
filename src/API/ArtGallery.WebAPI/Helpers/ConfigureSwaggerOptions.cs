@@ -1,6 +1,6 @@
 using Asp.Versioning.ApiExplorer;
 using Microsoft.Extensions.Options;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace ArtGallery.WebAPI.Helpers;
@@ -37,7 +37,8 @@ public class ConfigureSwaggerOptions : IConfigureOptions<SwaggerGenOptions>
             },
             License = new OpenApiLicense
             {
-                Name = "MIT License", Url = new Uri("https://opensource.org/licenses/MIT")
+                Name = "MIT License",
+                Url = new Uri("https://opensource.org/licenses/MIT")
             }
         };
 

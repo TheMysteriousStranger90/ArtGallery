@@ -1,0 +1,36 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path=".env" />
+    <File Path=".env.production" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="docker-compose.yml" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/API/">
+    <Project Path="src/API/ArtGallery.WebAPI/ArtGallery.WebAPI.csproj" />
+  </Folder>
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/ArtGallery.Application/ArtGallery.Application.csproj" />
+    <Project Path="src/Core/ArtGallery.Domain/ArtGallery.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/">
+    <Project Path="src/Infrastructure/ArtGallery.Identity/ArtGallery.Identity.csproj" />
+    <Project Path="src/Infrastructure/ArtGallery.Infrastructure/ArtGallery.Infrastructure.csproj" />
+    <Project Path="src/Infrastructure/ArtGallery.Persistence/ArtGallery.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/src/UI/">
+    <Project Path="src/UI/ArtGallery.ClientApp/ArtGallery.ClientApp.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/ArtGallery.Application.Tests/ArtGallery.Application.Tests.csproj" />
+    <Project Path="test/ArtGallery.Domain.Tests/ArtGallery.Domain.Tests.csproj" />
+    <Project Path="test/ArtGallery.IntegrationTests/ArtGallery.IntegrationTests.csproj" />
+    <Project Path="test/ArtGallery.WebAPI.Tests/ArtGallery.WebAPI.Tests.csproj" />
+  </Folder>
+</Solution>

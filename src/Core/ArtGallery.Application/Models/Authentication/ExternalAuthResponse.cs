@@ -1,6 +1,8 @@
+using ArtGallery.Application.Responses;
+
 namespace ArtGallery.Application.Models.Authentication;
 
-public class ExternalAuthResponse
+public class ExternalAuthResponse : BaseResponse
 {
     public string Id { get; set; } = string.Empty;
     public string Token { get; set; } = string.Empty;

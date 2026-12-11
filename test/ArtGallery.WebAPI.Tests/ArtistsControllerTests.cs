@@ -1,23 +1,27 @@
 using System.Security.Claims;
 using System.Text.Json;
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Exceptions;
 using ArtGallery.Application.Features.Artists.Commands;
 using ArtGallery.Application.Features.Artists.Queries;
 using ArtGallery.Application.Helpers;
-using ArtGallery.Domain.Entities;
+using ArtGallery.Application.Responses;
 using ArtGallery.WebAPI.Controllers;
+using ArtGallery.WebAPI.Errors;
 using FluentAssertions;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 
 namespace ArtGallery.WebAPI.Tests
 {
-    public class ArtistsControllerTests
+    public sealed class ArtistsControllerTests : IDisposable
     {
+        private readonly ServiceProvider _cacheServices =
+            new ServiceCollection().AddHybridCache().Services.BuildServiceProvider();
         private readonly Mock<IMediator> _mockMediator;
         private readonly Mock<ILogger<ArtistsController>> _mockLogger;
         private readonly ArtistsController _controller;
@@ -26,8 +30,11 @@ namespace ArtGallery.WebAPI.Tests
         {
             _mockMediator = new Mock<IMediator>();
             _mockLogger = new Mock<ILogger<ArtistsController>>();
-            _controller = new ArtistsController(_mockMediator.Object, _mockLogger.Object);
+            _controller = new ArtistsController(_mockMediator.Object, _mockLogger.Object,
+                _cacheServices.GetRequiredService<HybridCache>());
         }
+
+        public void Dispose() => _cacheServices.Dispose();
 
         #region GetArtists
 
@@ -120,16 +127,21 @@ namespace ArtGallery.WebAPI.Tests
         }
 
         [Fact]
-        public async Task GetArtist_WithInvalidId_ThrowsNotFoundException()
+        public async Task GetArtist_WithInvalidId_ReturnsNotFoundProblem()
         {
             // Arrange
             var artistId = Guid.NewGuid();
             _mockMediator
                 .Setup(m => m.Send(It.Is<GetArtistDetailQuery>(q => q.Id == artistId), It.IsAny<CancellationToken>()))
-                .ThrowsAsync(new Exception(nameof(Artist)));
+                .ReturnsAsync((ArtistDetailDto?)null);
 
-            // Act & Assert
-            await Assert.ThrowsAsync<NotFoundException>(() => _controller.GetArtist(artistId));
+            // Act
+            var result = await _controller.GetArtist(artistId);
+
+            // Assert
+            var problem = result.Result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status404NotFound);
+            problem.Extensions["code"].Should().Be("not-found");
         }
 
         #endregion
@@ -200,15 +212,12 @@ namespace ArtGallery.WebAPI.Tests
         }
 
         [Fact]
-        public async Task CreateArtist_WithInvalidCommand_ReturnsBadRequest()
+        public async Task CreateArtist_WithInvalidCommand_ReturnsValidationProblem()
         {
             // Arrange
             var command = new CreateArtistCommand { FirstName = "Vincent", LastName = "Van Gogh" };
 
-            var response = new CreateArtistCommandResponse
-            {
-                Success = false, ValidationErrors = new List<string> { "Biography is required" }
-            };
+            var response = new CreateArtistCommandResponse().ValidationFailed(["Biography is required"]);
 
             _mockMediator
                 .Setup(m => m.Send(command, It.IsAny<CancellationToken>()))
@@ -218,26 +227,34 @@ namespace ArtGallery.WebAPI.Tests
             var result = await _controller.CreateArtist(command);
 
             // Assert
-            var badRequestResult = result.Result.Should().BeOfType<BadRequestObjectResult>().Subject;
-            var validationProblems = badRequestResult.Value.Should().BeAssignableTo<ValidationProblemDetails>().Subject;
-            validationProblems.Errors.Should().ContainKey("Validation");
-            validationProblems.Errors["Validation"].Should().Contain("Biography is required");
+            var problem = result.Result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status400BadRequest);
+            problem.Extensions["code"].Should().Be("validation-failed");
+            var validationProblem = problem.Should().BeAssignableTo<HttpValidationProblemDetails>().Subject;
+            validationProblem.Errors["Validation"].Should().Contain("Biography is required");
         }
 
         [Fact]
-        public async Task CreateArtist_WithErrorResponse_ThrowsBadRequestException()
+        public async Task CreateArtist_WithRejectedImage_ReturnsBadRequestProblemWithCode()
         {
             // Arrange
             var command = new CreateArtistCommand { FirstName = "Vincent", LastName = "Van Gogh" };
 
-            var response = new CreateArtistCommandResponse { Success = false, Message = "Database error" };
+            var response = new CreateArtistCommandResponse()
+                .BadRequest(ErrorCodes.ImageUploadFailed, "Image upload failed: Invalid image file");
 
             _mockMediator
                 .Setup(m => m.Send(command, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(response);
 
-            // Act & Assert
-            await Assert.ThrowsAsync<BadRequestException>(() => _controller.CreateArtist(command));
+            // Act
+            var result = await _controller.CreateArtist(command);
+
+            // Assert
+            var problem = result.Result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status400BadRequest);
+            problem.Extensions["code"].Should().Be("images.upload-failed");
+            problem.Detail.Should().Be("Image upload failed: Invalid image file");
         }
 
         #endregion
@@ -271,18 +288,23 @@ namespace ArtGallery.WebAPI.Tests
         }
 
         [Fact]
-        public async Task DeleteArtist_WithInvalidId_ThrowsNotFoundException()
+        public async Task DeleteArtist_WithInvalidId_ReturnsNotFoundProblem()
         {
             // Arrange
             var artistId = Guid.NewGuid();
-            var response = new DeleteArtistCommandResponse { Success = false, Message = $"{nameof(Artist)} not found" };
+            var response = new DeleteArtistCommandResponse().NotFound($"Artist with ID {artistId} not found.");
 
             _mockMediator
                 .Setup(m => m.Send(It.Is<DeleteArtistCommand>(c => c.Id == artistId), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(response);
 
-            // Act & Assert
-            await Assert.ThrowsAsync<NotFoundException>(() => _controller.DeleteArtist(artistId));
+            // Act
+            var result = await _controller.DeleteArtist(artistId);
+
+            // Assert
+            var problem = result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status404NotFound);
+            problem.Extensions["code"].Should().Be("not-found");
         }
 
         #endregion
@@ -309,7 +331,9 @@ namespace ArtGallery.WebAPI.Tests
 
             var response = new AddArtistToFavoriteCommandResponse
             {
-                Success = true, IsFavorite = true, Message = "Artist added to favorites successfully"
+                Success = true,
+                IsFavorite = true,
+                Message = "Artist added to favorites successfully"
             };
 
             _mockMediator
@@ -338,7 +362,7 @@ namespace ArtGallery.WebAPI.Tests
         }
 
         [Fact]
-        public async Task AddArtistToFavorites_WithError_ReturnsBadRequest()
+        public async Task AddArtistToFavorites_WithUnknownArtist_ReturnsNotFoundProblem()
         {
             // Arrange
             var artistId = Guid.NewGuid();
@@ -354,7 +378,7 @@ namespace ArtGallery.WebAPI.Tests
                 HttpContext = new DefaultHttpContext { User = claimsPrincipal }
             };
 
-            var response = new AddArtistToFavoriteCommandResponse { Success = false, Message = "Artist not found" };
+            var response = new AddArtistToFavoriteCommandResponse().NotFound("Artist not found");
 
             _mockMediator
                 .Setup(m => m.Send(It.IsAny<AddArtistToFavoriteCommand>(), It.IsAny<CancellationToken>()))
@@ -364,13 +388,9 @@ namespace ArtGallery.WebAPI.Tests
             var result = await _controller.AddArtistToFavorites(artistId);
 
             // Assert
-            var badRequestResult = result.Should().BeOfType<BadRequestObjectResult>().Subject;
-
-            var json = System.Text.Json.JsonSerializer.Serialize(badRequestResult.Value);
-            var resultObj = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json);
-
-            resultObj.Should().ContainKey("message");
-            resultObj["message"].GetString().Should().Be("Artist not found");
+            var problem = result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status404NotFound);
+            problem.Detail.Should().Be("Artist not found");
         }
 
         #endregion

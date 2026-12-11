@@ -153,7 +153,9 @@ public static class TlsCertificateExtensions
 
             var certificateWatcher = new FileSystemWatcher(certificatePath)
             {
-                NotifyFilter = NotifyFilters.LastWrite, Filter = "*.pem", EnableRaisingEvents = true
+                NotifyFilter = NotifyFilters.LastWrite,
+                Filter = "*.pem",
+                EnableRaisingEvents = true
             };
 
             certificateWatcher.Changed += (sender, e) =>

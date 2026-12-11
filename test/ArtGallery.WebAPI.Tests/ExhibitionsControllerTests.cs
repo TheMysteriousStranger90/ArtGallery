@@ -1,19 +1,24 @@
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Exceptions;
 using ArtGallery.Application.Features.Exhibitions.Commands;
 using ArtGallery.Application.Features.Exhibitions.Queries;
-using ArtGallery.Domain.Entities;
+using ArtGallery.Application.Responses;
 using ArtGallery.WebAPI.Controllers;
+using ArtGallery.WebAPI.Errors;
 using FluentAssertions;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 
 namespace ArtGallery.WebAPI.Tests
 {
-    public class ExhibitionsControllerTests
+    public sealed class ExhibitionsControllerTests : IDisposable
     {
+        private readonly ServiceProvider _cacheServices =
+            new ServiceCollection().AddHybridCache().Services.BuildServiceProvider();
         private readonly Mock<IMediator> _mockMediator;
         private readonly Mock<ILogger<ExhibitionsController>> _mockLogger;
         private readonly ExhibitionsController _controller;
@@ -22,8 +27,11 @@ namespace ArtGallery.WebAPI.Tests
         {
             _mockMediator = new Mock<IMediator>();
             _mockLogger = new Mock<ILogger<ExhibitionsController>>();
-            _controller = new ExhibitionsController(_mockMediator.Object, _mockLogger.Object);
+            _controller = new ExhibitionsController(_mockMediator.Object, _mockLogger.Object,
+                _cacheServices.GetRequiredService<HybridCache>());
         }
+
+        public void Dispose() => _cacheServices.Dispose();
 
         #region GetExhibitions
 
@@ -178,7 +186,9 @@ namespace ArtGallery.WebAPI.Tests
             var exhibitionId = Guid.NewGuid();
             var expectedExhibition = new ExhibitionDetailDto
             {
-                Id = exhibitionId, Title = "Test Exhibition", Description = "Exhibition Description"
+                Id = exhibitionId,
+                Title = "Test Exhibition",
+                Description = "Exhibition Description"
             };
 
             _mockMediator
@@ -197,17 +207,22 @@ namespace ArtGallery.WebAPI.Tests
         }
 
         [Fact]
-        public async Task GetExhibitionById_ThrowsNotFoundException_WhenExhibitionNotFound()
+        public async Task GetExhibitionById_ReturnsNotFoundProblem_WhenExhibitionNotFound()
         {
             // Arrange
             var exhibitionId = Guid.NewGuid();
             _mockMediator
                 .Setup(m => m.Send(It.Is<GetExhibitionDetailQuery>(q => q.Id == exhibitionId),
                     It.IsAny<CancellationToken>()))
-                .ThrowsAsync(new Exception(nameof(Exhibition)));
+                .ReturnsAsync((ExhibitionDetailDto?)null);
 
-            // Act & Assert
-            await Assert.ThrowsAsync<NotFoundException>(() => _controller.GetExhibitionById(exhibitionId));
+            // Act
+            var result = await _controller.GetExhibitionById(exhibitionId);
+
+            // Assert
+            var problem = result.Result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status404NotFound);
+            problem.Extensions["code"].Should().Be("not-found");
         }
 
         #endregion
@@ -233,7 +248,9 @@ namespace ArtGallery.WebAPI.Tests
                 Success = true,
                 Exhibition = new ExhibitionDto
                 {
-                    Id = exhibitionId, Title = "New Exhibition", Description = "New Exhibition Description"
+                    Id = exhibitionId,
+                    Title = "New Exhibition",
+                    Description = "New Exhibition Description"
                 }
             };
 
@@ -255,46 +272,49 @@ namespace ArtGallery.WebAPI.Tests
         }
 
         [Fact]
-        public async Task CreateExhibition_ReturnsBadRequest_WhenValidationFails()
+        public async Task CreateExhibition_WithSeveralValidationErrors_ReturnsThemAllInOneProblem()
         {
             // Arrange
             var command = new CreateExhibitionCommand();
 
-            var response = new CreateExhibitionCommandResponse
-            {
-                Success = false,
-                ValidationErrors = new List<string> { "Title is required", "Start date is required" }
-            };
+            var response = new CreateExhibitionCommandResponse()
+                .ValidationFailed(["Title is required", "Start date is required"]);
 
             _mockMediator
                 .Setup(m => m.Send(command, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(response);
 
-            // Act & Assert
-            // Just verify that the mediator was called and we're handling validation errors
-            await Assert.ThrowsAsync<ArgumentException>(() => _controller.CreateExhibition(command));
+            // Act
+            var result = await _controller.CreateExhibition(command);
 
-            // Verify mediator was called with the command
-            _mockMediator.Verify(m => m.Send(command, It.IsAny<CancellationToken>()), Times.Once);
+            // Assert
+            var problem = result.Result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status400BadRequest);
+            problem.Extensions["code"].Should().Be("validation-failed");
+            problem.Should().BeAssignableTo<HttpValidationProblemDetails>()
+                .Which.Errors["Validation"].Should().BeEquivalentTo("Title is required", "Start date is required");
         }
 
         [Fact]
-        public async Task CreateExhibition_ThrowsBadRequestException_WhenCommandFails()
+        public async Task CreateExhibition_WithFailureOfUnknownKind_ReturnsBadRequestProblem()
         {
             // Arrange
             var command = new CreateExhibitionCommand { Title = "New Exhibition" };
 
-            var response = new CreateExhibitionCommandResponse
-            {
-                Success = false, Message = "Failed due to database constraint"
-            };
+            var response = new CreateExhibitionCommandResponse { Success = false, Message = "Exhibition was not created" };
 
             _mockMediator
                 .Setup(m => m.Send(command, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(response);
 
-            // Act & Assert
-            await Assert.ThrowsAsync<BadRequestException>(() => _controller.CreateExhibition(command));
+            // Act
+            var result = await _controller.CreateExhibition(command);
+
+            // Assert
+            var problem = result.Result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status400BadRequest);
+            problem.Extensions["code"].Should().Be("bad-request");
+            problem.Detail.Should().Be("Exhibition was not created");
         }
 
         #endregion
@@ -308,7 +328,9 @@ namespace ArtGallery.WebAPI.Tests
             var exhibitionId = Guid.NewGuid();
             var command = new UpdateExhibitionCommand
             {
-                Id = exhibitionId, Title = "Updated Exhibition", Description = "Updated Description"
+                Id = exhibitionId,
+                Title = "Updated Exhibition",
+                Description = "Updated Description"
             };
 
             var response = new UpdateExhibitionCommandResponse
@@ -316,7 +338,9 @@ namespace ArtGallery.WebAPI.Tests
                 Success = true,
                 Exhibition = new ExhibitionDto
                 {
-                    Id = exhibitionId, Title = "Updated Exhibition", Description = "Updated Description"
+                    Id = exhibitionId,
+                    Title = "Updated Exhibition",
+                    Description = "Updated Description"
                 }
             };
 
@@ -335,7 +359,7 @@ namespace ArtGallery.WebAPI.Tests
         }
 
         [Fact]
-        public async Task UpdateExhibition_ReturnsBadRequest_WhenIdMismatch()
+        public async Task UpdateExhibition_ReturnsBadRequestProblem_WhenIdMismatch()
         {
             // Arrange
             var exhibitionId = Guid.NewGuid();
@@ -346,27 +370,31 @@ namespace ArtGallery.WebAPI.Tests
             var result = await _controller.UpdateExhibition(exhibitionId, command);
 
             // Assert
-            result.Result.Should().BeOfType<BadRequestObjectResult>();
+            var problem = result.Result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status400BadRequest);
+            problem.Extensions["code"].Should().Be("bad-request");
         }
 
         [Fact]
-        public async Task UpdateExhibition_ThrowsNotFoundException_WhenExhibitionNotFound()
+        public async Task UpdateExhibition_ReturnsNotFoundProblem_WhenExhibitionNotFound()
         {
             // Arrange
             var exhibitionId = Guid.NewGuid();
             var command = new UpdateExhibitionCommand { Id = exhibitionId, Title = "Updated Exhibition" };
 
-            var response = new UpdateExhibitionCommandResponse
-            {
-                Success = false, Message = $"{nameof(Exhibition)} not found"
-            };
+            var response = new UpdateExhibitionCommandResponse().NotFound($"Exhibition with ID {exhibitionId} not found.");
 
             _mockMediator
                 .Setup(m => m.Send(command, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(response);
 
-            // Act & Assert
-            await Assert.ThrowsAsync<NotFoundException>(() => _controller.UpdateExhibition(exhibitionId, command));
+            // Act
+            var result = await _controller.UpdateExhibition(exhibitionId, command);
+
+            // Assert
+            var problem = result.Result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status404NotFound);
+            problem.Extensions["code"].Should().Be("not-found");
         }
 
         #endregion
@@ -380,7 +408,8 @@ namespace ArtGallery.WebAPI.Tests
             var exhibitionId = Guid.NewGuid();
             var response = new DeleteExhibitionCommandResponse
             {
-                Success = true, Message = "Exhibition deleted successfully"
+                Success = true,
+                Message = "Exhibition deleted successfully"
             };
 
             _mockMediator
@@ -401,22 +430,24 @@ namespace ArtGallery.WebAPI.Tests
         }
 
         [Fact]
-        public async Task DeleteExhibition_ThrowsNotFoundException_WhenExhibitionNotFound()
+        public async Task DeleteExhibition_ReturnsNotFoundProblem_WhenExhibitionNotFound()
         {
             // Arrange
             var exhibitionId = Guid.NewGuid();
-            var response = new DeleteExhibitionCommandResponse
-            {
-                Success = false, Message = $"{nameof(Exhibition)} not found"
-            };
+            var response = new DeleteExhibitionCommandResponse().NotFound($"Exhibition with ID {exhibitionId} not found.");
 
             _mockMediator
                 .Setup(m => m.Send(It.Is<DeleteExhibitionCommand>(c => c.Id == exhibitionId),
                     It.IsAny<CancellationToken>()))
                 .ReturnsAsync(response);
 
-            // Act & Assert
-            await Assert.ThrowsAsync<NotFoundException>(() => _controller.DeleteExhibition(exhibitionId));
+            // Act
+            var result = await _controller.DeleteExhibition(exhibitionId);
+
+            // Assert
+            var problem = result.Should().BeOfType<ProblemDetailsActionResult>().Subject.Problem;
+            problem.Status.Should().Be(StatusCodes.Status404NotFound);
+            problem.Extensions["code"].Should().Be("not-found");
         }
 
         #endregion

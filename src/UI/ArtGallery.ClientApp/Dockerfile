@@ -1,12 +1,11 @@
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
+COPY ["global.json", "nuget.config", "Directory.Build.props", "Directory.Packages.props", "./"]
 COPY ["src/UI/ArtGallery.ClientApp/ArtGallery.ClientApp.csproj", "src/UI/ArtGallery.ClientApp/"]
-COPY ["Directory.Build.props", "./"]
-COPY ["Directory.Packages.props", "./"]
 RUN dotnet restore "src/UI/ArtGallery.ClientApp/ArtGallery.ClientApp.csproj"
 COPY . .
 WORKDIR "/src/src/UI/ArtGallery.ClientApp"
-RUN dotnet publish -c Release -o /app/publish
+RUN dotnet publish -c Release -o /app/publish --no-restore
 
 FROM nginx:alpine AS final
 COPY --from=build /app/publish/wwwroot /usr/share/nginx/html

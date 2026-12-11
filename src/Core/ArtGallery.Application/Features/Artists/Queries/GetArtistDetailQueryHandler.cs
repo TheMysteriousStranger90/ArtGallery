@@ -1,12 +1,11 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Exceptions;
 using AutoMapper;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Artists.Queries;
 
-public class GetArtistDetailQueryHandler : IRequestHandler<GetArtistDetailQuery, ArtistDetailDto>
+public class GetArtistDetailQueryHandler : IRequestHandler<GetArtistDetailQuery, ArtistDetailDto?>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -17,15 +16,10 @@ public class GetArtistDetailQueryHandler : IRequestHandler<GetArtistDetailQuery,
         _mapper = mapper;
     }
 
-    public async Task<ArtistDetailDto> Handle(GetArtistDetailQuery request, CancellationToken cancellationToken)
+    public async Task<ArtistDetailDto?> Handle(GetArtistDetailQuery request, CancellationToken cancellationToken)
     {
-        var artist = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsAsync(request.Id);
+        var artist = await _unitOfWork.ArtistRepository.GetArtistWithPaintingsAsync(request.Id, cancellationToken);
 
-        if (artist == null)
-        {
-            throw new NotFoundException("Artist not found");
-        }
-
-        return _mapper.Map<ArtistDetailDto>(artist);
+        return artist == null ? null : _mapper.Map<ArtistDetailDto>(artist);
     }
 }

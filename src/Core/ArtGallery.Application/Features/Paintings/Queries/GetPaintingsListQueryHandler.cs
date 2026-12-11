@@ -39,8 +39,8 @@ public class GetPaintingsListQueryHandler : IRequestHandler<GetPaintingsListQuer
         var spec = new PaintingSpecification(paintingParams);
         var countSpec = new PaintingWithFiltersForCountSpecification(paintingParams);
 
-        var paintings = await _unitOfWork.Repository<Painting>().ListAsync(spec);
-        var totalItems = await _unitOfWork.Repository<Painting>().CountAsync(countSpec);
+        var paintings = await _unitOfWork.Repository<Painting>().ListAsync(spec, cancellationToken);
+        var totalItems = await _unitOfWork.Repository<Painting>().CountAsync(countSpec, cancellationToken);
 
         var paintingDtos = _mapper.Map<IReadOnlyList<PaintingDto>>(paintings);
 

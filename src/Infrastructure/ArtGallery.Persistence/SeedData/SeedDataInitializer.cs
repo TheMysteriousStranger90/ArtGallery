@@ -6,6 +6,13 @@ namespace ArtGallery.Persistence.SeedData;
 
 public static class SeedDataInitializer
 {
+    /// <summary>
+    /// Fixed creation timestamp for all seed rows. HasData values must be deterministic: a value such as
+    /// DateTime.UtcNow changes the model on every build, which EF Core 9+ reports as pending model
+    /// changes and refuses to migrate.
+    /// </summary>
+    public static readonly DateTime SeedCreatedDate = new(2025, 3, 20, 0, 0, 0, DateTimeKind.Utc);
+
     public static void ContextSeed(ModelBuilder modelBuilder)
     {
         var russia = new Country
@@ -13,7 +20,7 @@ public static class SeedDataInitializer
             Id = Guid.Parse("8c6aeae0-5c40-4085-8993-7d7b5db21106"),
             Name = "Russia",
             Code = "RU",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var italy = new Country
@@ -21,7 +28,7 @@ public static class SeedDataInitializer
             Id = Guid.Parse("8c6aeae0-5c40-4085-8993-7d7b5db21200"),
             Name = "Italy",
             Code = "IT",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         modelBuilder.Entity<Country>().HasData(russia, italy);
@@ -31,7 +38,7 @@ public static class SeedDataInitializer
             Id = Guid.Parse("9c6aeae0-5c40-4085-8993-7d7b5db21107"),
             Name = "Moscow",
             CountryId = russia.Id,
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var stPetersburg = new City
@@ -39,7 +46,7 @@ public static class SeedDataInitializer
             Id = Guid.Parse("9c6aeae0-5c40-4085-8993-7d7b5db21108"),
             Name = "Saint Petersburg",
             CountryId = russia.Id,
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var florence = new City
@@ -47,7 +54,7 @@ public static class SeedDataInitializer
             Id = Guid.Parse("9c6aeae0-5c40-4085-8993-7d7b5db21201"),
             Name = "Florence",
             CountryId = italy.Id,
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var rome = new City
@@ -55,7 +62,7 @@ public static class SeedDataInitializer
             Id = Guid.Parse("9c6aeae0-5c40-4085-8993-7d7b5db21202"),
             Name = "Rome",
             CountryId = italy.Id,
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         modelBuilder.Entity<City>().HasData(moscow, stPetersburg, florence, rome);
@@ -69,7 +76,7 @@ public static class SeedDataInitializer
             Address = "Lavrushinsky Ln, 10, Moscow, Russia, 119017",
             WebsiteUrl = "https://www.tretyakovgallery.ru/en/",
             CityId = moscow.Id,
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var russianMuseum = new Museum
@@ -81,7 +88,7 @@ public static class SeedDataInitializer
             Address = "Inzhenernaya St, 4, St Petersburg, Russia, 191186",
             WebsiteUrl = "https://rusmuseum.ru/en/",
             CityId = stPetersburg.Id,
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var uffizi = new Museum
@@ -93,7 +100,7 @@ public static class SeedDataInitializer
             Address = "Piazzale degli Uffizi, 6, 50122 Firenze FI, Italy",
             WebsiteUrl = "https://www.uffizi.it/en",
             CityId = florence.Id,
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var vaticanMuseum = new Museum
@@ -105,7 +112,7 @@ public static class SeedDataInitializer
             Address = "00120 Vatican City",
             WebsiteUrl = "https://www.museivaticani.va/",
             CityId = rome.Id,
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         modelBuilder.Entity<Museum>().HasData(tretyakovGallery, russianMuseum, uffizi, vaticanMuseum);
@@ -115,7 +122,7 @@ public static class SeedDataInitializer
             Id = Guid.Parse("cc6aeae0-5c40-4085-8993-7d7b5db21111"),
             Name = "Mythological Art",
             Description = "Art depicting scenes from mythology or folklore",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var landscape = new Genre
@@ -123,7 +130,7 @@ public static class SeedDataInitializer
             Id = Guid.Parse("cc6aeae0-5c40-4085-8993-7d7b5db21112"),
             Name = "Landscape",
             Description = "Art depicting natural scenery, such as mountains, valleys, trees, rivers, and forests",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var seascape = new Genre
@@ -131,7 +138,7 @@ public static class SeedDataInitializer
             Id = Guid.Parse("cc6aeae0-5c40-4085-8993-7d7b5db21113"),
             Name = "Seascape",
             Description = "Art depicting the sea or maritime scenes",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var symbolism = new Genre
@@ -139,7 +146,7 @@ public static class SeedDataInitializer
             Id = Guid.Parse("cc6aeae0-5c40-4085-8993-7d7b5db21114"),
             Name = "Symbolism",
             Description = "Art that emphasizes the expression of ideas through symbols",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var renaissance = new Genre
@@ -148,7 +155,7 @@ public static class SeedDataInitializer
             Name = "Renaissance",
             Description =
                 "Art from the Renaissance period characterized by realistic depiction and classical themes",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var religious = new Genre
@@ -156,7 +163,7 @@ public static class SeedDataInitializer
             Id = Guid.Parse("cc6aeae0-5c40-4085-8993-7d7b5db21206"),
             Name = "Religious Art",
             Description = "Art depicting religious themes and biblical scenes",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var portrait = new Genre
@@ -164,7 +171,7 @@ public static class SeedDataInitializer
             Id = Guid.Parse("cc6aeae0-5c40-4085-8993-7d7b5db21207"),
             Name = "Portrait",
             Description = "Art depicting individual persons or groups of people",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         modelBuilder.Entity<Genre>()
@@ -177,67 +184,67 @@ public static class SeedDataInitializer
             {
                 Id = Guid.Parse("dc6aeae0-5c40-4085-8993-7d7b5db21115"),
                 Name = "Russian Art",
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Tag
             {
                 Id = Guid.Parse("dc6aeae0-5c40-4085-8993-7d7b5db21116"),
                 Name = "19th Century",
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Tag
             {
                 Id = Guid.Parse("dc6aeae0-5c40-4085-8993-7d7b5db21117"),
                 Name = "Early 20th Century",
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Tag
             {
                 Id = Guid.Parse("dc6aeae0-5c40-4085-8993-7d7b5db21118"),
                 Name = "Romanticism",
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Tag
             {
                 Id = Guid.Parse("dc6aeae0-5c40-4085-8993-7d7b5db21119"),
                 Name = "Folklore",
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Tag
             {
                 Id = Guid.Parse("dc6aeae0-5c40-4085-8993-7d7b5db21120"),
                 Name = "Sea",
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Tag
             {
                 Id = Guid.Parse("dc6aeae0-5c40-4085-8993-7d7b5db21121"),
                 Name = "Spring",
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Tag
             {
                 Id = Guid.Parse("dc6aeae0-5c40-4085-8993-7d7b5db21208"),
                 Name = "Italian Art",
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Tag
             {
                 Id = Guid.Parse("dc6aeae0-5c40-4085-8993-7d7b5db21209"),
                 Name = "Renaissance",
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Tag
             {
                 Id = Guid.Parse("dc6aeae0-5c40-4085-8993-7d7b5db21210"),
                 Name = "Classical",
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Tag
             {
                 Id = Guid.Parse("dc6aeae0-5c40-4085-8993-7d7b5db21211"),
                 Name = "Baroque",
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             }
         };
 
@@ -252,7 +259,7 @@ public static class SeedDataInitializer
             BirthDate = new DateTime(1848, 5, 15),
             DeathDate = new DateTime(1926, 7, 23),
             Nationality = "Russian",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var vrubel = new Artist
@@ -263,7 +270,7 @@ public static class SeedDataInitializer
             BirthDate = new DateTime(1856, 3, 17),
             DeathDate = new DateTime(1910, 4, 14),
             Nationality = "Russian",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var aivazovsky = new Artist
@@ -274,7 +281,7 @@ public static class SeedDataInitializer
             BirthDate = new DateTime(1817, 7, 29),
             DeathDate = new DateTime(1900, 5, 5),
             Nationality = "Russian",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var savrasov = new Artist
@@ -285,7 +292,7 @@ public static class SeedDataInitializer
             BirthDate = new DateTime(1830, 5, 24),
             DeathDate = new DateTime(1897, 10, 8),
             Nationality = "Russian",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         // Italian Artists
@@ -297,7 +304,7 @@ public static class SeedDataInitializer
             BirthDate = new DateTime(1452, 4, 15),
             DeathDate = new DateTime(1519, 5, 2),
             Nationality = "Italian",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var michelangelo = new Artist
@@ -308,7 +315,7 @@ public static class SeedDataInitializer
             BirthDate = new DateTime(1475, 3, 6),
             DeathDate = new DateTime(1564, 2, 18),
             Nationality = "Italian",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var botticelli = new Artist
@@ -319,7 +326,7 @@ public static class SeedDataInitializer
             BirthDate = new DateTime(1445, 3, 1),
             DeathDate = new DateTime(1510, 5, 17),
             Nationality = "Italian",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         var caravaggio = new Artist
@@ -330,7 +337,7 @@ public static class SeedDataInitializer
             BirthDate = new DateTime(1571, 9, 29),
             DeathDate = new DateTime(1610, 7, 18),
             Nationality = "Italian",
-            CreatedDate = DateTime.UtcNow
+            CreatedDate = SeedCreatedDate
         };
 
         modelBuilder.Entity<Artist>().HasData(vasnetsov, vrubel, aivazovsky, savrasov, daVinci, michelangelo,
@@ -347,7 +354,7 @@ public static class SeedDataInitializer
                 ShortDescription = "One of the key figures in the Russian revivalist movement",
                 References = "Korotkevich, V.N. Viktor Vasnetsov: The Artist's Work. Leningrad, 1962.",
                 ArtistId = vasnetsov.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Biography
             {
@@ -357,7 +364,7 @@ public static class SeedDataInitializer
                 ShortDescription = "A Russian symbolist painter known for his unusual style and technique",
                 References = "Gomberg-Verzhbinskaia, E.P. Vrubel. Moscow, 1959.",
                 ArtistId = vrubel.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Biography
             {
@@ -368,7 +375,7 @@ public static class SeedDataInitializer
                 References =
                     "Caffiero, G., Samarine, I. Seas, Cities & Dreams: The Paintings of Ivan Aivazovsky. London, 2000.",
                 ArtistId = aivazovsky.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Biography
             {
@@ -378,7 +385,7 @@ public static class SeedDataInitializer
                 ShortDescription = "Founder of the lyrical landscape style in Russian painting",
                 References = "Novouspensky, N. Alexei Savrasov. Leningrad, 1982.",
                 ArtistId = savrasov.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             // Italian Artists Biographies
             new Biography
@@ -389,7 +396,7 @@ public static class SeedDataInitializer
                 ShortDescription = "Renaissance polymath and painter of the Mona Lisa",
                 References = "Kemp, Martin. Leonardo da Vinci: The Marvellous Works of Nature and Man. Oxford, 2006.",
                 ArtistId = daVinci.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Biography
             {
@@ -399,7 +406,7 @@ public static class SeedDataInitializer
                 ShortDescription = "Renaissance master sculptor and painter of the Sistine Chapel",
                 References = "Wallace, William E. Michelangelo: The Artist, the Man and His Times. Cambridge, 2010.",
                 ArtistId = michelangelo.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Biography
             {
@@ -409,7 +416,7 @@ public static class SeedDataInitializer
                 ShortDescription = "Early Renaissance painter famous for The Birth of Venus",
                 References = "Lightbown, Ronald. Sandro Botticelli: Life and Work. London, 1989.",
                 ArtistId = botticelli.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Biography
             {
@@ -419,7 +426,7 @@ public static class SeedDataInitializer
                 ShortDescription = "Baroque painter renowned for his revolutionary use of light and shadow",
                 References = "Langdon, Helen. Caravaggio: A Life. New York, 1998.",
                 ArtistId = caravaggio.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             }
         };
 
@@ -436,7 +443,7 @@ public static class SeedDataInitializer
                 IsMain = true,
                 PublicId = "artist_vasnetsov",
                 ArtistId = vasnetsov.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new ArtistImage
             {
@@ -446,7 +453,7 @@ public static class SeedDataInitializer
                 IsMain = true,
                 PublicId = "artist_vrubel",
                 ArtistId = vrubel.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new ArtistImage
             {
@@ -456,7 +463,7 @@ public static class SeedDataInitializer
                 IsMain = true,
                 PublicId = "artist_aivazovsky",
                 ArtistId = aivazovsky.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new ArtistImage
             {
@@ -465,7 +472,7 @@ public static class SeedDataInitializer
                 IsMain = true,
                 PublicId = "artist_savrasov",
                 ArtistId = savrasov.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             // Italian Artists Images
             new ArtistImage
@@ -476,7 +483,7 @@ public static class SeedDataInitializer
                 IsMain = true,
                 PublicId = "artist_davinci",
                 ArtistId = daVinci.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new ArtistImage
             {
@@ -486,7 +493,7 @@ public static class SeedDataInitializer
                 IsMain = true,
                 PublicId = "artist_michelangelo",
                 ArtistId = michelangelo.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new ArtistImage
             {
@@ -496,7 +503,7 @@ public static class SeedDataInitializer
                 IsMain = true,
                 PublicId = "artist_botticelli",
                 ArtistId = botticelli.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new ArtistImage
             {
@@ -506,7 +513,7 @@ public static class SeedDataInitializer
                 IsMain = true,
                 PublicId = "artist_caravaggio",
                 ArtistId = caravaggio.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             }
         };
 
@@ -531,7 +538,7 @@ public static class SeedDataInitializer
                 ArtistId = vasnetsov.Id,
                 GenreId = mythological.Id,
                 MuseumId = tretyakovGallery.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Painting
             {
@@ -547,7 +554,7 @@ public static class SeedDataInitializer
                 ArtistId = vasnetsov.Id,
                 GenreId = mythological.Id,
                 MuseumId = tretyakovGallery.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Painting
             {
@@ -563,7 +570,7 @@ public static class SeedDataInitializer
                 ArtistId = vrubel.Id,
                 GenreId = symbolism.Id,
                 MuseumId = tretyakovGallery.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Painting
             {
@@ -579,7 +586,7 @@ public static class SeedDataInitializer
                 ArtistId = vrubel.Id,
                 GenreId = symbolism.Id,
                 MuseumId = tretyakovGallery.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Painting
             {
@@ -596,7 +603,7 @@ public static class SeedDataInitializer
                 ArtistId = aivazovsky.Id,
                 GenreId = seascape.Id,
                 MuseumId = russianMuseum.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Painting
             {
@@ -613,7 +620,7 @@ public static class SeedDataInitializer
                 ArtistId = aivazovsky.Id,
                 GenreId = seascape.Id,
                 MuseumId = russianMuseum.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Painting
             {
@@ -629,7 +636,7 @@ public static class SeedDataInitializer
                 ArtistId = savrasov.Id,
                 GenreId = landscape.Id,
                 MuseumId = tretyakovGallery.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Painting
             {
@@ -646,7 +653,7 @@ public static class SeedDataInitializer
                 ArtistId = savrasov.Id,
                 GenreId = landscape.Id,
                 MuseumId = tretyakovGallery.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
 
             // Italian paintings
@@ -666,7 +673,7 @@ public static class SeedDataInitializer
                 ArtistId = daVinci.Id,
                 GenreId = portrait.Id,
                 MuseumId = uffizi.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Painting
             {
@@ -683,7 +690,7 @@ public static class SeedDataInitializer
                 ArtistId = daVinci.Id,
                 GenreId = religious.Id,
                 MuseumId = uffizi.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
 
             // Michelangelo
@@ -701,7 +708,7 @@ public static class SeedDataInitializer
                 ArtistId = michelangelo.Id,
                 GenreId = religious.Id,
                 MuseumId = vaticanMuseum.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Painting
             {
@@ -718,7 +725,7 @@ public static class SeedDataInitializer
                 ArtistId = michelangelo.Id,
                 GenreId = religious.Id,
                 MuseumId = vaticanMuseum.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
 
             // Botticelli
@@ -737,7 +744,7 @@ public static class SeedDataInitializer
                 ArtistId = botticelli.Id,
                 GenreId = mythological.Id,
                 MuseumId = uffizi.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Painting
             {
@@ -754,7 +761,7 @@ public static class SeedDataInitializer
                 ArtistId = botticelli.Id,
                 GenreId = mythological.Id,
                 MuseumId = uffizi.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
 
             // Caravaggio
@@ -773,7 +780,7 @@ public static class SeedDataInitializer
                 ArtistId = caravaggio.Id,
                 GenreId = religious.Id,
                 MuseumId = vaticanMuseum.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new Painting
             {
@@ -790,7 +797,7 @@ public static class SeedDataInitializer
                 ArtistId = caravaggio.Id,
                 GenreId = religious.Id,
                 MuseumId = vaticanMuseum.Id,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             }
         };
 
@@ -805,21 +812,21 @@ public static class SeedDataInitializer
                 Id = Guid.Parse("2c6aeae0-5c40-4085-8993-7d7b5db21142"),
                 PaintingId = paintings[0].Id, // Bogatyrs
                 TagId = tags[0].Id, // Russian Art
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new PaintingTag
             {
                 Id = Guid.Parse("2c6aeae0-5c40-4085-8993-7d7b5db21143"),
                 PaintingId = paintings[0].Id, // Bogatyrs
                 TagId = tags[1].Id, // 19th Century
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new PaintingTag
             {
                 Id = Guid.Parse("2c6aeae0-5c40-4085-8993-7d7b5db21144"),
                 PaintingId = paintings[0].Id, // Bogatyrs
                 TagId = tags[4].Id, // Folklore
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
 
             // Italian painting tags
@@ -829,21 +836,21 @@ public static class SeedDataInitializer
                 Id = Guid.Parse("2c6aeae0-5c40-4085-8993-7d7b5db21232"),
                 PaintingId = paintings[8].Id, // Mona Lisa
                 TagId = tags[7].Id, // Italian Art
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new PaintingTag
             {
                 Id = Guid.Parse("2c6aeae0-5c40-4085-8993-7d7b5db21233"),
                 PaintingId = paintings[8].Id, // Mona Lisa
                 TagId = tags[8].Id, // Renaissance
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new PaintingTag
             {
                 Id = Guid.Parse("2c6aeae0-5c40-4085-8993-7d7b5db21234"),
                 PaintingId = paintings[8].Id, // Mona Lisa
                 TagId = tags[9].Id, // Classical
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
 
             // Botticelli - Birth of Venus
@@ -852,14 +859,14 @@ public static class SeedDataInitializer
                 Id = Guid.Parse("2c6aeae0-5c40-4085-8993-7d7b5db21235"),
                 PaintingId = paintings[12].Id, // Birth of Venus
                 TagId = tags[7].Id, // Italian Art
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new PaintingTag
             {
                 Id = Guid.Parse("2c6aeae0-5c40-4085-8993-7d7b5db21236"),
                 PaintingId = paintings[12].Id, // Birth of Venus
                 TagId = tags[8].Id, // Renaissance
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
 
             // Caravaggio - The Calling of Saint Matthew
@@ -868,14 +875,14 @@ public static class SeedDataInitializer
                 Id = Guid.Parse("2c6aeae0-5c40-4085-8993-7d7b5db21237"),
                 PaintingId = paintings[14].Id, // The Calling of Saint Matthew
                 TagId = tags[7].Id, // Italian Art
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             },
             new PaintingTag
             {
                 Id = Guid.Parse("2c6aeae0-5c40-4085-8993-7d7b5db21238"),
                 PaintingId = paintings[14].Id, // The Calling of Saint Matthew
                 TagId = tags[10].Id, // Baroque
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = SeedCreatedDate
             }
         };
 

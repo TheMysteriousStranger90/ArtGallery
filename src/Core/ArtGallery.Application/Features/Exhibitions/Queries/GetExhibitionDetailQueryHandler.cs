@@ -1,12 +1,11 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
-using ArtGallery.Domain.Entities;
 using AutoMapper;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Exhibitions.Queries;
 
-public class GetExhibitionDetailQueryHandler : IRequestHandler<GetExhibitionDetailQuery, ExhibitionDetailDto>
+public class GetExhibitionDetailQueryHandler : IRequestHandler<GetExhibitionDetailQuery, ExhibitionDetailDto?>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -17,15 +16,12 @@ public class GetExhibitionDetailQueryHandler : IRequestHandler<GetExhibitionDeta
         _mapper = mapper;
     }
 
-    public async Task<ExhibitionDetailDto> Handle(GetExhibitionDetailQuery request, CancellationToken cancellationToken)
+    public async Task<ExhibitionDetailDto?> Handle(GetExhibitionDetailQuery request,
+        CancellationToken cancellationToken)
     {
-        var exhibition = await _unitOfWork.ExhibitionRepository.GetExhibitionWithPaintingsAsync(request.Id);
+        var exhibition = await _unitOfWork.ExhibitionRepository.GetExhibitionWithPaintingsAsync(request.Id,
+            cancellationToken);
 
-        if (exhibition == null)
-        {
-            throw new Exception(nameof(Exhibition));
-        }
-
-        return _mapper.Map<ExhibitionDetailDto>(exhibition);
+        return exhibition == null ? null : _mapper.Map<ExhibitionDetailDto>(exhibition);
     }
 }

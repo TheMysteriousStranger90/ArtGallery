@@ -1,45 +1,49 @@
 namespace ArtGallery.WebAPI.Errors;
 
-public class ErrorNotifier : IErrorNotifier
+/// <summary>
+/// Posts an alert about an unexpected error to the webhook in <c>Monitoring:AlertWebhook</c>.
+/// Without a webhook it does nothing.
+/// </summary>
+public sealed class ErrorNotifier(
+    IConfiguration configuration,
+    IHttpClientFactory httpClientFactory,
+    TimeProvider timeProvider,
+    ILogger<ErrorNotifier> logger) : IErrorNotifier
 {
-    private readonly HttpClient _httpClient;
-    private readonly string? _webhookUrl;
-    private readonly Serilog.ILogger _logger;
+    public const string HttpClientName = "error-alerts";
 
-    public ErrorNotifier(IConfiguration configuration, Serilog.ILogger logger)
-    {
-        _httpClient = new HttpClient();
-        _webhookUrl = configuration["Monitoring:AlertWebhook"];
-        _logger = logger;
-    }
+    private readonly string? _webhookUrl = configuration["Monitoring:AlertWebhook"];
 
     public async Task NotifyErrorAsync(Exception exception, string context, object? additionalData = null)
     {
+        if (string.IsNullOrEmpty(_webhookUrl))
+        {
+            logger.LogDebug("No alert webhook configured; skipping the alert for {Context}", context);
+            return;
+        }
+
+        var alert = new
+        {
+            Application = "ArtGalleryAPI",
+            Context = context,
+            ErrorMessage = exception.Message,
+            exception.StackTrace,
+            AdditionalData = additionalData,
+            Timestamp = timeProvider.GetUtcNow()
+        };
+
         try
         {
-            if (string.IsNullOrEmpty(_webhookUrl))
-            {
-                _logger.Warning("No alert webhook configured. Skipping alert notification.");
-                return;
-            }
+            using var response = await httpClientFactory.CreateClient(HttpClientName)
+                .PostAsJsonAsync(_webhookUrl, alert);
+            response.EnsureSuccessStatusCode();
 
-            var alert = new
-            {
-                Application = "ArtGalleryAPI",
-                Context = context,
-                ErrorMessage = exception.Message,
-                StackTrace = exception.StackTrace,
-                AdditionalData = additionalData,
-                Timestamp = DateTime.UtcNow
-            };
-
-            await _httpClient.PostAsJsonAsync(_webhookUrl, alert);
-
-            _logger.Information("Error alert notification sent for {Context}", context);
+            logger.LogInformation("Error alert sent for {Context}", context);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            _logger.Error(ex, "Failed to send error alert notification");
+            // An alert that cannot be delivered must not fail the request that triggered it.
+            logger.LogError(ex, "Failed to send the error alert for {Context}", context);
         }
     }
 }

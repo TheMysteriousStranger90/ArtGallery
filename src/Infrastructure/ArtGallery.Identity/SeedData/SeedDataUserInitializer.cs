@@ -6,19 +6,25 @@ namespace ArtGallery.Identity.SeedData;
 
 public static class SeedDataUserInitializer
 {
-    public static async Task Initialize(IServiceProvider serviceProvider)
+    /// <summary>
+    /// Configuration flag that enables the demo accounts outside the Development environment.
+    /// </summary>
+    public const string DemoUsersConfigurationKey = "Seed:DemoUsers";
+
+    /// <summary>
+    /// Creates the application roles. The demo accounts (with well-known passwords, including an
+    /// administrator) are created only when <paramref name="seedDemoUsers"/> is true.
+    /// </summary>
+    public static async Task InitializeAsync(IServiceProvider serviceProvider, bool seedDemoUsers)
     {
-        try
+        var roleManager = serviceProvider.GetRequiredService<RoleManager<AppRole>>();
+        await SeedRolesAsync(roleManager);
+
+        if (seedDemoUsers)
         {
             var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var roleManager = serviceProvider.GetRequiredService<RoleManager<AppRole>>();
-
-            await SeedRolesAsync(roleManager);
-            await SeedUsersAsync(userManager);
-        }
-        catch (Exception)
-        {
-            throw;
+            var now = serviceProvider.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
+            await SeedUsersAsync(userManager, now);
         }
     }
 
@@ -37,7 +43,7 @@ public static class SeedDataUserInitializer
         }
     }
 
-    private static async Task SeedUsersAsync(UserManager<ApplicationUser> userManager)
+    private static async Task SeedUsersAsync(UserManager<ApplicationUser> userManager, DateTime now)
     {
         var users = new List<(ApplicationUser User, string Password, string Role)>
         {
@@ -50,7 +56,7 @@ public static class SeedDataUserInitializer
                     FirstName = "System",
                     LastName = "Administrator",
                     EmailConfirmed = true,
-                    Created = DateTime.UtcNow
+                    Created = now
                 },
                 "Admin@123!",
                 "Administrator"
@@ -65,7 +71,7 @@ public static class SeedDataUserInitializer
                     FirstName = "Art",
                     LastName = "Curator",
                     EmailConfirmed = true,
-                    Created = DateTime.UtcNow
+                    Created = now
                 },
                 "Curator@123!",
                 "Moderator"
@@ -80,7 +86,7 @@ public static class SeedDataUserInitializer
                     FirstName = "Maria",
                     LastName = "Rodriguez",
                     EmailConfirmed = true,
-                    Created = DateTime.UtcNow
+                    Created = now
                 },
                 "User@123!",
                 "User"
@@ -95,7 +101,7 @@ public static class SeedDataUserInitializer
                     FirstName = "Alexander",
                     LastName = "Chen",
                     EmailConfirmed = true,
-                    Created = DateTime.UtcNow
+                    Created = now
                 },
                 "User@123!",
                 "User"
@@ -110,7 +116,7 @@ public static class SeedDataUserInitializer
                     FirstName = "Sophia",
                     LastName = "Petrov",
                     EmailConfirmed = true,
-                    Created = DateTime.UtcNow
+                    Created = now
                 },
                 "User@123!",
                 "User"

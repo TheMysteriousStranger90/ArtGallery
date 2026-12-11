@@ -1,4 +1,5 @@
 using ArtGallery.Application.Contracts;
+using ArtGallery.Application.Responses;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Paintings.Commands;
@@ -19,39 +20,17 @@ public class
     {
         var response = new AddPaintingToFavoriteCommandResponse();
 
-        try
+        var painting = await _unitOfWork.PaintingRepository.GetByIdAsync(request.PaintingId, cancellationToken);
+        if (painting == null)
         {
-            //var painting = await _unitOfWork.Repository<Painting>().GetByIdAsync(request.PaintingId);
-            var painting = await _unitOfWork.PaintingRepository.GetPaintingWithDetailsAsync(request.PaintingId);
-            if (painting == null)
-            {
-                response.Success = false;
-                response.Message = $"Painting with ID {request.PaintingId} not found";
-                return response;
-            }
-
-            var result = await _unitOfWork.UserFavoritesRepository.AddFavoritePaintingAsync(
-                request.UserId!, request.PaintingId);
-
-            if (result)
-            {
-                response.Success = true;
-                response.IsFavorite = true;
-                response.Message = "Painting added to favorites successfully";
-            }
-            else
-            {
-                response.Success = true;
-                response.IsFavorite = true;
-                response.Message = "Painting was already in favorites";
-            }
-        }
-        catch (Exception ex)
-        {
-            response.Success = false;
-            response.Message = $"An error occurred while adding the painting to favorites: {ex.Message}";
+            return response.NotFound($"Painting with ID {request.PaintingId} not found.");
         }
 
+        var added = await _unitOfWork.UserFavoritesRepository.AddFavoritePaintingAsync(
+            request.UserId!, request.PaintingId, cancellationToken);
+
+        response.IsFavorite = true;
+        response.Message = added ? "Painting added to favorites successfully" : "Painting was already in favorites";
         return response;
     }
 }

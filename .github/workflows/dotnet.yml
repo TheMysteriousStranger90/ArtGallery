@@ -13,36 +13,36 @@ jobs:
     
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0  # Fetches all history for GitVersion
       
       # .NET Setup and Build Steps
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v4
+      - name: Setup .NET (SDK from global.json)
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '8.0.x'
+          global-json-file: global.json
           
       - name: Restore dependencies
-        run: dotnet restore
+        run: dotnet restore ArtGallery.slnx
         
       - name: Build solution
-        run: dotnet build --configuration Release --no-restore
+        run: dotnet build ArtGallery.slnx --configuration Release --no-restore
       
       # Run Tests
       - name: Run unit tests
-        run: dotnet test --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --results-directory ./TestResults
+        run: dotnet test ArtGallery.slnx --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --results-directory ./TestResults
       
       # Code Coverage Report
       - name: Generate code coverage report
-        uses: danielpalme/ReportGenerator-GitHub-Action@5.2.0
+        uses: danielpalme/ReportGenerator-GitHub-Action@5.6.3
         with:
           reports: './TestResults/**/coverage.cobertura.xml'
           targetdir: './CoverageReport'
           reporttypes: 'HtmlInline_AzurePipelines;Cobertura'
           
       - name: Upload code coverage results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: code-coverage-report
           path: './CoverageReport'
@@ -57,10 +57,13 @@ jobs:
       
       # Docker Setup and Build
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
       
+      # Images are pushed (and deploy.yml may roll them out) only for commits pushed to master,
+      # never for pull requests.
       - name: Login to Docker Hub
-        uses: docker/login-action@v3
+        if: github.event_name == 'push'
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
@@ -85,15 +88,16 @@ jobs:
           
           # Use 'docker compose' instead of 'docker-compose'
           docker compose -f docker-compose.github.yml build
-          docker compose -f docker-compose.github.yml push
+          if [ "${{ github.event_name }}" = "push" ]; then
+            docker compose -f docker-compose.github.yml push
+          fi
       
-      # Check for SQL migrations
-      - name: Check for pending migrations
+      # Fail when an entity change has no migration (the EfModelTests integration tests check the same at runtime)
+      - name: Check for pending EF Core model changes
         run: |
-          # Install EF Core tools if not present
-          dotnet tool install --global dotnet-ef || true
-          # Check migrations
-          dotnet ef migrations list --project src/Infrastructure/ArtGallery.Persistence --startup-project src/API/ArtGallery.WebAPI || echo "No migrations found or EF tools not configured"
+          dotnet tool install --global dotnet-ef --version 10.0.16
+          dotnet ef migrations has-pending-model-changes --project src/Infrastructure/ArtGallery.Persistence --startup-project src/API/ArtGallery.WebAPI --context ArtGalleryDbContext --configuration Release --no-build
+          dotnet ef migrations has-pending-model-changes --project src/Infrastructure/ArtGallery.Identity --startup-project src/API/ArtGallery.WebAPI --context ArtGalleryIdentityDbContext --configuration Release --no-build
       
       # Output Build Information
       - name: Add build summary
@@ -108,7 +112,7 @@ jobs:
       # Upload deployment artifact
       - name: Upload deployment artifact
         if: success() && github.event_name == 'push' && github.ref == 'refs/heads/master'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: webapp
           path: ./publish

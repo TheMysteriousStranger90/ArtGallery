@@ -179,7 +179,7 @@
 </div>
 
 @code {
-    [SupplyParameterFromForm] private LoginViewModel loginViewModel { get; set; } = new();
+    private LoginViewModel loginViewModel { get; set; } = new();
 
     private bool isMicrosoftLoading;
 
@@ -256,11 +256,11 @@
     }
 
     [JSInvokable]
-    public async Task OnMicrosoftAuthSuccess(string accessToken)
+    public async Task OnMicrosoftAuthSuccess(string idToken)
     {
         try
         {
-            var success = await AuthService.MicrosoftAuthAsync(accessToken, loginViewModel.ReturnUrl);
+            var success = await AuthService.MicrosoftAuthAsync(idToken, loginViewModel.ReturnUrl);
 
             if (success)
             {

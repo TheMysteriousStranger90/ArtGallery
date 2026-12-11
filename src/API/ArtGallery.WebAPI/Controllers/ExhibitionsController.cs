@@ -1,12 +1,13 @@
 using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Exceptions;
 using ArtGallery.Application.Features.Exhibitions.Commands;
 using ArtGallery.Application.Features.Exhibitions.Queries;
-using ArtGallery.Domain.Entities;
+using ArtGallery.WebAPI.Caching;
+using ArtGallery.WebAPI.Errors;
 using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace ArtGallery.WebAPI.Controllers;
 
@@ -18,26 +19,31 @@ public class ExhibitionsController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly ILogger<ExhibitionsController> _logger;
+    private readonly HybridCache _cache;
 
-    public ExhibitionsController(IMediator mediator, ILogger<ExhibitionsController> logger)
+    public ExhibitionsController(IMediator mediator, ILogger<ExhibitionsController> logger, HybridCache cache)
     {
         _mediator = mediator;
         _logger = logger;
+        _cache = cache;
     }
 
     /// <summary>
     /// Get all exhibitions with optional museum filter
     /// </summary>
     /// <param name="museumId">Optional filter by museum ID</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>List of exhibitions</returns>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(List<ExhibitionDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<ExhibitionDto>>> GetExhibitions([FromQuery] Guid? museumId = null)
+    public async Task<ActionResult<List<ExhibitionDto>>> GetExhibitions([FromQuery] Guid? museumId = null,
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting all exhibitions with museumId filter: {MuseumId}", museumId);
 
         var query = new GetExhibitionsListQuery { MuseumId = museumId };
-        var result = await _mediator.Send(query);
+        var result = await _mediator.Send(query, cancellationToken);
 
         return Ok(result);
     }
@@ -47,13 +53,15 @@ public class ExhibitionsController : ControllerBase
     /// </summary>
     /// <returns>List of current exhibitions</returns>
     [HttpGet("current")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(List<ExhibitionDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<ExhibitionDto>>> GetCurrentExhibitions()
+    public async Task<ActionResult<List<ExhibitionDto>>> GetCurrentExhibitions(
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting current exhibitions");
 
         var query = new GetCurrentExhibitionsQuery();
-        var result = await _mediator.Send(query);
+        var result = await _mediator.Send(query, cancellationToken);
 
         return Ok(result);
     }
@@ -63,13 +71,15 @@ public class ExhibitionsController : ControllerBase
     /// </summary>
     /// <returns>List of past exhibitions</returns>
     [HttpGet("past")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(List<ExhibitionDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<ExhibitionDto>>> GetPastExhibitions()
+    public async Task<ActionResult<List<ExhibitionDto>>> GetPastExhibitions(
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting past exhibitions");
 
         var query = new GetPastExhibitionsQuery();
-        var result = await _mediator.Send(query);
+        var result = await _mediator.Send(query, cancellationToken);
 
         return Ok(result);
     }
@@ -79,13 +89,15 @@ public class ExhibitionsController : ControllerBase
     /// </summary>
     /// <returns>List of upcoming exhibitions</returns>
     [HttpGet("upcoming")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(List<ExhibitionDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<ExhibitionDto>>> GetUpcomingExhibitions()
+    public async Task<ActionResult<List<ExhibitionDto>>> GetUpcomingExhibitions(
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting upcoming exhibitions");
 
         var query = new GetUpcomingExhibitionsQuery();
-        var result = await _mediator.Send(query);
+        var result = await _mediator.Send(query, cancellationToken);
 
         return Ok(result);
     }
@@ -94,59 +106,48 @@ public class ExhibitionsController : ControllerBase
     /// Get details of a specific exhibition
     /// </summary>
     /// <param name="id">Exhibition ID</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Exhibition details with associated paintings</returns>
     [HttpGet("{id}")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(ExhibitionDetailDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ExhibitionDetailDto>> GetExhibitionById(Guid id)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ExhibitionDetailDto>> GetExhibitionById(Guid id,
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting exhibition details for ID: {ExhibitionId}", id);
 
-        try
-        {
-            var query = new GetExhibitionDetailQuery { Id = id };
-            var result = await _mediator.Send(query);
-            return Ok(result);
-        }
-        catch (Exception ex) when (ex.Message == nameof(Exhibition))
-        {
-            throw new NotFoundException($"Exhibition with ID {id} not found");
-        }
+        var result = await _mediator.Send(new GetExhibitionDetailQuery { Id = id }, cancellationToken);
+
+        return result is null ? ProblemResults.NotFound($"Exhibition with ID {id} not found.") : Ok(result);
     }
 
     /// <summary>
     /// Create a new exhibition
     /// </summary>
     /// <param name="command">Exhibition data</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Created exhibition details</returns>
     [HttpPost]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(typeof(ExhibitionDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<ExhibitionDto>> CreateExhibition([FromBody] CreateExhibitionCommand command)
+    public async Task<ActionResult<ExhibitionDto>> CreateExhibition([FromBody] CreateExhibitionCommand command,
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Creating new exhibition: {Title}", command.Title);
 
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(command, cancellationToken);
 
         if (!response.Success)
         {
-            if (response.ValidationErrors?.Count > 0)
-            {
-                var problemDetails = new ValidationProblemDetails();
-                foreach (var error in response.ValidationErrors)
-                {
-                    problemDetails.Errors.Add("Validation", new[] { error });
-                }
-
-                return BadRequest(problemDetails);
-            }
-
-            throw new BadRequestException(response.Message ?? "Failed to create exhibition");
+            return ProblemResults.From(response);
         }
 
+        // A new exhibition may already list paintings.
+        await InvalidatePaintingsCacheAsync();
         return CreatedAtAction(nameof(GetExhibitionById), new { id = response.Exhibition!.Id }, response.Exhibition);
     }
 
@@ -155,46 +156,33 @@ public class ExhibitionsController : ControllerBase
     /// </summary>
     /// <param name="id">Exhibition ID</param>
     /// <param name="command">Updated exhibition data</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Updated exhibition details</returns>
     [HttpPut("{id}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(typeof(ExhibitionDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<ExhibitionDto>> UpdateExhibition(Guid id, [FromBody] UpdateExhibitionCommand command)
+    public async Task<ActionResult<ExhibitionDto>> UpdateExhibition(Guid id, [FromBody] UpdateExhibitionCommand command,
+        CancellationToken cancellationToken = default)
     {
         if (id != command.Id)
         {
-            return BadRequest("The ID in the URL must match the ID in the request body");
+            return ProblemResults.BadRequest("The ID in the URL must match the ID in the request body.");
         }
 
         _logger.LogInformation("Updating exhibition with ID: {ExhibitionId}", id);
 
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(command, cancellationToken);
 
         if (!response.Success)
         {
-            if (response.ValidationErrors?.Count > 0)
-            {
-                var problemDetails = new ValidationProblemDetails();
-                foreach (var error in response.ValidationErrors)
-                {
-                    problemDetails.Errors.Add("Validation", new[] { error });
-                }
-
-                return BadRequest(problemDetails);
-            }
-
-            if (response.Message?.Contains(nameof(Exhibition)) == true)
-            {
-                throw new NotFoundException($"Exhibition with ID {id} not found");
-            }
-
-            throw new BadRequestException(response.Message ?? "Failed to update exhibition");
+            return ProblemResults.From(response);
         }
 
+        await InvalidatePaintingsCacheAsync();
         return Ok(response.Exhibition);
     }
 
@@ -202,30 +190,26 @@ public class ExhibitionsController : ControllerBase
     /// Delete an exhibition
     /// </summary>
     /// <param name="id">Exhibition ID to delete</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Success message</returns>
     [HttpDelete("{id}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> DeleteExhibition(Guid id)
+    public async Task<IActionResult> DeleteExhibition(Guid id, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Deleting exhibition with ID: {ExhibitionId}", id);
 
-        var command = new DeleteExhibitionCommand { Id = id };
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(new DeleteExhibitionCommand { Id = id }, cancellationToken);
 
         if (!response.Success)
         {
-            if (response.Message?.Contains(nameof(Exhibition)) == true)
-            {
-                throw new NotFoundException($"Exhibition with ID {id} not found");
-            }
-
-            throw new BadRequestException(response.Message ?? "Failed to delete exhibition");
+            return ProblemResults.From(response);
         }
 
+        await InvalidatePaintingsCacheAsync();
         return Ok(new { message = response.Message });
     }
 
@@ -234,37 +218,29 @@ public class ExhibitionsController : ControllerBase
     /// </summary>
     /// <param name="exhibitionId">Exhibition ID</param>
     /// <param name="paintingId">Painting ID</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Success message</returns>
     [HttpPost("{exhibitionId}/paintings/{paintingId}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> AddPaintingToExhibition(Guid exhibitionId, Guid paintingId)
+    public async Task<IActionResult> AddPaintingToExhibition(Guid exhibitionId, Guid paintingId,
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Adding painting {PaintingId} to exhibition {ExhibitionId}", paintingId, exhibitionId);
 
-        var command = new AddPaintingToExhibitionCommand { ExhibitionId = exhibitionId, PaintingId = paintingId };
-
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(
+            new AddPaintingToExhibitionCommand { ExhibitionId = exhibitionId, PaintingId = paintingId },
+                cancellationToken);
 
         if (!response.Success)
         {
-            if (response.Message?.Contains(nameof(Exhibition)) == true)
-            {
-                throw new NotFoundException($"Exhibition with ID {exhibitionId} not found");
-            }
-
-            if (response.Message?.Contains(nameof(Painting)) == true)
-            {
-                throw new NotFoundException($"Painting with ID {paintingId} not found");
-            }
-
-            throw new BadRequestException(response.Message ?? "Failed to add painting to exhibition");
+            return ProblemResults.From(response);
         }
 
+        await InvalidatePaintingsCacheAsync();
         return Ok(new { message = response.Message });
     }
 
@@ -273,32 +249,39 @@ public class ExhibitionsController : ControllerBase
     /// </summary>
     /// <param name="exhibitionId">Exhibition ID</param>
     /// <param name="paintingId">Painting ID</param>
+    /// <param name="cancellationToken">Cancels the request</param>
     /// <returns>Success message</returns>
     [HttpDelete("{exhibitionId}/paintings/{paintingId}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> RemovePaintingFromExhibition(Guid exhibitionId, Guid paintingId)
+    public async Task<IActionResult> RemovePaintingFromExhibition(Guid exhibitionId, Guid paintingId,
+        CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Removing painting {PaintingId} from exhibition {ExhibitionId}", paintingId,
             exhibitionId);
 
-        var command = new RemovePaintingFromExhibitionCommand { ExhibitionId = exhibitionId, PaintingId = paintingId };
-
-        var response = await _mediator.Send(command);
+        var response = await _mediator.Send(
+            new RemovePaintingFromExhibitionCommand { ExhibitionId = exhibitionId, PaintingId = paintingId },
+                cancellationToken);
 
         if (!response.Success)
         {
-            if (response.Message?.Contains("Relation") == true)
-            {
-                throw new NotFoundException($"Painting {paintingId} is not part of exhibition {exhibitionId}");
-            }
-
-            throw new BadRequestException(response.Message ?? "Failed to remove painting from exhibition");
+            return ProblemResults.From(response);
         }
 
+        await InvalidatePaintingsCacheAsync();
         return Ok(new { message = response.Message });
+    }
+
+    /// <summary>
+    /// Cached paintings show artist names and exhibitions: drop them after a successful write here.
+    /// </summary>
+    private async Task InvalidatePaintingsCacheAsync()
+    {
+        // Not the request token: the write has already happened, so the cache must follow it.
+        await _cache.RemoveByTagAsync(CacheTags.Paintings, CancellationToken.None);
     }
 }

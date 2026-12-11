@@ -5,16 +5,14 @@ using ArtGallery.Domain.Common;
 using ArtGallery.Persistence.Context;
 using ArtGallery.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 
 namespace ArtGallery.Persistence;
 
 public class UnitOfWork : IUnitOfWork
 {
     private readonly ArtGalleryDbContext _context;
+    private readonly TimeProvider _timeProvider;
     private Hashtable? _repositories;
-    private IDbContextTransaction? _transaction;
-    private bool _disposed;
 
     private IArtistRepository? _artistRepository;
     private IPaintingRepository? _paintingRepository;
@@ -24,9 +22,10 @@ public class UnitOfWork : IUnitOfWork
     private IUserFavoritesRepository? _userFavoritesRepository;
     private ITagRepository? _tagRepository;
 
-    public UnitOfWork(ArtGalleryDbContext context)
+    public UnitOfWork(ArtGalleryDbContext context, TimeProvider timeProvider)
     {
         _context = context;
+        _timeProvider = timeProvider;
     }
 
     public IArtistRepository ArtistRepository =>
@@ -36,7 +35,7 @@ public class UnitOfWork : IUnitOfWork
         _paintingRepository ??= new PaintingRepository(_context);
 
     public IExhibitionRepository ExhibitionRepository =>
-        _exhibitionRepository ??= new ExhibitionRepository(_context);
+        _exhibitionRepository ??= new ExhibitionRepository(_context, _timeProvider);
 
     public IMuseumRepository MuseumRepository =>
         _museumRepository ??= new MuseumRepository(_context);
@@ -71,71 +70,32 @@ public class UnitOfWork : IUnitOfWork
         return (IGenericRepository<TEntity>)_repositories[type]!;
     }
 
-    public async Task<int> Complete()
+    public async Task<int> CompleteAsync(CancellationToken cancellationToken)
     {
-        return await _context.SaveChangesAsync();
+        return await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task ExecuteWithTransactionAsync(Func<Task> operation)
+    public async Task ExecuteWithTransactionAsync(Func<Task> operation, CancellationToken cancellationToken)
+    {
+        await ExecuteWithTransactionAsync(async () =>
+        {
+            await operation();
+            return true;
+        }, cancellationToken);
+    }
+
+    public async Task<T> ExecuteWithTransactionAsync<T>(Func<Task<T>> operation,
+        CancellationToken cancellationToken)
     {
         var strategy = _context.Database.CreateExecutionStrategy();
 
-        await strategy.ExecuteAsync(async () =>
+        return await strategy.ExecuteAsync(async token =>
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
-            try
-            {
-                await operation();
-                await transaction.CommitAsync();
-            }
-            catch
-            {
-                await transaction.RollbackAsync();
-                throw;
-            }
-        });
-    }
-
-    public async Task<T> ExecuteWithTransactionAsync<T>(Func<Task<T>> operation)
-    {
-        var strategy = _context.Database.CreateExecutionStrategy();
-
-        return await strategy.ExecuteAsync(async () =>
-        {
-            using var transaction = await _context.Database.BeginTransactionAsync();
-            try
-            {
-                var result = await operation();
-                await transaction.CommitAsync();
-                return result;
-            }
-            catch
-            {
-                await transaction.RollbackAsync();
-                throw;
-            }
-        });
-    }
-
-    public void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    protected virtual void Dispose(bool disposing)
-    {
-        if (!_disposed)
-        {
-            if (disposing)
-            {
-                _transaction?.Dispose();
-                _context.Dispose();
-            }
-        }
-
-        _disposed = true;
+            // Disposing a transaction that was not committed rolls it back, also after an exception.
+            await using var transaction = await _context.Database.BeginTransactionAsync(token);
+            var result = await operation();
+            await transaction.CommitAsync(token);
+            return result;
+        }, cancellationToken);
     }
 }
-
-

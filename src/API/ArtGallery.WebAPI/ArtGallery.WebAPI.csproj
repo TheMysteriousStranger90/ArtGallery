@@ -10,12 +10,8 @@
     <!-- Notice how these don't specify versions -->
     <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer"/>
     <PackageReference Include="DotNetEnv"/>
-    <PackageReference Include="Elastic.Clients.Elasticsearch"/>
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid"/>
     <PackageReference Include="Elastic.Serilog.Sinks"/>
-    <PackageReference Include="Google.Apis.Auth"/>
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.Google"/>
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.MicrosoftAccount"/>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi"/>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -57,6 +53,6 @@
 
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);1591;CA1861;CA1001;CA1305;CA1000;CA1859;CS1570;CA1305</NoWarn>
+    <NoWarn>$(NoWarn);CA1861;CA1001;CA1305;CA1000;CA1859</NoWarn>
   </PropertyGroup>
 </Project>

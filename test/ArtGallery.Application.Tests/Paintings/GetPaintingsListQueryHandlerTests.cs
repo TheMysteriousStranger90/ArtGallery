@@ -39,9 +39,9 @@ public class GetPaintingsListQueryHandlerTests
         };
         var dtos = paintings.Select(p => new PaintingDto { Title = p.Title, CreationYear = p.CreationYear }).ToList();
 
-        _mockPaintingRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Painting>>()))
+        _mockPaintingRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Painting>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(paintings.AsReadOnly());
-        _mockPaintingRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Painting>>()))
+        _mockPaintingRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Painting>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(paintings.Count);
         _mockMapper.Setup(x => x.Map<IReadOnlyList<PaintingDto>>(It.IsAny<object>()))
             .Returns(dtos);
@@ -63,9 +63,9 @@ public class GetPaintingsListQueryHandlerTests
     public async Task Handle_ReturnsEmptyList_WhenNoPaintingsMatch()
     {
         // Arrange
-        _mockPaintingRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Painting>>()))
+        _mockPaintingRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Painting>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Painting>().AsReadOnly());
-        _mockPaintingRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Painting>>()))
+        _mockPaintingRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Painting>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(0);
         _mockMapper.Setup(x => x.Map<IReadOnlyList<PaintingDto>>(It.IsAny<object>()))
             .Returns(new List<PaintingDto>());
@@ -84,9 +84,9 @@ public class GetPaintingsListQueryHandlerTests
     public async Task Handle_CallsRepositoryOnce_ForListAndCount()
     {
         // Arrange
-        _mockPaintingRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Painting>>()))
+        _mockPaintingRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Painting>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Painting>().AsReadOnly());
-        _mockPaintingRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Painting>>()))
+        _mockPaintingRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Painting>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(0);
         _mockMapper.Setup(x => x.Map<IReadOnlyList<PaintingDto>>(It.IsAny<object>()))
             .Returns(new List<PaintingDto>());
@@ -97,8 +97,8 @@ public class GetPaintingsListQueryHandlerTests
         await _handler.Handle(query, CancellationToken.None);
 
         // Assert
-        _mockPaintingRepo.Verify(x => x.ListAsync(It.IsAny<ISpecification<Painting>>()), Times.Once);
-        _mockPaintingRepo.Verify(x => x.CountAsync(It.IsAny<ISpecification<Painting>>()), Times.Once);
+        _mockPaintingRepo.Verify(x => x.ListAsync(It.IsAny<ISpecification<Painting>>(), It.IsAny<CancellationToken>()), Times.Once);
+        _mockPaintingRepo.Verify(x => x.CountAsync(It.IsAny<ISpecification<Painting>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -109,9 +109,9 @@ public class GetPaintingsListQueryHandlerTests
         {
             new() { Id = Guid.NewGuid(), Title = "Impression, Sunrise", CreationYear = 1872 }
         };
-        _mockPaintingRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Painting>>()))
+        _mockPaintingRepo.Setup(x => x.ListAsync(It.IsAny<ISpecification<Painting>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(paintings.AsReadOnly());
-        _mockPaintingRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Painting>>()))
+        _mockPaintingRepo.Setup(x => x.CountAsync(It.IsAny<ISpecification<Painting>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
         _mockMapper.Setup(x => x.Map<IReadOnlyList<PaintingDto>>(It.IsAny<object>()))
             .Returns(new List<PaintingDto> { new() { Title = "Impression, Sunrise", CreationYear = 1872 } });

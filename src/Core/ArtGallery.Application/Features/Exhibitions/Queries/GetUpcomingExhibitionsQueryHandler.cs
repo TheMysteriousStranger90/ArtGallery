@@ -19,7 +19,7 @@ public class GetUpcomingExhibitionsQueryHandler : IRequestHandler<GetUpcomingExh
     public async Task<List<ExhibitionDto>> Handle(GetUpcomingExhibitionsQuery request,
         CancellationToken cancellationToken)
     {
-        var exhibitions = await _unitOfWork.ExhibitionRepository.GetUpcomingExhibitionsAsync();
+        var exhibitions = await _unitOfWork.ExhibitionRepository.GetUpcomingExhibitionsAsync(cancellationToken);
         return _mapper.Map<List<ExhibitionDto>>(exhibitions);
     }
 }

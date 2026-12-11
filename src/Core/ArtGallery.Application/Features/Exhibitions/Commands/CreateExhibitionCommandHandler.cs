@@ -1,5 +1,6 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.DTOs;
+using ArtGallery.Application.Responses;
 using ArtGallery.Domain.Entities;
 using AutoMapper;
 using MediatR;
@@ -27,67 +28,52 @@ public class
     {
         var response = new CreateExhibitionCommandResponse();
 
-        var validator = new CreateExhibitionCommandValidator(_unitOfWork);
-        var validationResult = await validator.ValidateAsync(request, cancellationToken);
-
+        var validationResult = await new CreateExhibitionCommandValidator(_unitOfWork)
+            .ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
         {
-            response.Success = false;
-            response.ValidationErrors = validationResult.Errors.Select(e => e.ErrorMessage).ToList();
-            return response;
+            return response.ValidationFailed(validationResult.Errors.Select(e => e.ErrorMessage));
         }
 
-        try
+        Exhibition? createdExhibition = null;
+
+        await _unitOfWork.ExecuteWithTransactionAsync(async () =>
         {
-            Exhibition? createdExhibition = null;
-
-            await _unitOfWork.ExecuteWithTransactionAsync(async () =>
+            var exhibition = new Exhibition
             {
-                var exhibition = new Exhibition
-                {
-                    Title = request.Title!,
-                    Description = request.Description!,
-                    StartDate = request.StartDate,
-                    EndDate = request.EndDate,
-                    ExternalVenueAddress = request.ExternalVenueAddress,
-                    MuseumId = request.MuseumId
-                };
+                Title = request.Title!,
+                Description = request.Description!,
+                StartDate = request.StartDate,
+                EndDate = request.EndDate,
+                ExternalVenueAddress = request.ExternalVenueAddress,
+                MuseumId = request.MuseumId
+            };
 
-                await _unitOfWork.Repository<Exhibition>().AddAsync(exhibition);
-                await _unitOfWork.Complete();
+            await _unitOfWork.Repository<Exhibition>().AddAsync(exhibition, cancellationToken);
+            await _unitOfWork.CompleteAsync(cancellationToken);
 
-                if (request.PaintingIds?.Any() == true)
+            if (request.PaintingIds?.Any() == true)
+            {
+                foreach (var paintingId in request.PaintingIds)
                 {
-                    foreach (var paintingId in request.PaintingIds)
+                    var paintingExhibition = new PaintingExhibition
                     {
-                        var paintingExhibition = new PaintingExhibition
-                        {
-                            ExhibitionId = exhibition.Id, PaintingId = paintingId,
-                        };
+                        ExhibitionId = exhibition.Id,
+                        PaintingId = paintingId
+                    };
 
-                        await _unitOfWork.Repository<PaintingExhibition>().AddAsync(paintingExhibition);
-                    }
-
-                    await _unitOfWork.Complete();
+                    await _unitOfWork.Repository<PaintingExhibition>().AddAsync(paintingExhibition, cancellationToken);
                 }
 
-                createdExhibition = exhibition;
-            });
-
-            if (createdExhibition != null)
-            {
-                var exhibitionWithDetails = await _unitOfWork.ExhibitionRepository
-                    .GetExhibitionWithPaintingsAsync(createdExhibition.Id);
-
-                response.Exhibition = _mapper.Map<ExhibitionDto>(exhibitionWithDetails);
+                await _unitOfWork.CompleteAsync(cancellationToken);
             }
-        }
-        catch (Exception ex)
-        {
-            response.Success = false;
-            response.Message = $"An error occurred while creating the exhibition: {ex.Message}";
-        }
 
+            createdExhibition = exhibition;
+        }, cancellationToken);
+
+        var exhibitionWithDetails = await _unitOfWork.ExhibitionRepository
+            .GetExhibitionWithPaintingsAsync(createdExhibition!.Id, cancellationToken);
+        response.Exhibition = _mapper.Map<ExhibitionDto>(exhibitionWithDetails);
         return response;
     }
 }

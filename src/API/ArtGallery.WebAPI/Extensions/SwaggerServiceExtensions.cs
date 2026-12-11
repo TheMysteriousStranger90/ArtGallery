@@ -3,7 +3,7 @@ using ArtGallery.WebAPI.Helpers;
 using Asp.Versioning;
 using Asp.Versioning.ApiExplorer;
 using Microsoft.Extensions.Options;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace ArtGallery.WebAPI.Extensions;
@@ -16,7 +16,13 @@ public static class SwaggerServiceExtensions
         services.AddApiVersioning(options =>
             {
                 options.DefaultApiVersion = new ApiVersion(1, 0);
+
+                // Clients send the version as ?api-version=1.0; there are no URL-segment versions.
+                options.ApiVersionReader = new QueryStringApiVersionReader();
+
+#pragma warning disable AV0016 // Existing callers (scripts, tests, older clients) omit api-version and must keep getting v1.
                 options.AssumeDefaultVersionWhenUnspecified = true;
+#pragma warning restore AV0016
                 options.ReportApiVersions = true;
             })
             .AddMvc()
@@ -42,7 +48,9 @@ public static class SwaggerServiceExtensions
             }
 
             // Add JWT Authentication
-            var securitySchema = new OpenApiSecurityScheme
+            const string bearerSchemeId = "Bearer";
+
+            options.AddSecurityDefinition(bearerSchemeId, new OpenApiSecurityScheme
             {
                 Description =
                     "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
@@ -50,14 +58,14 @@ public static class SwaggerServiceExtensions
                 In = ParameterLocation.Header,
                 Type = SecuritySchemeType.Http,
                 Scheme = "bearer",
-                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
-            };
+                BearerFormat = "JWT"
+            });
 
-            options.AddSecurityDefinition("Bearer", securitySchema);
-
-            var securityRequirement = new OpenApiSecurityRequirement { { securitySchema, new[] { "Bearer" } } };
-
-            options.AddSecurityRequirement(securityRequirement);
+            // HTTP schemes take no scopes, so the requirement's scope list is empty.
+            options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+            {
+                [new OpenApiSecuritySchemeReference(bearerSchemeId, document)] = []
+            });
 
             // Customize schema IDs
             options.CustomSchemaIds(type => type.FullName);

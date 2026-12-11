@@ -1,4 +1,5 @@
 using ArtGallery.Application.Contracts;
+using ArtGallery.Application.Responses;
 using ArtGallery.Domain.Entities;
 using MediatR;
 
@@ -20,54 +21,38 @@ public class
     {
         var response = new ManagePaintingCommandResponse();
 
-        try
+        var exhibition = await _unitOfWork.Repository<Exhibition>().GetByIdAsync(request.ExhibitionId,
+            cancellationToken);
+        if (exhibition == null)
         {
-            var exhibition =
-                await _unitOfWork.ExhibitionRepository.GetExhibitionWithPaintingsAsync(request.ExhibitionId);
-            if (exhibition == null)
-            {
-                response.Success = false;
-                response.Message = $"Exhibition with ID {request.ExhibitionId} not found";
-                return response;
-            }
-
-            var painting = await _unitOfWork.Repository<Painting>().GetByIdAsync(request.PaintingId);
-            if (painting == null)
-            {
-                response.Success = false;
-                response.Message = $"Painting with ID {request.PaintingId} not found";
-                return response;
-            }
-
-            var existingRelation = await _unitOfWork.Repository<PaintingExhibition>()
-                .GetByConditionAsync(pe =>
-                    pe.ExhibitionId == request.ExhibitionId &&
-                    pe.PaintingId == request.PaintingId);
-
-            if (existingRelation != null)
-            {
-                response.Success = true;
-                response.Message = "Painting is already part of this exhibition.";
-                return response;
-            }
-
-            var paintingExhibition = new PaintingExhibition
-            {
-                ExhibitionId = request.ExhibitionId, PaintingId = request.PaintingId
-            };
-
-            await _unitOfWork.Repository<PaintingExhibition>().AddAsync(paintingExhibition);
-            await _unitOfWork.Complete();
-
-            response.Success = true;
-            response.Message = "Painting successfully added to the exhibition.";
-        }
-        catch (Exception ex)
-        {
-            response.Success = false;
-            response.Message = $"An error occurred while adding painting to exhibition: {ex.Message}";
+            return response.NotFound($"Exhibition with ID {request.ExhibitionId} not found.");
         }
 
+        var painting = await _unitOfWork.Repository<Painting>().GetByIdAsync(request.PaintingId, cancellationToken);
+        if (painting == null)
+        {
+            return response.NotFound($"Painting with ID {request.PaintingId} not found.");
+        }
+
+        var existingRelation = await _unitOfWork.Repository<PaintingExhibition>()
+            .GetByConditionAsync(pe => pe.ExhibitionId == request.ExhibitionId && pe.PaintingId == request.PaintingId,
+                cancellationToken);
+        if (existingRelation != null)
+        {
+            response.Message = "Painting is already part of this exhibition.";
+            return response;
+        }
+
+        var paintingExhibition = new PaintingExhibition
+        {
+            ExhibitionId = request.ExhibitionId,
+            PaintingId = request.PaintingId
+        };
+
+        await _unitOfWork.Repository<PaintingExhibition>().AddAsync(paintingExhibition, cancellationToken);
+        await _unitOfWork.CompleteAsync(cancellationToken);
+
+        response.Message = "Painting successfully added to the exhibition.";
         return response;
     }
 }

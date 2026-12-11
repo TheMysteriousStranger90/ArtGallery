@@ -1,99 +1,65 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 using ArtGallery.Application.Contracts.Identity;
-using ArtGallery.Application.Exceptions;
-using ArtGallery.Application.Helpers;
 using ArtGallery.Application.Models.Authentication;
-using ArtGallery.Domain.Entities;
+using ArtGallery.Application.Responses;
 using MediatR;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 
 namespace ArtGallery.Application.Features.Authentication.Commands;
 
 public class AuthenticateCommandHandler : IRequestHandler<AuthenticateCommand, AuthenticationResponse>
 {
     private readonly IUserManagerService _userManagerService;
-    private readonly JwtSettings _jwtSettings;
+    private readonly IJwtTokenService _jwtTokenService;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<AuthenticateCommandHandler> _logger;
 
     public AuthenticateCommandHandler(
         IUserManagerService userManagerService,
-        IOptions<JwtSettings> jwtSettings,
+        IJwtTokenService jwtTokenService,
+        TimeProvider timeProvider,
         ILogger<AuthenticateCommandHandler> logger)
     {
         _userManagerService = userManagerService;
-        _jwtSettings = jwtSettings.Value;
+        _jwtTokenService = jwtTokenService;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
     public async Task<AuthenticationResponse> Handle(AuthenticateCommand request, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Attempting to authenticate user: {Email}", request.Email);
+        var response = new AuthenticationResponse();
+
+        var validationResult = await new AuthenticateCommandValidator().ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            return response.ValidationFailed(validationResult.Errors.Select(e => e.ErrorMessage));
+        }
 
         var user = await _userManagerService.UserManager.FindByEmailAsync(request.Email!);
-
         if (user == null)
         {
-            _logger.LogWarning("Authentication failed - user not found: {Email}", request.Email);
-            throw new UnauthorizedException("Invalid credentials");
+            _logger.LogWarning("Authentication failed: no user with the given email");
+            return response.Unauthorized("Invalid credentials");
         }
 
         var isPasswordValid = await _userManagerService.UserManager.CheckPasswordAsync(user, request.Password!);
-
         if (!isPasswordValid)
         {
-            _logger.LogWarning("Authentication failed - invalid password for user: {Email}", request.Email);
-            throw new UnauthorizedException("Invalid credentials");
+            _logger.LogWarning("Authentication failed: invalid password for user {UserId}", user.Id);
+            return response.Unauthorized("Invalid credentials");
         }
 
-        var jwtToken = await GenerateTokenAsync(user);
+        var jwtToken = await _jwtTokenService.CreateTokenAsync(user);
 
-        user.LastActive = DateTime.UtcNow;
+        user.LastActive = _timeProvider.GetUtcNow().UtcDateTime;
         await _userManagerService.UserManager.UpdateAsync(user);
 
-        _logger.LogInformation("User authenticated successfully: {Email}", request.Email);
+        _logger.LogInformation("User {UserId} authenticated", user.Id);
 
-        return new AuthenticationResponse
-        {
-            Id = user.Id, Token = jwtToken, Email = user.Email!, UserName = user.UserName!
-        };
-    }
-
-    private async Task<string> GenerateTokenAsync(ApplicationUser user)
-    {
-        var userClaims = await _userManagerService.UserManager.GetClaimsAsync(user);
-        var roles = await _userManagerService.GetUserRolesAsync(user);
-
-        var roleClaims = new List<Claim>();
-        foreach (var role in roles)
-        {
-            roleClaims.Add(new Claim(ClaimTypes.Role, role));
-            roleClaims.Add(new Claim("roles", role));
-        }
-
-        var claims = new[]
-            {
-                new Claim(JwtRegisteredClaimNames.UniqueName, user.UserName!),
-                new Claim(JwtRegisteredClaimNames.NameId, user.Id.ToString()),
-                new Claim(JwtRegisteredClaimNames.Email, user.Email!), new Claim("uid", user.Id),
-                new Claim("first_name", user.FirstName), new Claim("last_name", user.LastName)
-            }
-            .Union(userClaims)
-            .Union(roleClaims);
-
-        var symmetricSecurityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.Key));
-        var signingCredentials = new SigningCredentials(symmetricSecurityKey, SecurityAlgorithms.HmacSha256);
-
-        var jwtSecurityToken = new JwtSecurityToken(
-            issuer: _jwtSettings.Issuer,
-            audience: _jwtSettings.Audience,
-            claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(_jwtSettings.DurationInMinutes),
-            signingCredentials: signingCredentials);
-
-        return new JwtSecurityTokenHandler().WriteToken(jwtSecurityToken);
+        response.Id = user.Id;
+        response.Token = jwtToken;
+        response.Email = user.Email!;
+        response.UserName = user.UserName!;
+        return response;
     }
 }

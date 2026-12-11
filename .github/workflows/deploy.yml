@@ -1,36 +1,75 @@
 name: Deploy with Docker Compose
 
+# There is no deployment target yet, so this workflow is off by default: its job runs only when the
+# repository variable DEPLOY_ENABLED is 'true'. Before enabling it, point DEPLOY_RUNNER at a runner
+# on the target host (a self-hosted runner label) or replace the deploy step with an SSH deploy:
+# a job on a GitHub-hosted runner starts the stack on a throwaway VM, which deploys nothing.
 on:
+  # After the images of a master commit were built, tested and pushed to Docker Hub.
   workflow_run:
-    workflows: ["CI/CD Pipeline"]
-    types:
-      - completed
+    workflows: ["ASP.NET Build, Test and Deploy"]
+    types: [completed]
     branches: [master]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Image tag to deploy: the commit SHA whose images "ASP.NET Build, Test and Deploy" pushed'
+        required: true
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    
+    if: >-
+      vars.DEPLOY_ENABLED == 'true'
+      && (github.event_name == 'workflow_dispatch'
+          || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-latest' }}
+    env:
+      # The images are tagged with the commit they were built from (see docker-compose.github.yml).
+      IMAGE_TAG: ${{ github.event.workflow_run.head_sha || inputs.image_tag }}
+
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+      - name: Checkout the deployed commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.IMAGE_TAG }}
 
-    - name: Setup environment variables
-      run: |
-        echo "JWT_KEY=${{ secrets.JWT_KEY }}" >> .env.production
-        echo "JWT_ISSUER=${{ secrets.JWT_ISSUER }}" >> .env.production
-        echo "JWT_AUDIENCE=${{ secrets.JWT_AUDIENCE }}" >> .env.production
+      # docker compose reads variable values from .env next to the compose file
+      - name: Write .env
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKER_HUB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_KEY: ${{ secrets.JWT_KEY }}
+          JWT_ISSUER: ${{ secrets.JWT_ISSUER }}
+          JWT_AUDIENCE: ${{ secrets.JWT_AUDIENCE }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARYSETTINGS__CLOUDNAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARYSETTINGS__APIKEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARYSETTINGS__APISECRET }}
+          AUTOMAPPER_LICENSE_KEY: ${{ secrets.AUTOMAPPER_LICENSE_KEY }}
+        run: |
+          umask 077
+          {
+            echo "DOCKERHUB_USERNAME=$DOCKERHUB_USERNAME"
+            echo "GITHUB_SHA=$IMAGE_TAG"
+            echo "DB_PASSWORD=$DB_PASSWORD"
+            echo "JWT_KEY=$JWT_KEY"
+            echo "JWT_ISSUER=$JWT_ISSUER"
+            echo "JWT_AUDIENCE=$JWT_AUDIENCE"
+            echo "CLOUDINARYSETTINGS__CLOUDNAME=$CLOUDINARY_CLOUD_NAME"
+            echo "CLOUDINARYSETTINGS__APIKEY=$CLOUDINARY_API_KEY"
+            echo "CLOUDINARYSETTINGS__APISECRET=$CLOUDINARY_API_SECRET"
+            echo "AUTOMAPPER_LICENSE_KEY=$AUTOMAPPER_LICENSE_KEY"
+          } > .env
 
-    - name: Deploy with Docker Compose
-      run: |
-        # Update image to latest
-        export IMAGE_TAG=latest
-        docker-compose -f docker-compose.yml down
-        docker-compose -f docker-compose.yml pull
-        docker-compose -f docker-compose.yml up -d
+      - name: Pull and start the images of ${{ env.IMAGE_TAG }}
+        run: |
+          docker compose -f docker-compose.github.yml pull
+          docker compose -f docker-compose.github.yml up -d --no-build --remove-orphans
 
-    - name: Health Check
-      run: |
-        timeout 300 bash -c 'until curl -f http://localhost:8080/health; do sleep 5; done'
-        echo "Application is healthy!"
+      - name: Health check
+        run: |
+          timeout 300 bash -c 'until curl -fsS http://localhost:8080/health; do sleep 5; done'
+          echo "Application is healthy"

@@ -13,16 +13,19 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer"/>
     <PackageReference Include="Blazored.LocalStorage"/>
     <PackageReference Include="Microsoft.AspNetCore.Components.Authorization"/>
-    <PackageReference Include="Microsoft.AspNetCore.Http.Abstractions"/>
     <PackageReference Include="Microsoft.AspNetCore.WebUtilities"/>
     <PackageReference Include="Microsoft.Extensions.Http"/>
-    <PackageReference Include="Serilog"/>
     <PackageReference Include="System.IdentityModel.Tokens.Jwt"/>
-    <PackageReference Include="System.Net.Http.Json"/>
   </ItemGroup>
 
   <ItemGroup>
     <ServiceWorker Include="wwwroot\service-worker.js" PublishedContent="wwwroot\service-worker.published.js"/>
+  </ItemGroup>
+
+  <!-- NSwag client generation (dotnet nswag run): build-time inputs, not part of the published app. -->
+  <ItemGroup>
+    <Content Remove="nswag.json;dotnet-tools.json;OpenApi\**"/>
+    <None Include="nswag.json;dotnet-tools.json;OpenApi\**"/>
   </ItemGroup>
 
   <ItemGroup>

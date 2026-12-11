@@ -1,7 +1,7 @@
-﻿using ArtGallery.Application.DTOs;
-using ArtGallery.Application.Exceptions;
+using ArtGallery.Application.DTOs;
 using ArtGallery.Application.Features.Tags.Commands;
 using ArtGallery.Application.Features.Tags.Queries;
+using ArtGallery.WebAPI.Errors;
 using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -26,124 +26,81 @@ public class TagsController : ControllerBase
 
     /// <summary>Get all tags</summary>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(List<TagDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<TagDto>>> GetTags()
+    public async Task<ActionResult<List<TagDto>>> GetTags(CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting all tags");
-        var result = await _mediator.Send(new GetTagsListQuery());
+        var result = await _mediator.Send(new GetTagsListQuery(), cancellationToken);
         return Ok(result.Tags);
     }
 
     /// <summary>Get a specific tag by ID</summary>
     [HttpGet("{id}")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(TagDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<TagDto>> GetTag(Guid id)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TagDto>> GetTag(Guid id, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Getting tag with ID: {TagId}", id);
-        var result = await _mediator.Send(new GetTagDetailQuery { Id = id });
+        var result = await _mediator.Send(new GetTagDetailQuery { Id = id }, cancellationToken);
 
-        if (!result.Success)
-        {
-            throw new NotFoundException(result.Message);
-        }
-
-        return Ok(result.Tag);
+        return result.Success ? Ok(result.Tag) : ProblemResults.From(result);
     }
 
     /// <summary>Create a new tag (Admin only)</summary>
     [HttpPost]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(typeof(TagDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<TagDto>> CreateTag([FromBody] CreateTagCommand command)
+    public async Task<ActionResult<TagDto>> CreateTag([FromBody] CreateTagCommand command,
+        CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Creating tag: {Name}", command.Name);
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command, cancellationToken);
 
-        if (!result.Success)
-        {
-            if (result.ValidationErrors?.Count > 0)
-            {
-                var problemDetails = new ValidationProblemDetails();
-                foreach (var error in result.ValidationErrors)
-                {
-                    problemDetails.Errors.Add("Validation", new[] { error });
-                }
-                return BadRequest(problemDetails);
-            }
-
-            throw new BadRequestException(result.Message ?? "Error creating tag");
-        }
-
-        return CreatedAtAction(nameof(GetTag), new { id = result.Tag!.Id }, result.Tag);
+        return result.Success
+            ? CreatedAtAction(nameof(GetTag), new { id = result.Tag!.Id }, result.Tag)
+            : ProblemResults.From(result);
     }
 
     /// <summary>Update an existing tag (Admin only)</summary>
     [HttpPut("{id}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(typeof(TagDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<TagDto>> UpdateTag(Guid id, [FromBody] UpdateTagCommand command)
+    public async Task<ActionResult<TagDto>> UpdateTag(Guid id, [FromBody] UpdateTagCommand command,
+        CancellationToken cancellationToken = default)
     {
         if (id != command.Id)
         {
-            return BadRequest("The ID in the URL must match the ID in the request body");
+            return ProblemResults.BadRequest("The ID in the URL must match the ID in the request body.");
         }
 
         _logger.LogInformation("Updating tag with ID: {TagId}", id);
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command, cancellationToken);
 
-        if (!result.Success)
-        {
-            if (result.ValidationErrors?.Count > 0)
-            {
-                var problemDetails = new ValidationProblemDetails();
-                foreach (var error in result.ValidationErrors)
-                {
-                    problemDetails.Errors.Add("Validation", new[] { error });
-                }
-                return BadRequest(problemDetails);
-            }
-
-            if (result.Message?.Contains("not found") == true)
-            {
-                throw new NotFoundException(result.Message);
-            }
-
-            throw new BadRequestException(result.Message ?? "Error updating tag");
-        }
-
-        return Ok(result.Tag);
+        return result.Success ? Ok(result.Tag) : ProblemResults.From(result);
     }
 
     /// <summary>Delete a tag (Admin only)</summary>
     [HttpDelete("{id}")]
     [Authorize(Policy = "RequireAdminRole")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> DeleteTag(Guid id)
+    public async Task<IActionResult> DeleteTag(Guid id, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Deleting tag with ID: {TagId}", id);
-        var result = await _mediator.Send(new DeleteTagCommand { Id = id });
+        var result = await _mediator.Send(new DeleteTagCommand { Id = id }, cancellationToken);
 
-        if (!result.Success)
-        {
-            if (result.Message?.Contains("not found") == true)
-            {
-                throw new NotFoundException(result.Message);
-            }
-
-            throw new BadRequestException(result.Message ?? "Error deleting tag");
-        }
-
-        return Ok(new { message = result.Message });
+        return result.Success ? Ok(new { message = result.Message }) : ProblemResults.From(result);
     }
 }

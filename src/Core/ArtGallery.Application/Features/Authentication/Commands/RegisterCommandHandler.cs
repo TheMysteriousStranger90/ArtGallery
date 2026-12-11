@@ -1,6 +1,6 @@
 using ArtGallery.Application.Contracts.Identity;
-using ArtGallery.Application.Exceptions;
 using ArtGallery.Application.Models.Authentication;
+using ArtGallery.Application.Responses;
 using ArtGallery.Domain.Entities;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -10,62 +10,68 @@ namespace ArtGallery.Application.Features.Authentication.Commands;
 public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegistrationResponse>
 {
     private readonly IUserManagerService _userManagerService;
-    private readonly IMediator _mediator;
+    private readonly IJwtTokenService _jwtTokenService;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<RegisterCommandHandler> _logger;
 
     public RegisterCommandHandler(
         IUserManagerService userManagerService,
-        IMediator mediator,
+        IJwtTokenService jwtTokenService,
+        TimeProvider timeProvider,
         ILogger<RegisterCommandHandler> logger)
     {
         _userManagerService = userManagerService;
-        _mediator = mediator;
+        _jwtTokenService = jwtTokenService;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
     public async Task<RegistrationResponse> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Attempting to register user: {Email}", request.Email);
+        var response = new RegistrationResponse();
 
-        var existingEmail = await _userManagerService.UserManager.FindByEmailAsync(request.Email!);
-
-        if (existingEmail != null)
+        var validationResult = await new RegisterCommandValidator().ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
         {
-            _logger.LogWarning("Registration failed - email already exists: {Email}", request.Email);
-            throw new BadRequestException($"Email {request.Email} already exists.");
+            return response.ValidationFailed(validationResult.Errors.Select(e => e.ErrorMessage));
         }
 
-        var uniqueUsername = await GenerateUniqueUsernameAsync(request.FirstName!, request.LastName!);
+        if (await _userManagerService.UserManager.FindByEmailAsync(request.Email!) != null)
+        {
+            _logger.LogWarning("Registration failed: the email is already registered");
+            return response.Conflict(ErrorCodes.EmailTaken, "An account with this email already exists.");
+        }
 
         var user = new ApplicationUser
         {
             Email = request.Email!.ToLowerInvariant(),
             FirstName = request.FirstName!,
             LastName = request.LastName!,
-            UserName = uniqueUsername,
-            EmailConfirmed = true
+            UserName = await GenerateUniqueUsernameAsync(request.FirstName!, request.LastName!),
+            EmailConfirmed = true,
+            Created = _timeProvider.GetUtcNow().UtcDateTime,
+            LastActive = _timeProvider.GetUtcNow().UtcDateTime // registering signs the user in
         };
 
-        var result = await _userManagerService.CreateUserAsync(user, request.Password!);
-
-        if (!result)
+        if (!await _userManagerService.CreateUserAsync(user, request.Password!))
         {
-            _logger.LogError("Failed to create user: {Email}", request.Email);
-            throw new BadRequestException("Failed to create user. Please check your information and try again.");
+            _logger.LogError("Registration failed: the user could not be created");
+            return response.BadRequest(ErrorCodes.RegistrationFailed,
+                "The account could not be created. Please check your information and try again.");
         }
 
         await _userManagerService.AddUserToRoleAsync(user, "User");
 
-        var authenticateCommand = new AuthenticateCommand { Email = request.Email, Password = request.Password };
+        // The password was just set: issue the token directly instead of signing in again.
+        var token = await _jwtTokenService.CreateTokenAsync(user);
 
-        var authResponse = await _mediator.Send(authenticateCommand, cancellationToken);
+        _logger.LogInformation("User {UserId} registered", user.Id);
 
-        _logger.LogInformation("User registered successfully: {Email}", request.Email);
-
-        return new RegistrationResponse
-        {
-            Id = user.Id, Token = authResponse.Token, Email = user.Email!, UserName = user.UserName!
-        };
+        response.Id = user.Id;
+        response.Token = token;
+        response.Email = user.Email!;
+        response.UserName = user.UserName!;
+        return response;
     }
 
     private async Task<string> GenerateUniqueUsernameAsync(string firstName, string lastName)
@@ -76,14 +82,13 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Registrat
 
         do
         {
-            uniqueUsername = $"{baseUsername}{new Random().Next(100, 999)}".ToLowerInvariant();
+            uniqueUsername = $"{baseUsername}{Random.Shared.Next(100, 999)}".ToLowerInvariant();
             attempts++;
 
             if (attempts > 10)
             {
-                _logger.LogError("Unable to generate unique username after 10 attempts for: {FirstName} {LastName}",
-                    firstName, lastName);
-                throw new Exception("Unable to generate a unique username. Please try again.");
+                _logger.LogError("Unable to generate a unique username after 10 attempts");
+                throw new InvalidOperationException("Unable to generate a unique username.");
             }
         } while (await _userManagerService.UserExistsAsync(uniqueUsername));
 

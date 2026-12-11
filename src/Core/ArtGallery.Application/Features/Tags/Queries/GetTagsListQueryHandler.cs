@@ -18,20 +18,9 @@ public class GetTagsListQueryHandler : IRequestHandler<GetTagsListQuery, TagsLis
 
     public async Task<TagsListResponse> Handle(GetTagsListQuery request, CancellationToken cancellationToken)
     {
-        var response = new TagsListResponse();
+        var tags = await _unitOfWork.TagRepository.GetAllTagsAsync(cancellationToken);
+        var tagDtos = _mapper.Map<List<TagDto>>(tags);
 
-        try
-        {
-            var tags = await _unitOfWork.TagRepository.GetAllTagsAsync();
-            response.Tags = _mapper.Map<List<TagDto>>(tags);
-            response.Count = response.Tags.Count;
-        }
-        catch (Exception ex)
-        {
-            response.Success = false;
-            response.Message = $"An error occurred while retrieving tags: {ex.Message}";
-        }
-
-        return response;
+        return new TagsListResponse { Tags = tagDtos, Count = tagDtos.Count };
     }
 }

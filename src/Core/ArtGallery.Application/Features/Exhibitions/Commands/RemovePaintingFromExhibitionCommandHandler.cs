@@ -1,4 +1,5 @@
 using ArtGallery.Application.Contracts;
+using ArtGallery.Application.Responses;
 using ArtGallery.Domain.Entities;
 using MediatR;
 
@@ -20,56 +21,36 @@ public class
     {
         var response = new ManagePaintingCommandResponse();
 
-        try
+        var exhibition = await _unitOfWork.Repository<Exhibition>().GetByIdAsync(request.ExhibitionId,
+            cancellationToken);
+        if (exhibition == null)
         {
-            // Validate exhibition exists
-            var exhibition = await _unitOfWork.Repository<Exhibition>().GetByIdAsync(request.ExhibitionId);
-            if (exhibition == null)
-            {
-                response.Success = false;
-                response.Message = $"Exhibition with ID {request.ExhibitionId} not found";
-                return response;
-            }
-
-            // Validate painting exists
-            var painting = await _unitOfWork.Repository<Painting>().GetByIdAsync(request.PaintingId);
-            if (painting == null)
-            {
-                response.Success = false;
-                response.Message = $"Painting with ID {request.PaintingId} not found";
-                return response;
-            }
-
-            // Find the relation
-            var existingRelation = await _unitOfWork.Repository<PaintingExhibition>()
-                .GetByConditionAsync(pe =>
-                    pe.ExhibitionId == request.ExhibitionId &&
-                    pe.PaintingId == request.PaintingId);
-
-            if (existingRelation == null)
-            {
-                response.Success = false;
-                response.Message =
-                    $"Painting with ID {request.PaintingId} is not part of exhibition with ID {request.ExhibitionId}";
-                return response;
-            }
-
-            await _unitOfWork.ExecuteWithTransactionAsync(async () =>
-            {
-                await _unitOfWork.Repository<PaintingExhibition>().RemoveAsync(existingRelation);
-                await _unitOfWork.Complete();
-            });
-
-            response.Success = true;
-            response.Message =
-                $"Painting '{painting.Title}' was successfully removed from exhibition '{exhibition.Title}'.";
-        }
-        catch (Exception ex)
-        {
-            response.Success = false;
-            response.Message = $"An error occurred while removing painting from exhibition: {ex.Message}";
+            return response.NotFound($"Exhibition with ID {request.ExhibitionId} not found.");
         }
 
+        var painting = await _unitOfWork.Repository<Painting>().GetByIdAsync(request.PaintingId, cancellationToken);
+        if (painting == null)
+        {
+            return response.NotFound($"Painting with ID {request.PaintingId} not found.");
+        }
+
+        var existingRelation = await _unitOfWork.Repository<PaintingExhibition>()
+            .GetByConditionAsync(pe => pe.ExhibitionId == request.ExhibitionId && pe.PaintingId == request.PaintingId,
+                cancellationToken);
+        if (existingRelation == null)
+        {
+            return response.NotFound(
+                $"Painting with ID {request.PaintingId} is not part of exhibition with ID {request.ExhibitionId}.",
+                ErrorCodes.PaintingNotInExhibition);
+        }
+
+        await _unitOfWork.ExecuteWithTransactionAsync(async () =>
+        {
+            await _unitOfWork.Repository<PaintingExhibition>().RemoveAsync(existingRelation, cancellationToken);
+            await _unitOfWork.CompleteAsync(cancellationToken);
+        }, cancellationToken);
+
+        response.Message = $"Painting '{painting.Title}' was successfully removed from exhibition '{exhibition.Title}'.";
         return response;
     }
 }

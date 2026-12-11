@@ -1,12 +1,10 @@
 using System.Text;
-using System.Text.Json;
 using ArtGallery.Application.Contracts.Identity;
 using ArtGallery.Application.Helpers;
 using ArtGallery.Domain.Entities;
 using ArtGallery.Identity.Context;
 using ArtGallery.Identity.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -43,7 +41,7 @@ public static class IdentityServiceExtensions
             .AddEntityFrameworkStores<ArtGalleryIdentityDbContext>()
             .AddDefaultTokenProviders();
 
-        services.AddScoped<IAuthenticationService, AuthenticationService>();
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IUserManagerService, UserManagerService>();
         services.AddAuthorization(opt =>
         {
@@ -73,31 +71,9 @@ public static class IdentityServiceExtensions
                         new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["JwtSettings:Key"]!))
                 };
 
-                o.Events = new JwtBearerEvents()
-                {
-                    OnAuthenticationFailed = c =>
-                    {
-                        c.NoResult();
-                        c.Response.StatusCode = 500;
-                        c.Response.ContentType = "text/plain";
-                        return c.Response.WriteAsync(c.Exception.ToString());
-                    },
-                    OnChallenge = context =>
-                    {
-                        context.HandleResponse();
-                        context.Response.StatusCode = 401;
-                        context.Response.ContentType = "application/json";
-                        var result = JsonSerializer.Serialize("401 Not authorized");
-                        return context.Response.WriteAsync(result);
-                    },
-                    OnForbidden = context =>
-                    {
-                        context.Response.StatusCode = 403;
-                        context.Response.ContentType = "application/json";
-                        var result = JsonSerializer.Serialize("403 Not authorized");
-                        return context.Response.WriteAsync(result);
-                    }
-                };
+                // No custom events: an invalid or expired token is logged by JwtBearerHandler and only
+                // challenged (401 + WWW-Authenticate: Bearer) when the endpoint requires auth. The API host
+                // turns the empty 401/403 responses into ProblemDetails (UseStatusCodePages).
             });
     }
 }

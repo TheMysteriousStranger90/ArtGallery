@@ -18,7 +18,7 @@ public class GetPastExhibitionsQueryHandler : IRequestHandler<GetPastExhibitions
 
     public async Task<List<ExhibitionDto>> Handle(GetPastExhibitionsQuery request, CancellationToken cancellationToken)
     {
-        var exhibitions = await _unitOfWork.ExhibitionRepository.GetPastExhibitionsAsync();
+        var exhibitions = await _unitOfWork.ExhibitionRepository.GetPastExhibitionsAsync(cancellationToken);
         return _mapper.Map<List<ExhibitionDto>>(exhibitions);
     }
 }
