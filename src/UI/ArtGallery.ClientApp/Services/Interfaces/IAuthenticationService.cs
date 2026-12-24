@@ -4,13 +4,15 @@ namespace ArtGallery.ClientApp.Services.Interfaces;
 
 public interface IAuthenticationService
 {
-    event Action<bool> AuthenticationStateChanged;
-    Task<bool> LoginAsync(LoginViewModel loginViewModel);
-    Task<bool> RegisterAsync(RegisterViewModel registerViewModel);
+    /// <summary>Returns false for a wrong email or password; other API failures reach the caller.</summary>
+    Task<bool> LoginAsync(LoginViewModel login);
+
+    /// <summary>Creates the account and signs in. API failures reach the caller.</summary>
+    Task RegisterAsync(RegisterViewModel registration);
+
+    /// <summary>Signs in with an ID token from Microsoft. Returns false when the API does not accept it.</summary>
+    Task<bool> MicrosoftAuthAsync(string idToken);
+
     Task LogoutAsync();
     Task<bool> IsAuthenticatedAsync();
-    Task<bool> MicrosoftAuthAsync(string idToken, string returnUrl = "/");
-    Task<string> GetTokenAsync();
-    Task<string> GetUserNameAsync();
-    Task<string> GetUserEmailAsync();
 }

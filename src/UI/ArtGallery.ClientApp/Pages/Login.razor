@@ -1,333 +1,167 @@
 @page "/login"
-@using ArtGallery.ClientApp.ViewModels
+@using ArtGallery.ClientApp.Services
 @using ArtGallery.ClientApp.Services.Interfaces
-@inject IAuthenticationService AuthService
+@using ArtGallery.ClientApp.ViewModels
+@implements IDisposable
+@inject IAuthenticationService Authentication
 @inject NavigationManager Navigation
-@inject IJSRuntime JSRuntime
+@inject IJSRuntime JS
+@inject ILogger<Login> Logger
 
-<PageTitle>Sign In - Art Gallery</PageTitle>
+<PageTitle>Sign in – Art Gallery</PageTitle>
 
-<div class="auth-container">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-xl-6 col-lg-7 col-md-8 col-sm-10">
-                <div class="auth-card card shadow-lg border-0">
-                    <div class="card-body p-4">
-                        <!-- Header -->
-                        <div class="text-center mb-4">
-                            <div class="mb-3">
-                                <i class="bi bi-palette fs-1 text-primary"></i>
-                            </div>
-                            <h2 class="fw-bold mb-1">Welcome Back</h2>
-                            <p class="text-muted">Sign in to your Art Gallery account</p>
-                        </div>
+<div class="account">
+    <h1>Sign in</h1>
 
-                        <!-- Alert Messages -->
-                        @if (!string.IsNullOrEmpty(loginViewModel.ErrorMessage))
-                        {
-                            <div
-                                class="alert alert-danger alert-dismissible fade show"
-                                role="alert">
-                                <i class="bi bi-exclamation-triangle me-2"></i>
-                                @loginViewModel.ErrorMessage
-                                <button type="button" class="btn-close"
-                                        @onclick="() => loginViewModel.ErrorMessage = string.Empty"></button>
-                            </div>
-                        }
-
-                        @if (!string.IsNullOrEmpty(loginViewModel.SuccessMessage))
-                        {
-                            <div
-                                class="alert alert-success alert-dismissible fade show"
-                                role="alert">
-                                <i class="bi bi-check-circle me-2"></i>
-                                @loginViewModel.SuccessMessage
-                                <button type="button" class="btn-close"
-                                        @onclick="() => loginViewModel.SuccessMessage = string.Empty"></button>
-                            </div>
-                        }
-
-                        <!-- Account Locked Warning -->
-                        @if (loginViewModel.IsAccountLocked && !loginViewModel.CanAttemptLogin())
-                        {
-                            <div class="alert alert-warning">
-                                <i class="bi bi-lock me-2"></i>
-                                <strong>Account Temporarily Locked</strong><br>
-                                Too many failed attempts. Please wait 15 minutes before trying again.
-                            </div>
-                        }
-
-                        <!-- Social Login Buttons -->
-                        <div class="d-grid gap-2 mb-4">
-                            <button type="button" class="btn btn-outline-primary"
-                                    @onclick="HandleMicrosoftLogin"
-                                    disabled="@loginViewModel.IsLoading">
-                                @if (isMicrosoftLoading)
-                                {
-                                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-                                    <span>Signing in with Microsoft...</span>
-                                }
-                                else
-                                {
-                                    <i class="bi bi-microsoft me-2"></i>
-                                    <span>Continue with Microsoft</span>
-                                }
-                            </button>
-                        </div>
-
-                        <div class="position-relative text-center mb-3">
-                            <hr class="my-3">
-                            <span class="px-3 text-muted small">or</span>
-                        </div>
-
-                        <!-- Login Form -->
-                        <EditForm Model="loginViewModel"
-                                  OnValidSubmit="HandleLogin"
-                                  FormName="LoginForm"
-                                  novalidate>
-                            <DataAnnotationsValidator/>
-
-                            <div class="mb-3">
-                                <InputText @bind-Value="loginViewModel.Email"
-                                           class="@GetEmailCssClass()"
-                                           id="email"
-                                           placeholder="Email Address"
-                                           disabled="@loginViewModel.IsLoading"/>
-                                <ValidationMessage For="() => loginViewModel.Email" class="invalid-feedback"/>
-                            </div>
-
-                            <!-- Password Field -->
-                            <div class="mb-3 position-relative">
-                                <InputText @bind-Value="loginViewModel.Password"
-                                           type="@(loginViewModel.ShowPassword ? "text" : "password")"
-                                           class="@GetPasswordCssClass()"
-                                           id="password"
-                                           placeholder="Password"
-                                           disabled="@loginViewModel.IsLoading"/>
-                                <button class="btn btn-outline-secondary password-toggle" type="button"
-                                        @onclick="() => loginViewModel.ShowPassword = !loginViewModel.ShowPassword"
-                                        disabled="@loginViewModel.IsLoading">
-                                    <i class="bi @(loginViewModel.ShowPassword ? "bi-eye-slash" : "bi-eye")"></i>
-                                </button>
-                                <ValidationMessage For="() => loginViewModel.Password" class="invalid-feedback"/>
-                            </div>
-
-                            <!-- Remember Me -->
-                            <div class="d-flex justify-content-between align-items-center mb-4">
-                                <div class="form-check">
-                                    <InputCheckbox @bind-Value="loginViewModel.RememberMe"
-                                                   class="form-check-input"
-                                                   id="rememberMe"
-                                                   disabled="@loginViewModel.IsLoading"/>
-                                    <label class="form-check-label" for="rememberMe">
-                                        Remember me
-                                    </label>
-                                </div>
-                            </div>
-
-                            <!-- Login Button -->
-                            <button type="submit"
-                                    class="btn btn-primary w-100 py-3 mb-3 position-relative"
-                                    disabled="@(!loginViewModel.CanAttemptLogin() || loginViewModel.IsLoading)">
-                                @if (loginViewModel.IsLoading)
-                                {
-                                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-                                    <span>Signing in...</span>
-                                }
-                                else
-                                {
-                                    <i class="bi bi-box-arrow-in-right me-2"></i>
-                                    <span>Sign In</span>
-                                }
-                            </button>
-
-                            <div class="text-center">
-                                <p class="mb-0 text-muted">
-                                    Don't have an account?
-                                    <a href="/register" class="btn btn-link p-0 text-decoration-none fw-semibold">
-                                        Create one here
-                                    </a>
-                                </p>
-                            </div>
-                        </EditForm>
-
-                        <!-- Login Attempts Info -->
-                        @if (loginViewModel.LoginAttempts > 0 && !loginViewModel.IsAccountLocked)
-                        {
-                            <div class="mt-3 text-center">
-                                <small class="text-warning">
-                                    <i class="bi bi-exclamation-triangle me-1"></i>
-                                    @loginViewModel.LoginAttempts failed
-                                    attempt@(loginViewModel.LoginAttempts > 1 ? "s" : "")
-                                    (@(5 - loginViewModel.LoginAttempts) remaining)
-                                </small>
-                            </div>
-                        }
-                    </div>
-                </div>
-
-                <!-- Security Notice -->
-                <div class="text-center mt-4">
-                    <small class="text-muted">
-                        <i class="bi bi-shield-check me-1"></i>
-                        Your connection is secure and encrypted
-                    </small>
-                </div>
-            </div>
+    <EditForm Model="_model" OnValidSubmit="SignInAsync" class="form">
+        <DataAnnotationsValidator/>
+        <div class="field">
+            <label for="email">Email</label>
+            <InputText id="email" type="email" class="control" autocomplete="username" @bind-Value="_model.Email"/>
+            <ValidationMessage For="() => _model.Email"/>
         </div>
-    </div>
+        <div class="field">
+            <label for="password">Password</label>
+            <PasswordInput id="password" autocomplete="current-password" @bind-Value="_model.Password"/>
+            <ValidationMessage For="() => _model.Password"/>
+        </div>
+        @if (_error is not null)
+        {
+            <p class="form-error" role="alert">@_error</p>
+        }
+        <button type="submit" class="button" disabled="@_isBusy">@(_isBusy ? "Signing in…" : "Sign in")</button>
+    </EditForm>
+
+    <button type="button" class="button button-quiet" disabled="@_isBusy" @onclick="SignInWithMicrosoftAsync">
+        <i class="bi bi-microsoft" aria-hidden="true"></i> Sign in with Microsoft
+    </button>
+
+    <p>New here? <a href="@($"/register{ReturnQuery}")">Create an account</a></p>
 </div>
 
 @code {
-    private LoginViewModel loginViewModel { get; set; } = new();
+    private readonly LoginViewModel _model = new();
+    private DotNetObjectReference<Login>? _callback;
+    private bool _isBusy;
+    private string? _error;
 
-    private bool isMicrosoftLoading;
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+
+    private string ReturnQuery => LocalUrl.OrHome(ReturnUrl) is var url and not "/"
+        ? $"?returnUrl={Uri.EscapeDataString(url)}"
+        : "";
 
     protected override async Task OnInitializedAsync()
     {
-        try
+        if (await Authentication.IsAuthenticatedAsync())
         {
-            var uri = new Uri(Navigation.Uri);
-            var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
-            if (query.TryGetValue("returnUrl", out var returnUrl))
-            {
-                loginViewModel.ReturnUrl = returnUrl.FirstOrDefault() ?? "/";
-            }
-
-            if (await AuthService.IsAuthenticatedAsync())
-            {
-                Navigation.NavigateTo(string.IsNullOrEmpty(loginViewModel.ReturnUrl) ? "/" : loginViewModel.ReturnUrl);
-            }
-        }
-        catch (Exception ex)
-        {
-            loginViewModel.SetError("Unable to check authentication status.");
-            Console.WriteLine($"Login page initialization error: {ex.Message}");
+            Navigation.NavigateTo(LocalUrl.OrHome(ReturnUrl), replace: true);
         }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (!firstRender)
         {
-            await JSRuntime.InvokeVoidAsync("initializeMicrosoftAuth");
-        }
-    }
-
-    private async Task HandleLogin()
-    {
-        if (!loginViewModel.CanAttemptLogin())
-        {
-            loginViewModel.SetError("Account is temporarily locked. Please wait 15 minutes before trying again.");
             return;
         }
 
         try
         {
-            loginViewModel.SetLoading(true);
-            StateHasChanged();
-
-            var success = await AuthService.LoginAsync(loginViewModel);
-
-            if (success)
-            {
-                loginViewModel.SetSuccess("Login successful! Redirecting...");
-                StateHasChanged();
-
-                await Task.Delay(1000);
-
-                var redirectUrl = string.IsNullOrEmpty(loginViewModel.ReturnUrl) ? "/" : loginViewModel.ReturnUrl;
-                Navigation.NavigateTo(redirectUrl);
-            }
-            else
-            {
-                loginViewModel.SetError("Invalid email or password. Please try again.");
-            }
+            // Prepared early: a browser only lets the popup open right after the click.
+            await JS.InvokeVoidAsync("initializeMicrosoftAuth");
         }
-        catch (Exception ex)
+        catch (JSException ex)
         {
-            loginViewModel.SetError("An error occurred during login. Please try again.");
-            Console.WriteLine($"Login error: {ex.Message}");
-        }
-        finally
-        {
-            StateHasChanged();
+            Logger.LogWarning(ex, "Microsoft sign-in is not available");
         }
     }
 
+    private async Task SignInAsync()
+    {
+        _isBusy = true;
+        _error = null;
+        try
+        {
+            if (await Authentication.LoginAsync(_model))
+            {
+                Navigation.NavigateTo(LocalUrl.OrHome(ReturnUrl), replace: true);
+            }
+            else
+            {
+                _error = "The email or password is wrong.";
+            }
+        }
+        catch (ApiException ex)
+        {
+            _error = ApiErrors.Describe(ex);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Sign-in failed");
+            _error = "The gallery's server did not answer. Check your connection and try again.";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task SignInWithMicrosoftAsync()
+    {
+        _isBusy = true;
+        _error = null;
+        try
+        {
+            _callback ??= DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("signInWithMicrosoft", _callback);
+        }
+        catch (JSException ex)
+        {
+            Logger.LogError(ex, "Microsoft sign-in failed");
+            _error = "Microsoft sign-in is not available right now. Use your email and password.";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    /// <summary>Called by index.html with the ID token from the Microsoft popup.</summary>
     [JSInvokable]
     public async Task OnMicrosoftAuthSuccess(string idToken)
     {
         try
         {
-            var success = await AuthService.MicrosoftAuthAsync(idToken, loginViewModel.ReturnUrl);
-
-            if (success)
+            if (await Authentication.MicrosoftAuthAsync(idToken))
             {
-                loginViewModel.SetSuccess("Microsoft login successful! Redirecting...");
-                StateHasChanged();
+                Navigation.NavigateTo(LocalUrl.OrHome(ReturnUrl), replace: true);
+                return;
+            }
 
-                await Task.Delay(1000);
-                var redirectUrl = string.IsNullOrEmpty(loginViewModel.ReturnUrl) ? "/" : loginViewModel.ReturnUrl;
-                Navigation.NavigateTo(redirectUrl);
-            }
-            else
-            {
-                loginViewModel.SetError("Microsoft authentication failed. Please try again.");
-            }
+            _error = "Microsoft sign-in was not accepted. Try again.";
+        }
+        catch (ApiException ex)
+        {
+            _error = ApiErrors.Describe(ex);
         }
         catch (Exception ex)
         {
-            loginViewModel.SetError("Microsoft authentication failed. Please try again.");
-            Console.WriteLine($"Microsoft auth callback error: {ex.Message}");
+            Logger.LogError(ex, "Microsoft sign-in failed");
+            _error = "The gallery's server did not answer. Check your connection and try again.";
         }
-        finally
-        {
-            isMicrosoftLoading = false;
-            StateHasChanged();
-        }
-    }
 
-    [JSInvokable]
-    public void OnMicrosoftAuthError(string error)
-    {
-        loginViewModel.SetError($"Microsoft sign-in failed: {error}");
-        isMicrosoftLoading = false;
         StateHasChanged();
     }
 
-    private async Task HandleMicrosoftLogin()
+    /// <summary>Called by index.html when the popup failed or was closed.</summary>
+    [JSInvokable]
+    public void OnMicrosoftAuthError(string error)
     {
-        try
-        {
-            isMicrosoftLoading = true;
-            StateHasChanged();
-
-            await JSRuntime.InvokeVoidAsync("signInWithMicrosoft", DotNetObjectReference.Create(this));
-        }
-        catch (Exception ex)
-        {
-            loginViewModel.SetError("Microsoft sign-in failed. Please try again.");
-            Console.WriteLine($"Microsoft login error: {ex.Message}");
-            isMicrosoftLoading = false;
-            StateHasChanged();
-        }
+        Logger.LogWarning("Microsoft sign-in did not finish: {Reason}", error);
+        _error = "Microsoft sign-in did not finish. Allow popups for this site and try again.";
+        StateHasChanged();
     }
 
-    private string GetEmailCssClass()
-    {
-        var hasValue = !string.IsNullOrEmpty(loginViewModel.Email);
-        var isValid = hasValue && new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(loginViewModel.Email);
-
-        return hasValue ? (isValid ? "form-control is-valid" : "form-control is-invalid") : "form-control";
-    }
-
-    private string GetPasswordCssClass()
-    {
-        var hasValue = !string.IsNullOrEmpty(loginViewModel.Password);
-        var isValid = hasValue && loginViewModel.Password.Length >= 6;
-
-        return hasValue ? (isValid ? "form-control is-valid" : "form-control is-invalid") : "form-control";
-    }
-
+    public void Dispose() => _callback?.Dispose();
 }

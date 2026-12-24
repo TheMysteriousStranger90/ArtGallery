@@ -1,0 +1,34 @@
+@namespace ArtGallery.ClientApp.Shared
+
+<PageTitle>@Title – Art Gallery</PageTitle>
+
+<PageHeader Title="@Title" Lead="@Intro"/>
+
+<div class="legal">
+    <nav aria-label="On this page">
+        <ol>
+            @foreach (var (id, title) in Sections)
+            {
+                <li><a href="@($"{Path}#{id}")">@title</a></li>
+            }
+        </ol>
+    </nav>
+    <div class="legal-text">
+        <p class="hint">Last updated: @Updated.ToString("MMMM d, yyyy")</p>
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Intro { get; set; } = "";
+
+    /// <summary>Route of the page without the slash; links to #sections need it because of the base address.</summary>
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+
+    /// <summary>When the text last changed. Update it together with the text.</summary>
+    [Parameter, EditorRequired] public DateOnly Updated { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyList<(string Id, string Title)> Sections { get; set; } = [];
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+}

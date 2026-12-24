@@ -1,0 +1,198 @@
+@namespace ArtGallery.ClientApp.Shared
+@using ArtGallery.ClientApp.Services
+@using ArtGallery.ClientApp.Services.Interfaces
+@using ArtGallery.ClientApp.ViewModels
+@inject IPaintingService PaintingService
+@inject IArtistService ArtistService
+@inject IClient ApiClient
+@inject NavigationManager Navigation
+@inject ToastService Toast
+@inject ILogger<PaintingForm> Logger
+
+@if (_failed)
+{
+    <LoadFailed What="The form" OnRetry="LoadOptionsAsync"/>
+}
+else if (!_isReady)
+{
+    <p role="status">Loading the form…</p>
+}
+else
+{
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" class="form form-with-image">
+        <DataAnnotationsValidator/>
+
+        <div class="form-fields">
+            <div class="field field-wide">
+                <label for="title">Title</label>
+                <InputText id="title" class="control" @bind-Value="_model.Title"/>
+                <ValidationMessage For="() => _model.Title"/>
+            </div>
+            <div class="field">
+                <label for="artist">Artist</label>
+                <InputSelect id="artist" class="control" @bind-Value="_model.ArtistId">
+                    <option value="">Choose an artist</option>
+                    @foreach (var artist in _artists)
+                    {
+                        <option value="@artist.Id">@artist.Name</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => _model.ArtistId"/>
+            </div>
+            <div class="field">
+                <label for="year">Year</label>
+                <InputNumber id="year" class="control" inputmode="numeric" @bind-Value="_model.CreationYear"/>
+                <ValidationMessage For="() => _model.CreationYear"/>
+            </div>
+            <div class="field field-wide">
+                <label for="description">Description</label>
+                <InputTextArea id="description" class="control" rows="7" @bind-Value="_model.Description"/>
+                <p class="hint">Each new line starts a paragraph.</p>
+                <ValidationMessage For="() => _model.Description"/>
+            </div>
+            <div class="field">
+                <label for="medium">Medium</label>
+                <InputText id="medium" class="control" placeholder="Oil on canvas" @bind-Value="_model.Medium"/>
+                <ValidationMessage For="() => _model.Medium"/>
+            </div>
+            <div class="field">
+                <label for="paint">Paint</label>
+                <InputSelect id="paint" class="control" @bind-Value="_model.PaintType">
+                    <option value="">Choose the paint</option>
+                    @foreach (var (value, name) in PaintTypes.All)
+                    {
+                        <option value="@value">@name</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => _model.PaintType"/>
+            </div>
+            <div class="field">
+                <label for="dimensions">Dimensions <span class="optional">(optional)</span></label>
+                <InputText id="dimensions" class="control" placeholder="73 × 92 cm" @bind-Value="_model.Dimensions"/>
+                <ValidationMessage For="() => _model.Dimensions"/>
+            </div>
+            <div class="field">
+                <label for="genre">Genre <span class="optional">(optional)</span></label>
+                <InputSelect id="genre" class="control" @bind-Value="_model.GenreId">
+                    <option value="">No genre</option>
+                    @foreach (var genre in _genres)
+                    {
+                        <option value="@genre.Id">@genre.Name</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="field field-wide">
+                <label for="museum">Museum <span class="optional">(optional)</span></label>
+                <InputSelect id="museum" class="control" @bind-Value="_model.MuseumId">
+                    <option value="">No museum</option>
+                    @foreach (var museum in _museums)
+                    {
+                        <option value="@museum.Id">@museum.Name</option>
+                    }
+                </InputSelect>
+            </div>
+        </div>
+
+        <section class="panel form-image">
+            <h2 class="panel-title">Image</h2>
+            <ImageUpload Selection="_image" Alt="@_model.Title" MaxMegabytes="10"/>
+        </section>
+
+        <div class="form-end">
+            <FormActions SaveText="@(Painting is null ? "Add painting" : "Save changes")" IsSaving="_isSaving"
+                         Error="@_error" CancelHref="@(Painting is null ? "/gallery" : $"/paintings/{Painting.Id}")"/>
+        </div>
+    </EditForm>
+}
+
+@code {
+    private PaintingFormModel _model = new();
+    private ImageSelection _image = new();
+    private bool _isReady;
+    private bool _isSaving;
+    private bool _failed;
+    private string? _error;
+
+    private List<Option> _artists = [];
+    private List<Option> _genres = [];
+    private List<Option> _museums = [];
+
+    /// <summary>The painting to edit, or null to add a new one.</summary>
+    [Parameter] public PaintingDetailDto? Painting { get; set; }
+
+    protected override Task OnInitializedAsync()
+    {
+        if (Painting is not null)
+        {
+            _model = PaintingFormModel.From(Painting);
+            _image = new ImageSelection(Painting.ImageUrl);
+        }
+
+        return LoadOptionsAsync();
+    }
+
+    private async Task LoadOptionsAsync()
+    {
+        _failed = false;
+        try
+        {
+            var artists = ArtistService.GetArtistsAsync(1, 50);
+            var paintings = PaintingService.GetPaintingsAsync(1, 50);
+            var museums = ApiClient.MuseumsAllAsync(Constants.Const.DefaultApiVersion);
+            await Task.WhenAll(artists, paintings, museums);
+
+            // The current values are always offered, so saving never drops them.
+            _artists = Options((await artists).Data.Select(a => new Option(a.Id, a.FullName))
+                .Append(Painting?.Artist is { } artist ? new Option(artist.Id, artist.FullName) : null));
+            _genres = Options((await paintings).Data.Select(p => p.Genre).Append(Painting?.Genre)
+                .Select(genre => genre is null ? null : new Option(genre.Id, genre.Name)));
+            _museums = Options((await museums).Append(Painting?.Museum)
+                .Select(museum => museum is null ? null : new Option(museum.Id, museum.Name)));
+            _isReady = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load the options of the painting form");
+            _failed = true;
+        }
+    }
+
+    private static List<Option> Options(IEnumerable<Option?> options) =>
+        options.OfType<Option>().DistinctBy(option => option.Id).OrderBy(option => option.Name).ToList();
+
+    private async Task SaveAsync()
+    {
+        _isSaving = true;
+        _error = null;
+        try
+        {
+            var id = Painting is null ? await CreateAsync() : await UpdateAsync(Painting);
+            Toast.Success(Painting is null ? $"\"{_model.Title}\" added." : $"\"{_model.Title}\" saved.");
+            Navigation.NavigateTo($"/paintings/{id}");
+        }
+        catch (ApiException ex)
+        {
+            _error = ApiErrors.Describe(ex);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not save the painting");
+            _error = "The painting was not saved. Check your connection and try again.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task<Guid> CreateAsync() => (await PaintingService.CreatePaintingAsync(_model.Title!,
+        _model.Description!, _model.CreationYear!.Value, _model.Medium!, _model.Dimensions, _image.ToFileParameter(),
+        _model.PaintType!.Value, _model.ArtistId!.Value, _model.GenreId, _model.MuseumId, tagIds: [])).Id;
+
+    private async Task<Guid> UpdateAsync(PaintingDetailDto painting) => (await PaintingService.UpdatePaintingAsync(
+        painting.Id, painting.Id, _model.Title!, _model.Description!, _model.CreationYear!.Value, _model.Medium!,
+        _model.Dimensions, _image.ToFileParameter(), _image.KeepExisting, _model.PaintType!.Value,
+        _model.ArtistId!.Value, _model.GenreId, _model.MuseumId, painting.Tags.Select(tag => tag.TagId))).Id;
+
+    private sealed record Option(Guid Id, string Name);
+}

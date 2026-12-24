@@ -21,7 +21,7 @@
                     </button>
                 </Authorized>
                 <NotAuthorized>
-                    <a class="header-button" href="/login">Sign in</a>
+                    <a class="header-button" href="@($"/login?returnUrl={Uri.EscapeDataString($"/{Path}")}")">Sign in</a>
                 </NotAuthorized>
             </AuthorizeView>
             <button type="button" class="header-button menu-toggle" popovertarget="site-menu">

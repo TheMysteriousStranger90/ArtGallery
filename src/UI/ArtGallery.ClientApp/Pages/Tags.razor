@@ -1,261 +1,163 @@
-﻿@page "/tags"
+@page "/tags"
 @using ArtGallery.ClientApp.Services
 @using ArtGallery.ClientApp.Services.Interfaces
-@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject ITagService TagService
-@inject AuthenticationStateProvider AuthStateProvider
 @inject ToastService Toast
 @inject ConfirmService Confirm
 @inject ILogger<Tags> Logger
 
-<PageTitle>Tags</PageTitle>
+<PageTitle>Tags – Art Gallery</PageTitle>
 
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="page-title mb-0">Tags</h1>
-        @if (_isAdministrator)
+<PageHeader Title="Tags"/>
+
+<AuthorizeView Roles="Administrator">
+    <form class="add-tag" @onsubmit="AddAsync">
+        <input class="control" aria-label="New tag" placeholder="New tag" maxlength="50" @bind="_newName"/>
+        <button type="submit" class="button" disabled="@_isSaving">Add tag</button>
+    </form>
+</AuthorizeView>
+
+@if (_failed)
+{
+    <LoadFailed What="The tags" OnRetry="LoadAsync"/>
+}
+else if (_tags is null)
+{
+    <p role="status">Loading tags…</p>
+}
+else if (_tags.Count == 0)
+{
+    <EmptyState Icon="bi bi-tag" Title="No tags yet" Message="Tags group paintings by theme or period."/>
+}
+else
+{
+    <ul class="tag-list">
+        @foreach (var tag in _tags)
         {
-            <button class="btn btn-primary" @onclick="ShowCreateForm">
-                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> New Tag
-            </button>
+            <li @key="tag.Id">
+                @if (_editedId == tag.Id)
+                {
+                    <form @onsubmit="() => RenameAsync(tag)">
+                        <input class="control" aria-label="@($"New name for {tag.Name}")" maxlength="50" @bind="_editedName"/>
+                        <button type="submit" class="button" disabled="@_isSaving">Save</button>
+                        <button type="button" class="button button-quiet" @onclick="() => _editedId = null">Cancel</button>
+                    </form>
+                }
+                else
+                {
+                    <span>@tag.Name</span>
+                    <AuthorizeView Roles="Administrator">
+                        <div>
+                            <button type="button" class="icon-button" title="Rename" aria-label="@($"Rename {tag.Name}")"
+                                    @onclick="() => StartRename(tag)">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="icon-button" title="Delete" aria-label="@($"Delete {tag.Name}")"
+                                    disabled="@_isSaving" @onclick="() => DeleteAsync(tag)">
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </AuthorizeView>
+                }
+            </li>
         }
-    </div>
-
-    @if (_showCreateForm && _isAdministrator)
-    {
-        <div class="card mb-4 shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title">Create New Tag</h5>
-                <div class="input-group">
-                    <input type="text"
-                           class="form-control"
-                           placeholder="Tag name"
-                           @bind="_newTagName"
-                           @bind:event="oninput"
-                           maxlength="50"
-                           aria-label="New tag name"/>
-                    <button class="btn btn-success"
-                            @onclick="CreateTag"
-                            disabled="@(string.IsNullOrWhiteSpace(_newTagName) || _isSaving)">
-                        @if (_isSaving)
-                        {
-                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                        }
-                        else
-                        {
-                            <span>Save</span>
-                        }
-                    </button>
-                    <button class="btn btn-outline-secondary" @onclick="HideCreateForm">Cancel</button>
-                </div>
-            </div>
-        </div>
-    }
-
-    @if (_isLoading)
-    {
-        <div class="text-center py-5">
-            <div class="spinner-border" role="status">
-                <span class="visually-hidden">Loading...</span>
-            </div>
-        </div>
-    }
-    else if (_tags.Count == 0)
-    {
-        <div class="text-center py-5 text-muted">
-            <i class="bi bi-tags fs-1 d-block mb-3"></i>
-            <p>No tags found.</p>
-        </div>
-    }
-    else
-    {
-        <div class="row g-3">
-            @foreach (var tag in _tags.OrderBy(t => t.Name))
-            {
-                <div class="col-auto">
-                    @if (_editingId == tag.Id && _isAdministrator)
-                    {
-                        <div class="input-group input-group-sm">
-                            <input type="text"
-                                   class="form-control"
-                                   @bind="_editName"
-                                   @bind:event="oninput"
-                                   maxlength="50"
-                                   aria-label="Edit tag name"/>
-                            <button class="btn btn-success btn-sm"
-                                    @onclick="() => SaveEdit(tag.Id)"
-                                    disabled="@(string.IsNullOrWhiteSpace(_editName) || _isSaving)">
-                                <i class="bi bi-check" aria-hidden="true"></i>
-                            </button>
-                            <button class="btn btn-outline-secondary btn-sm" @onclick="CancelEdit">
-                                <i class="bi bi-x" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="d-flex align-items-center gap-1">
-                            <span class="badge bg-secondary fs-6 px-3 py-2">@tag.Name</span>
-                            @if (_isAdministrator)
-                            {
-                                <button class="btn btn-outline-secondary btn-sm"
-                                        @onclick="() => StartEdit(tag)"
-                                        aria-label="Edit @tag.Name">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                </button>
-                                <button class="btn btn-outline-danger btn-sm"
-                                        @onclick="() => DeleteTag(tag.Id, tag.Name)"
-                                        aria-label="Delete @tag.Name">
-                                    <i class="bi bi-trash" aria-hidden="true"></i>
-                                </button>
-                            }
-                        </div>
-                    }
-                </div>
-            }
-        </div>
-    }
-</div>
+    </ul>
+}
 
 @code {
-    private List<TagDto> _tags = new();
-    private bool _isLoading = true;
-    private bool _isAdministrator;
+    private List<TagDto>? _tags;
+    private string? _newName;
+    private Guid? _editedId;
+    private string? _editedName;
     private bool _isSaving;
+    private bool _failed;
 
-    private bool _showCreateForm;
-    private string _newTagName = string.Empty;
+    protected override Task OnInitializedAsync() => LoadAsync();
 
-    private Guid? _editingId;
-    private string _editName = string.Empty;
-
-    protected override async Task OnInitializedAsync()
+    private async Task LoadAsync()
     {
-        var state = await AuthStateProvider.GetAuthenticationStateAsync();
-        _isAdministrator = state.User.IsInRole("Administrator");
-        await LoadTags();
-    }
-
-    private async Task LoadTags()
-    {
-        _isLoading = true;
+        _failed = false;
         try
         {
-            var result = await TagService.GetTagsAsync();
-            _tags = result.ToList();
+            _tags = (await TagService.GetTagsAsync()).OrderBy(tag => tag.Name).ToList();
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to load tags");
-            Toast.Error("Failed to load tags.");
-        }
-        finally
-        {
-            _isLoading = false;
+            Logger.LogError(ex, "Could not load the tags");
+            _failed = true;
         }
     }
 
-    private void ShowCreateForm()
+    private async Task AddAsync()
     {
-        _newTagName = string.Empty;
-        _showCreateForm = true;
-    }
-
-    private void HideCreateForm()
-    {
-        _showCreateForm = false;
-        _newTagName = string.Empty;
-    }
-
-    private async Task CreateTag()
-    {
-        if (string.IsNullOrWhiteSpace(_newTagName) || _isSaving) return;
-        _isSaving = true;
-        try
+        if (string.IsNullOrWhiteSpace(_newName))
         {
-            var result = await TagService.CreateTagAsync(_newTagName.Trim());
-            if (result is not null)
-            {
-                _tags.Add(result);
-                Toast.Success($"Tag \"{result.Name}\" created.");
-                HideCreateForm();
-            }
-            else
-            {
-                Toast.Error("Failed to create tag. The name may already exist.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error creating tag");
-            Toast.Error("An error occurred while creating the tag.");
-        }
-        finally
-        {
-            _isSaving = false;
-        }
-    }
-
-    private void StartEdit(TagDto tag)
-    {
-        _editingId = tag.Id;
-        _editName = tag.Name;
-    }
-
-    private void CancelEdit()
-    {
-        _editingId = null;
-        _editName = string.Empty;
-    }
-
-    private async Task SaveEdit(Guid id)
-    {
-        if (string.IsNullOrWhiteSpace(_editName) || _isSaving) return;
-        _isSaving = true;
-        try
-        {
-            var result = await TagService.UpdateTagAsync(id, _editName.Trim());
-            if (result is not null)
-            {
-                var existing = _tags.FirstOrDefault(t => t.Id == id);
-                if (existing is not null) existing.Name = result.Name;
-                Toast.Success($"Tag updated to \"{result.Name}\".");
-                CancelEdit();
-            }
-            else
-            {
-                Toast.Error("Failed to update tag. The name may already exist.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error updating tag {Id}", id);
-            Toast.Error("An error occurred while updating the tag.");
-        }
-        finally
-        {
-            _isSaving = false;
-        }
-    }
-
-    private async Task DeleteTag(Guid id, string name)
-    {
-        if (!await Confirm.ConfirmAsync(new ConfirmRequest($"Delete the tag \"{name}\"?",
-                "It disappears from every painting that has it.", "Delete")))
-        {
+            Toast.Warning("Enter a name for the tag.");
             return;
         }
 
-        var ok = await TagService.DeleteTagAsync(id);
-        if (ok)
+        var name = _newName.Trim();
+        if (await SaveAsync(() => TagService.CreateTagAsync(name), $"Tag \"{name}\" added."))
         {
-            _tags.RemoveAll(t => t.Id == id);
-            Toast.Success($"Tag \"{name}\" deleted.");
+            _newName = null;
         }
-        else
+    }
+
+    private void StartRename(TagDto tag)
+    {
+        _editedId = tag.Id;
+        _editedName = tag.Name;
+    }
+
+    private async Task RenameAsync(TagDto tag)
+    {
+        if (string.IsNullOrWhiteSpace(_editedName))
         {
-            Toast.Error($"Failed to delete tag \"{name}\".");
+            Toast.Warning("Enter a name for the tag.");
+            return;
         }
+
+        var name = _editedName.Trim();
+        if (await SaveAsync(() => TagService.UpdateTagAsync(tag.Id, name), $"Tag renamed to \"{name}\"."))
+        {
+            _editedId = null;
+        }
+    }
+
+    private async Task DeleteAsync(TagDto tag)
+    {
+        if (await Confirm.ConfirmAsync(new ConfirmRequest($"Delete the tag \"{tag.Name}\"?",
+                "It disappears from every painting that has it.", "Delete")))
+        {
+            await SaveAsync(() => TagService.DeleteTagAsync(tag.Id), $"Tag \"{tag.Name}\" deleted.");
+        }
+    }
+
+    private async Task<bool> SaveAsync(Func<Task> save, string message)
+    {
+        _isSaving = true;
+        try
+        {
+            await save();
+            Toast.Success(message);
+            await LoadAsync();
+            return true;
+        }
+        catch (ApiException ex)
+        {
+            Toast.Error(ApiErrors.Describe(ex));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not save the tag");
+            Toast.Error("The tag was not saved. Check your connection and try again.");
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+
+        return false;
     }
 }

@@ -1,0 +1,37 @@
+.add-tag,
+.tag-list form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    max-width: 32rem;
+}
+
+.add-tag {
+    margin-bottom: var(--space-8);
+}
+
+.add-tag .control,
+.tag-list .control {
+    flex: 1 1 12rem;
+    width: auto;
+}
+
+.tag-list {
+    max-width: 40rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tag-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3.75rem;
+    padding-block: var(--space-2);
+    border-top: 1px solid var(--line);
+}
+
+.tag-list li form {
+    flex: 1;
+}

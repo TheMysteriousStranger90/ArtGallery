@@ -260,3 +260,232 @@
 .back-link:hover {
     text-decoration: underline;
 }
+
+/* Name and value pairs */
+.facts {
+    max-width: 44rem;
+    margin: 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.facts > div {
+    display: grid;
+    grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-top: 1px solid var(--line);
+}
+
+.facts dt {
+    color: var(--fg-muted);
+    font-weight: 400;
+}
+
+.facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.facts a {
+    color: var(--accent);
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chips li {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    padding-inline: var(--space-3);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 0.9375rem;
+}
+
+.chips button {
+    width: 2rem;
+    height: 2rem;
+    margin-right: calc(-1 * var(--space-2));
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg-muted);
+    font-size: 0.75rem;
+}
+
+.chips button:hover {
+    color: var(--fg);
+}
+
+/* Forms */
+.form {
+    display: grid;
+    gap: var(--space-6);
+    max-width: 50rem;
+}
+
+.form-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: var(--space-6);
+}
+
+.field-wide {
+    grid-column: 1 / -1;
+}
+
+.form-part {
+    margin: var(--space-6) 0 var(--space-4);
+    font-size: var(--text-lg);
+}
+
+.form-with-image {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    gap: var(--space-8) var(--space-12);
+    align-items: start;
+    max-width: 78rem;
+}
+
+.form-with-image .form-end {
+    grid-column: 1;
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.field label {
+    color: var(--fg);
+    font-weight: 500;
+}
+
+.field .hint {
+    margin: 0;
+}
+
+.optional {
+    color: var(--fg-muted);
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: 400;
+}
+
+textarea.control {
+    resize: vertical;
+}
+
+.control.invalid {
+    border-color: var(--danger);
+}
+
+.validation-message {
+    color: var(--danger);
+    font-size: 0.9375rem;
+}
+
+.form-error {
+    margin: 0 0 var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--danger);
+    border-radius: var(--radius);
+    color: var(--danger);
+}
+
+.check {
+    display: flex;
+    align-items: start;
+    gap: var(--space-3);
+    font-size: var(--text-base);
+}
+
+.check input {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0.125rem 0 0;
+    accent-color: var(--accent);
+}
+
+.check label {
+    font-weight: 400;
+}
+
+/* Sign in and register */
+.account {
+    display: grid;
+    gap: var(--space-6);
+    max-width: 26rem;
+    margin: var(--space-4) auto 0;
+}
+
+.account h1 {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: 300;
+    letter-spacing: -0.015em;
+}
+
+.account p {
+    margin: 0;
+}
+
+.account a {
+    color: var(--accent);
+}
+
+/* Tables: horizontal scrolling stays inside the table */
+.table-scroll {
+    overflow-x: auto;
+}
+
+.table-plain {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table-plain th,
+.table-plain td {
+    padding: var(--space-3) var(--space-4) var(--space-3) 0;
+    border-bottom: 1px solid var(--line);
+    text-align: start;
+    vertical-align: middle;
+}
+
+.table-plain th {
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.table-plain a:not(.icon-button) {
+    color: var(--accent);
+}
+
+.table-plain .number {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+@media (max-width: 60rem) {
+    .form-with-image {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 50rem;
+    }
+}
+
+@media (max-width: 40rem) {
+    .form-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -1,294 +1,53 @@
-﻿@page "/admin/artists/edit/{Id:guid}"
+@page "/admin/artists/edit/{Id:guid}"
 @using ArtGallery.ClientApp.Services
 @using ArtGallery.ClientApp.Services.Interfaces
-@using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.AspNetCore.Authorization
-@using System.ComponentModel.DataAnnotations
-@using ArtGallery.ClientApp.ViewModels
 @inject IArtistService ArtistService
-@inject NavigationManager NavigationManager
+@inject NavigationManager Navigation
 @inject ILogger<ArtistEdit> Logger
-@inject ToastService Toast
 @attribute [Authorize(Roles = "Administrator")]
 
-<div class="container my-4">
-    <div class="row">
-        <div class="col-12">
-            <nav aria-label="breadcrumb" class="my-3">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item">
-                        <a href="/">Home</a>
-                    </li>
-                    <li class="breadcrumb-item">
-                        <a href="/artists">Artists</a>
-                    </li>
-                    <li class="breadcrumb-item active" aria-current="page">Edit Artist</li>
-                </ol>
-            </nav>
-            <h1 class="mb-4" style="color: var(--brand-secondary); font-weight: 300; font-size: 2.5rem;
-                        border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
-                Edit Artist
-            </h1>
+<PageTitle>Edit artist – Art Gallery</PageTitle>
 
-            @if (isLoading)
-            {
-                <div class="loading-container">
-                    <div class="spinner-border loading-spinner" role="status">
-                        <span class="visually-hidden">Loading...</span>
-                    </div>
-                    <p class="loading-text">Loading artist data...</p>
-                </div>
-            }
-            else if (errorMessage != null)
-            {
-                <div class="alert alert-danger">
-                    <h4 class="alert-heading">Error</h4>
-                    <p>@errorMessage</p>
-                    <hr>
-                    <div>
-                        <button class="btn btn-primary" @onclick="LoadData">Try Again</button>
-                        <a href="/artists" class="btn btn-outline-secondary ms-2">Return to Artists</a>
-                    </div>
-                </div>
-            }
-            else if (model != null)
-            {
-                <EditForm Model="model" OnValidSubmit="HandleValidSubmit" class="painting-edit-form">
-                    <DataAnnotationsValidator/>
-                    <div class="row">
-                        <div class="col-md-8">
-                            <div class="card shadow-sm mb-4">
-                                <div class="card-header">
-                                    <h4 class="mb-0"
-                                        style="color: var(--brand-secondary); font-weight: 300; font-size: 1.75rem;">
-                                        Basic Information</h4>
-                                </div>
-                                <div class="card-body">
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label for="firstName" class="form-label">First Name</label>
-                                            <InputText id="firstName" class="form-control"
-                                                       @bind-Value="model.FirstName"/>
-                                            <ValidationMessage For="@(() => model.FirstName)" class="text-danger"/>
-                                        </div>
+<a class="back-link" href="@($"/artists/{Id}")"><i class="bi bi-chevron-left" aria-hidden="true"></i> @(_artist?.FullName ?? "Back")</a>
+<PageHeader Title="Edit artist"/>
 
-                                        <div class="col-md-6 mb-3">
-                                            <label for="lastName" class="form-label">Last Name</label>
-                                            <InputText id="lastName" class="form-control" @bind-Value="model.LastName"/>
-                                            <ValidationMessage For="@(() => model.LastName)" class="text-danger"/>
-                                        </div>
-                                    </div>
-
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label for="birthDate" class="form-label">Birth Date</label>
-                                            <InputDate id="birthDate" class="form-control"
-                                                       @bind-Value="model.BirthDate"/>
-                                        </div>
-
-                                        <div class="col-md-6 mb-3">
-                                            <label for="deathDate" class="form-label">Death Date</label>
-                                            <InputDate id="deathDate" class="form-control"
-                                                       @bind-Value="model.DeathDate"/>
-                                        </div>
-                                    </div>
-
-                                    <div class="mb-3">
-                                        <label for="nationality" class="form-label">Nationality</label>
-                                        <InputText id="nationality" class="form-control"
-                                                   @bind-Value="model.Nationality"/>
-                                        <ValidationMessage For="@(() => model.Nationality)" class="text-danger"/>
-                                        <small class="form-text text-light">E.g., Italian, French, Russian</small>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="card shadow-sm mb-4">
-                                <div class="card-header">
-                                    <h4 class="mb-0"
-                                        style="color: var(--brand-secondary); font-weight: 300; font-size: 1.75rem;">
-                                        Biography</h4>
-                                </div>
-                                <div class="card-body">
-                                    <div class="mb-3">
-                                        <label for="biographyShortDescription" class="form-label">Short
-                                            Description</label>
-                                        <InputTextArea id="biographyShortDescription" class="form-control" rows="2"
-                                                       @bind-Value="model.BiographyShortDescription"/>
-                                        <ValidationMessage For="@(() => model.BiographyShortDescription)"
-                                                           class="text-danger"/>
-                                        <small class="form-text text-light">A brief summary of the artist's life and
-                                            importance (500 characters max)</small>
-                                    </div>
-
-                                    <div class="mb-3">
-                                        <label for="biographyContent" class="form-label">Full Biography</label>
-                                        <InputTextArea id="biographyContent" class="form-control" rows="10"
-                                                       @bind-Value="model.BiographyContent"/>
-                                        <small class="form-text text-light">The detailed biography. You can use line
-                                            breaks for paragraphs.</small>
-                                    </div>
-
-                                    <div class="mb-3">
-                                        <label for="biographyReferences" class="form-label">References & Further
-                                            Reading</label>
-                                        <InputTextArea id="biographyReferences" class="form-control" rows="4"
-                                                       @bind-Value="model.BiographyReferences"/>
-                                        <small class="form-text text-light">Optional. Books, articles or websites about
-                                            the artist.</small>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-md-4">
-                            <section class="panel mb-4">
-                                <h2 class="panel-title">Image</h2>
-                                <ImageUpload Selection="image" Alt="@artist?.FullName" MaxMegabytes="5"/>
-                            </section>
-
-                            <div class="card shadow-sm mb-4">
-                                <div class="card-header">
-                                    <h4 class="mb-0"
-                                        style="color: var(--brand-secondary); font-weight: 300; font-size: 1.75rem;">
-                                        Paintings</h4>
-                                </div>
-                                <div class="card-body">
-                                    @if (artist?.Paintings?.Any() == true)
-                                    {
-                                        <p>This artist has @artist.Paintings.Count painting(s) in the gallery.</p>
-                                        <small class="form-text text-light">
-                                            Note: Changing artist details will affect all associated paintings.
-                                        </small>
-                                    }
-                                    else
-                                    {
-                                        <p>This artist has no paintings in the gallery yet.</p>
-                                    }
-                                </div>
-                            </div>
-
-                            <div class="d-flex gap-2">
-                                <button type="submit" class="btn btn-outline-secondary flex-grow-1"
-                                        disabled="@isSaving">
-                                    @if (isSaving)
-                                    {
-                                        <span class="spinner-border spinner-border-sm me-2" role="status"
-                                              aria-hidden="true"></span>
-                                        <span>Saving...</span>
-                                    }
-                                    else
-                                    {
-                                        <span>Save Changes</span>
-                                    }
-                                </button>
-                                <a href="@($"/artists/{Id}")" class="btn btn-outline-secondary">Cancel</a>
-                            </div>
-                        </div>
-                    </div>
-                </EditForm>
-            }
-        </div>
-    </div>
-</div>
+@if (_failed)
+{
+    <LoadFailed What="The artist" OnRetry="LoadAsync"/>
+}
+else if (_artist is null)
+{
+    <p role="status">Loading the artist…</p>
+}
+else
+{
+    <ArtistForm Artist="_artist"/>
+}
 
 @code {
+    private ArtistDetailDto? _artist;
+    private bool _failed;
+
     [Parameter] public Guid Id { get; set; }
 
-    private ArtistDetailDto artist;
-    private ArtistEditModel model;
-    private bool isLoading = true;
-    private bool isSaving = false;
-    private string errorMessage;
-    private ImageSelection image = new();
+    protected override Task OnInitializedAsync() => LoadAsync();
 
-    protected override async Task OnInitializedAsync()
+    private async Task LoadAsync()
     {
-        await LoadData();
-    }
-
-    private async Task LoadData()
-    {
-        isLoading = true;
-        errorMessage = null;
-
+        _failed = false;
         try
         {
-            artist = await ArtistService.GetArtistAsync(Id);
-
-            if (artist == null)
+            _artist = await ArtistService.GetArtistAsync(Id);
+            if (_artist is null)
             {
-                errorMessage = "Artist not found. They may have been deleted or you don't have permission to edit them.";
-                return;
+                Navigation.NotFound();
             }
-
-            model = new ArtistEditModel
-            {
-                FirstName = artist.FirstName,
-                LastName = artist.LastName,
-                BirthDate = artist.BirthDate,
-                DeathDate = artist.DeathDate,
-                Nationality = artist.Nationality,
-                BiographyContent = artist.Biography?.Content,
-                BiographyShortDescription = artist.Biography?.ShortDescription,
-                BiographyReferences = artist.Biography?.References
-            };
-            image = new ImageSelection(artist.PictureUrl);
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Error loading artist data for editing. ID: {ArtistId}", Id);
-            errorMessage = "Failed to load artist data. Please try again later.";
-        }
-        finally
-        {
-            isLoading = false;
+            Logger.LogError(ex, "Could not load the artist {ArtistId}", Id);
+            _failed = true;
         }
     }
-
-    private async Task HandleValidSubmit()
-    {
-        isSaving = true;
-
-        try
-        {
-            var biographyDto = new BiographyDto
-            {
-                Id = artist.Biography?.Id ?? Guid.Empty,
-                Content = model.BiographyContent,
-                ShortDescription = model.BiographyShortDescription,
-                References = model.BiographyReferences
-            };
-
-            await ArtistService.UpdateArtistAsync(
-                Id,
-                model.FirstName,
-                model.LastName,
-                model.BirthDate,
-                model.DeathDate,
-                model.Nationality,
-                image.ToFileParameter(),
-                image.KeepExisting,
-                biographyDto
-            );
-
-            Toast.Success($"{model.FirstName} {model.LastName} saved.");
-            NavigationManager.NavigateTo($"/artists/{Id}");
-        }
-        catch (ApiException ex)
-        {
-            Logger.LogError(ex, "API error updating artist {ArtistId}. Status: {StatusCode}", Id, ex.StatusCode);
-            Toast.Error(ApiErrors.Describe(ex));
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Unexpected error updating artist {ArtistId}", Id);
-            Toast.Error("The artist was not saved. Check your connection and try again.");
-        }
-        finally
-        {
-            isSaving = false;
-        }
-    }
-
 }

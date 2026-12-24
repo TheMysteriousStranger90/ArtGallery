@@ -34,7 +34,11 @@ public sealed class ReadFailureTests
             () => Artists(client).GetArtistAsync(Guid.NewGuid()),
             () => Exhibitions(client).GetAllExhibitionsAsync(),
             () => Exhibitions(client).GetCurrentExhibitionsAsync(),
-            () => Exhibitions(client).GetExhibitionByIdAsync(Guid.NewGuid())
+            () => Exhibitions(client).GetExhibitionByIdAsync(Guid.NewGuid()),
+            () => new UsersService(client).GetAllUsersAsync(),
+            () => new UsersService(client).GetUserByIdAsync("id"),
+            () => new UsersService(client).GetCurrentUserAsync(),
+            () => new TagService(client).GetTagsAsync()
         ];
 
         foreach (var read in reads)

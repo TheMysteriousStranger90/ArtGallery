@@ -68,7 +68,7 @@ else
 
             @if (_painting.Tags is { Count: > 0 } tags)
             {
-                <ul class="tags" aria-label="Tags">
+                <ul class="chips" aria-label="Tags">
                     @foreach (var tag in tags)
                     {
                         <li>@tag.Name</li>

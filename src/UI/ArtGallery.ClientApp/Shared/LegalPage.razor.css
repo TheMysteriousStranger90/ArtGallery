@@ -1,0 +1,76 @@
+.legal {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 46rem);
+    align-items: start;
+    gap: var(--space-8) var(--space-16);
+}
+
+nav {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-4));
+}
+
+nav ol {
+    margin: 0;
+    padding-left: 1.75rem;
+    color: var(--fg-muted);
+}
+
+nav li {
+    padding-block: var(--space-1);
+}
+
+nav a {
+    color: var(--fg-muted);
+    text-decoration: none;
+}
+
+nav a:hover {
+    color: var(--fg);
+    text-decoration: underline;
+}
+
+.legal-text ::deep section {
+    padding-top: var(--space-6);
+    counter-increment: section;
+}
+
+.legal-text {
+    counter-reset: section;
+}
+
+.legal-text ::deep h2 {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-xl);
+}
+
+/* Numbered like the list on the left; the text refers to sections by number */
+.legal-text ::deep h2::before {
+    content: counter(section) ". ";
+}
+
+.legal-text ::deep h3 {
+    margin: var(--space-6) 0 var(--space-2);
+    font-size: 1.3125rem;
+}
+
+.legal-text ::deep h4 {
+    margin: var(--space-4) 0 var(--space-2);
+    font-family: var(--font-ui);
+    font-size: var(--text-base);
+    font-weight: 600;
+}
+
+.legal-text ::deep a {
+    color: var(--accent);
+}
+
+@media (max-width: 60rem) {
+    .legal {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    nav {
+        position: static;
+    }
+}

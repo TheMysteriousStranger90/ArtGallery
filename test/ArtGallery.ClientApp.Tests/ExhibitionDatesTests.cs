@@ -1,3 +1,4 @@
+using System.Globalization;
 using ArtGallery.ClientApp.Services;
 using FluentAssertions;
 
@@ -12,6 +13,8 @@ public sealed class ExhibitionDatesTests
     [InlineData("2027-03-03", "2027-03-03", "March 3, 2027")]
     public void Format_LeavesOutWhatRepeats(string start, string end, string expected)
     {
-        ExhibitionDates.Format(DateTimeOffset.Parse(start), DateTimeOffset.Parse(end)).Should().Be(expected);
+        ExhibitionDates.Format(Day(start), Day(end)).Should().Be(expected);
     }
+
+    private static DateTimeOffset Day(string date) => DateTimeOffset.Parse(date, CultureInfo.InvariantCulture);
 }

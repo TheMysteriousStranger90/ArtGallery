@@ -1,298 +1,82 @@
-﻿@page "/admin/users/{Id}/edit"
+@page "/admin/users/{Id}/edit"
 @using ArtGallery.ClientApp.Services
 @using ArtGallery.ClientApp.Services.Interfaces
-@using Microsoft.AspNetCore.Authorization
-@using Microsoft.AspNetCore.Components.Authorization
-@using Microsoft.AspNetCore.Components.Forms
-@using System.ComponentModel.DataAnnotations
 @using ArtGallery.ClientApp.ViewModels
+@using Microsoft.AspNetCore.Authorization
 @inject IUsersService UsersService
-@inject NavigationManager NavigationManager
-@inject ILogger<UserEdit> Logger
-@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
 @inject ToastService Toast
+@inject ILogger<UserEdit> Logger
 @attribute [Authorize(Roles = "Administrator")]
 
-<PageTitle>Edit User - Art Gallery</PageTitle>
+<PageTitle>Edit user – Art Gallery</PageTitle>
 
-<div class="users-container">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="page-title mb-0">Edit User</h1>
-        <div class="admin-badge">
-            <span class="badge bg-primary">
-                <i class="bi bi-shield-check me-1"></i>Administrator
-            </span>
-        </div>
-    </div>
+<a class="back-link" href="@($"/admin/users/{Id}")"><i class="bi bi-chevron-left" aria-hidden="true"></i> User and roles</a>
+<PageHeader Title="Edit user"/>
 
-    @if (isLoading)
-    {
-        <div class="loading-container">
-            <div class="spinner-border loading-spinner" role="status">
-                <span class="visually-hidden">Loading...</span>
+@if (_failed)
+{
+    <LoadFailed What="The user" OnRetry="LoadAsync"/>
+}
+else if (_model is null)
+{
+    <p role="status">Loading the user…</p>
+}
+else
+{
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" class="form">
+        <DataAnnotationsValidator/>
+        <div class="form-fields">
+            <div class="field">
+                <label for="first-name">First name</label>
+                <InputText id="first-name" class="control" @bind-Value="_model.FirstName"/>
+                <ValidationMessage For="() => _model.FirstName"/>
             </div>
-            <p class="loading-text">Loading user details...</p>
-        </div>
-    }
-    else if (!string.IsNullOrEmpty(errorMessage))
-    {
-        <div class="alert alert-danger">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i>
-            @errorMessage
-        </div>
-        <a href="/admin/users" class="btn btn-outline-primary mt-3">
-            <i class="bi bi-arrow-left me-1"></i>Return to User Management
-        </a>
-    }
-    else if (user != null)
-    {
-        <nav aria-label="breadcrumb" class="my-3">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item">
-                    <a href="/">Home</a>
-                </li>
-                <li class="breadcrumb-item">
-                    <a href="/admin/users">User Management</a>
-                </li>
-                <li class="breadcrumb-item">
-                    <a href="/admin/users/@Id">@user.FirstName @user.LastName</a>
-                </li>
-                <li class="breadcrumb-item active" aria-current="page">Edit</li>
-            </ol>
-        </nav>
-
-        <div class="user-edit-content">
-            <div class="row g-4">
-                <div class="col-lg-8">
-                    <EditForm Model="model" OnValidSubmit="HandleValidSubmit" class="user-edit-form">
-                        <DataAnnotationsValidator/>
-
-                        <div class="card user-edit-card">
-                            <div class="card-header">
-                                <h4 class="mb-0"><i class="bi bi-person-badge me-2"></i>Basic Information</h4>
-                            </div>
-                            <div class="card-body">
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <label for="firstName" class="form-label">First Name</label>
-                                        <InputText id="firstName" class="form-control" @bind-Value="model.FirstName"/>
-                                        <ValidationMessage For="@(() => model.FirstName)" class="text-danger"/>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label for="lastName" class="form-label">Last Name</label>
-                                        <InputText id="lastName" class="form-control" @bind-Value="model.LastName"/>
-                                        <ValidationMessage For="@(() => model.LastName)" class="text-danger"/>
-                                    </div>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label for="email" class="form-label">Email Address</label>
-                                    <InputText id="email" class="form-control" @bind-Value="model.Email" type="email"/>
-                                    <ValidationMessage For="@(() => model.Email)" class="text-danger"/>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label for="username" class="form-label">Username</label>
-                                    <InputText id="username" class="form-control" @bind-Value="model.UserName"/>
-                                    <ValidationMessage For="@(() => model.UserName)" class="text-danger"/>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="card user-edit-card mt-4">
-                            <div class="card-header">
-                                <h4 class="mb-0"><i class="bi bi-person-lock me-2"></i>User Roles</h4>
-                            </div>
-                            <div class="card-body">
-                                @if (user.Roles?.Any() == true)
-                                {
-                                    <div class="roles-list mb-3">
-                                        @foreach (var role in user.Roles)
-                                        {
-                                            <div class="role-item">
-                                                <span
-                                                    class="badge @(role == "Administrator" ? "bg-danger" : "bg-secondary") me-2">
-                                                    @role
-                                                </span>
-                                                @if (role != "Administrator" || user.Roles.Count > 1)
-                                                {
-                                                    <button type="button" class="btn btn-sm btn-outline-danger"
-                                                            @onclick="() => RemoveRole(role)">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
-                                                }
-                                            </div>
-                                        }
-                                    </div>
-
-                                    @if (!user.Roles.Contains("Administrator"))
-                                    {
-                                        <div class="mt-3">
-                                            <button type="button" class="btn btn-outline-success"
-                                                    @onclick="PromoteToAdmin">
-                                                <i class="bi bi-shield-plus me-1"></i>Make Administrator
-                                            </button>
-                                        </div>
-                                    }
-                                }
-                                else
-                                {
-                                    <div class="alert alert-info">
-                                        <i class="bi bi-info-circle-fill me-2"></i>
-                                        This user has no assigned roles.
-                                        <div class="mt-2">
-                                            <button type="button" class="btn btn-outline-success"
-                                                    @onclick="PromoteToAdmin">
-                                                <i class="bi bi-shield-plus me-1"></i>Make Administrator
-                                            </button>
-                                        </div>
-                                    </div>
-                                }
-                            </div>
-                        </div>
-
-                        <div class="action-buttons mt-4">
-                            <a href="/admin/users/@Id" class="btn btn-outline-secondary">
-                                <i class="bi bi-arrow-left me-1"></i>Cancel
-                            </a>
-                            <button type="submit" class="btn btn-outline-primary ms-2" disabled="@isSaving">
-                                @if (isSaving)
-                                {
-                                    <span class="spinner-border spinner-border-sm me-2" role="status"
-                                          aria-hidden="true"></span>
-                                    <span>Saving...</span>
-                                }
-                                else
-                                {
-                                    <i class="bi bi-save me-1"></i>
-                                    <span>Save Changes</span>
-                                }
-                            </button>
-                        </div>
-                    </EditForm>
-                </div>
-
-                <div class="col-lg-4">
-                    <div class="card user-edit-card">
-                        <div class="card-header">
-                            <h4 class="mb-0"><i class="bi bi-info-circle me-2"></i>User Information</h4>
-                        </div>
-                        <div class="card-body">
-                            <div class="user-header d-flex align-items-center mb-4">
-                                <div class="user-avatar-large">
-                                    <i class="bi bi-person-circle"></i>
-                                </div>
-                                <div class="user-name-details ms-3">
-                                    <h2 class="user-full-name mb-1">@user.FirstName @user.LastName</h2>
-                                    <p class="user-id mb-0">ID: @user.Id</p>
-                                </div>
-                            </div>
-
-                            <div class="detail-item mb-3">
-                                <h5>Last Active</h5>
-                                <p>
-                                    @if (user.LastActive.HasValue)
-                                    {
-                                        @user.LastActive.Value.ToString("MMM dd, yyyy HH:mm")
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted">Never</span>
-                                    }
-                                </p>
-                            </div>
-
-                            <div class="detail-item mb-3">
-                                <h5>Email Confirmed</h5>
-                                <p>
-                                    @if (user.EmailConfirmed)
-                                    {
-                                        <span class="badge bg-success"><i
-                                                class="bi bi-check-circle me-1"></i>Verified</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-warning"><i class="bi bi-exclamation-circle me-1"></i>Not Verified</span>
-                                    }
-                                </p>
-                            </div>
-
-                            <div class="detail-item mb-3">
-                                <h5>Favorite Items</h5>
-                                <div class="d-flex gap-3">
-                                    <div class="favorites-count">
-                                        <i class="bi bi-image-fill text-primary me-1"></i>
-                                        <span class="badge bg-primary">@user.FavoritePaintingsCount</span>
-                                    </div>
-                                    <div class="favorites-count">
-                                        <i class="bi bi-person-heart text-success me-1"></i>
-                                        <span class="badge bg-success">@user.FavoriteArtistsCount</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="alert alert-warning mb-0">
-                                <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                                <strong>Important:</strong> Updating user details may require the user to log in again.
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div class="field">
+                <label for="last-name">Last name</label>
+                <InputText id="last-name" class="control" @bind-Value="_model.LastName"/>
+                <ValidationMessage For="() => _model.LastName"/>
+            </div>
+            <div class="field">
+                <label for="email">Email</label>
+                <InputText id="email" type="email" class="control" @bind-Value="_model.Email"/>
+                <ValidationMessage For="() => _model.Email"/>
+            </div>
+            <div class="field">
+                <label for="username">Username</label>
+                <InputText id="username" class="control" @bind-Value="_model.UserName"/>
+                <ValidationMessage For="() => _model.UserName"/>
             </div>
         </div>
-    }
-    else
-    {
-        <div class="alert alert-warning">
-            <i class="bi bi-question-circle-fill me-2"></i>
-            User not found or has been removed.
+        <div class="form-end">
+            <FormActions SaveText="Save changes" IsSaving="_isSaving" Error="@_error" CancelHref="@($"/admin/users/{Id}")"/>
         </div>
-        <a href="/admin/users" class="btn btn-outline-primary mt-3">
-            <i class="bi bi-arrow-left me-1"></i>Return to User Management
-        </a>
-    }
-</div>
+    </EditForm>
+}
 
 @code {
-    [Parameter] public string Id { get; set; }
-    private UserDetailDto user;
-    private UserEditModel model;
-    private bool isLoading = true;
-    private bool isSaving = false;
-    private string errorMessage;
+    private UserEditModel? _model;
+    private bool _isSaving;
+    private bool _failed;
+    private string? _error;
 
-    protected override async Task OnInitializedAsync()
+    [Parameter] public string Id { get; set; } = "";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
     {
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        if (!authState.User.IsInRole("Administrator"))
-        {
-            NavigationManager.NavigateTo("/", forceLoad: true);
-            return;
-        }
-    }
-
-    protected override async Task OnParametersSetAsync()
-    {
-        await LoadUserDetails();
-    }
-
-    private async Task LoadUserDetails()
-    {
-        isLoading = true;
-        errorMessage = null;
-
+        _failed = false;
         try
         {
-            user = await UsersService.GetUserByIdAsync(Id);
-
-            if (user == null)
+            var user = await UsersService.GetUserByIdAsync(Id);
+            if (user is null)
             {
-                errorMessage = "Failed to load user details. User may not exist.";
-                Logger.LogWarning("UsersService returned null for GetUserByIdAsync with ID: {UserId}", Id);
+                Navigation.NotFound();
                 return;
             }
 
-            model = new UserEditModel
+            _model = new UserEditModel
             {
                 FirstName = user.FirstName,
                 LastName = user.LastName,
@@ -300,116 +84,41 @@
                 UserName = user.UserName
             };
         }
-        catch (ApiException ex)
-        {
-            Logger.LogError(ex, "API Error loading user details. Status: {StatusCode}, Response: {Response}",
-                ex.StatusCode, ex.Response);
-            errorMessage = $"Error loading user details: {ex.Message}";
-        }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Error loading user details for ID: {UserId}", Id);
-            errorMessage = "An unexpected error occurred while loading the user details.";
-        }
-        finally
-        {
-            isLoading = false;
+            Logger.LogError(ex, "Could not load the user {UserId}", Id);
+            _failed = true;
         }
     }
 
-    private async Task HandleValidSubmit()
+    private async Task SaveAsync()
     {
-        isSaving = true;
-        errorMessage = null;
-
+        _isSaving = true;
+        _error = null;
         try
         {
-            var request = new UpdateUserRequest
+            await UsersService.UpdateUserAsync(Id, new UpdateUserRequest
             {
-                FirstName = model.FirstName,
-                LastName = model.LastName,
-                Email = model.Email,
-                UserName = model.UserName
-            };
-
-            var success = await UsersService.UpdateUserAsync(Id, request);
-
-            if (success)
-            {
-                Logger.LogInformation("User {UserId} updated successfully", Id);
-                Toast.Success("User saved.");
-                NavigationManager.NavigateTo($"/admin/users/{Id}");
-            }
-            else
-            {
-                errorMessage = "Failed to update user details. Please try again.";
-                Logger.LogWarning("Failed to update user {UserId}", Id);
-            }
+                FirstName = _model!.FirstName,
+                LastName = _model.LastName,
+                Email = _model.Email,
+                UserName = _model.UserName
+            });
+            Toast.Success($"{_model.FirstName} {_model.LastName} saved.");
+            Navigation.NavigateTo($"/admin/users/{Id}");
         }
         catch (ApiException ex)
         {
-            Logger.LogError(ex, "API Error updating user. Status: {StatusCode}, Response: {Response}",
-                ex.StatusCode, ex.Response);
-            errorMessage = ApiErrors.Describe(ex);
+            _error = ApiErrors.Describe(ex);
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Error updating user {UserId}", Id);
-            errorMessage = "An unexpected error occurred while updating the user.";
+            Logger.LogError(ex, "Could not save the user {UserId}", Id);
+            _error = "The user was not saved. Check your connection and try again.";
         }
         finally
         {
-            isSaving = false;
+            _isSaving = false;
         }
     }
-
-    private async Task RemoveRole(string roleName)
-    {
-        try
-        {
-            var success = await UsersService.RemoveRoleFromUserAsync(Id, roleName);
-
-            if (success)
-            {
-                Logger.LogInformation("Successfully removed role {RoleName} from user {UserId}", roleName, Id);
-                await LoadUserDetails();
-            }
-            else
-            {
-                Logger.LogWarning("Failed to remove role {RoleName} from user {UserId}", roleName, Id);
-                errorMessage = $"Failed to remove role {roleName} from user.";
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error removing role {RoleName} from user {UserId}", roleName, Id);
-            errorMessage = "An error occurred while removing the role.";
-        }
-    }
-
-    private async Task PromoteToAdmin()
-    {
-        try
-        {
-            var request = new AssignRoleRequest { RoleName = "Administrator" };
-            var success = await UsersService.AssignRoleToUserAsync(Id, request);
-
-            if (success)
-            {
-                Logger.LogInformation("Successfully promoted user {UserId} to Administrator", Id);
-                await LoadUserDetails();
-            }
-            else
-            {
-                Logger.LogWarning("Failed to promote user {UserId} to Administrator", Id);
-                errorMessage = "Failed to promote user to Administrator.";
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error promoting user {UserId} to Administrator", Id);
-            errorMessage = "An error occurred while promoting the user.";
-        }
-    }
-
 }
