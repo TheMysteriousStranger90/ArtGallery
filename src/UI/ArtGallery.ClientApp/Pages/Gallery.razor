@@ -10,6 +10,9 @@
 <PageTitle>Paintings – Art Gallery</PageTitle>
 
 <PageHeader Title="Paintings" Lead="@_lead">
+    <a class="button button-quiet" href="/timeline">
+        <i class="bi bi-clock-history" aria-hidden="true"></i> Timeline
+    </a>
     <AuthorizeView Roles="Administrator">
         <a class="button" href="/admin/paintings/create">Add painting</a>
     </AuthorizeView>

@@ -9,7 +9,7 @@ public static class SiteSections
 
         return path.Split('/')[0].ToLowerInvariant() switch
         {
-            "gallery" or "paintings" or "favorite-paintings" => SiteSection.Paintings,
+            "gallery" or "paintings" or "favorite-paintings" or "timeline" => SiteSection.Paintings,
             "artists" or "favorite-artists" => SiteSection.Artists,
             "exhibitions" => SiteSection.Exhibitions,
             _ => SiteSection.None

@@ -1,4 +1,5 @@
 using ArtGallery.Application.Contracts.Persistence;
+using ArtGallery.Application.DTOs;
 using ArtGallery.Domain.Entities;
 using ArtGallery.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +48,23 @@ public class PaintingRepository : GenericRepository<Painting>, IPaintingReposito
             .ThenBy(p => Math.Abs(p.CreationYear - painting.CreationYear))
             .ThenBy(p => p.Id)
             .Take(count)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<TimelinePaintingDto>> GetTimelineAsync(CancellationToken cancellationToken)
+    {
+        return await _context.Paintings
+            .OrderBy(p => p.CreationYear)
+            .ThenBy(p => p.Title)
+            .ThenBy(p => p.Id)
+            .Select(p => new TimelinePaintingDto
+            {
+                Id = p.Id,
+                Title = p.Title,
+                ArtistName = p.Artist.FirstName + " " + p.Artist.LastName,
+                CreationYear = p.CreationYear,
+                ImageUrl = p.ImageUrl
+            })
             .ToListAsync(cancellationToken);
     }
 

@@ -23,6 +23,9 @@ public interface IPaintingService
     /// <summary>Up to six paintings: by the same artist first, then of the same genre.</summary>
     Task<IReadOnlyCollection<PaintingDto>> GetSimilarPaintingsAsync(Guid id);
 
+    /// <summary>Every painting from the oldest to the newest, in short form.</summary>
+    Task<IReadOnlyCollection<TimelinePaintingDto>> GetTimelineAsync();
+
     Task<PaintingDto> CreatePaintingAsync(
         string title,
         string description,

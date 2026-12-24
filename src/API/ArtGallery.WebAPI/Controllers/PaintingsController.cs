@@ -105,6 +105,22 @@ public class PaintingsController : ControllerBase
     }
 
     /// <summary>
+    /// Get every painting from the oldest to the newest, in short form
+    /// </summary>
+    [HttpGet("timeline")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(List<TimelinePaintingDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<TimelinePaintingDto>>> GetTimeline(
+        CancellationToken cancellationToken = default)
+    {
+        var timeline = await _cache.GetOrCreateAsync($"{PaintingsCacheTag}:timeline",
+            async token => await _mediator.Send(new GetPaintingsTimelineQuery(), token),
+            ListCacheOptions, PaintingsCacheTags, cancellationToken);
+
+        return Ok(timeline);
+    }
+
+    /// <summary>
     /// Get a specific painting by ID
     /// </summary>
     /// <param name="id">Painting ID</param>

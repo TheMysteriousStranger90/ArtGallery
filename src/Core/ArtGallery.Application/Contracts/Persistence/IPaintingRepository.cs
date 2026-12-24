@@ -1,3 +1,4 @@
+using ArtGallery.Application.DTOs;
 using ArtGallery.Domain.Entities;
 
 namespace ArtGallery.Application.Contracts.Persistence;
@@ -15,4 +16,7 @@ public interface IPaintingRepository : IGenericRepository<Painting>
     /// Returns <c>null</c> when the painting does not exist.
     /// </summary>
     Task<IReadOnlyList<Painting>?> GetSimilarPaintingsAsync(Guid id, int count, CancellationToken cancellationToken);
+
+    /// <summary>Lists every painting from the oldest to the newest, with only what the timeline shows.</summary>
+    Task<IReadOnlyList<TimelinePaintingDto>> GetTimelineAsync(CancellationToken cancellationToken);
 }

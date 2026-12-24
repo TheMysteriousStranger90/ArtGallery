@@ -45,6 +45,9 @@ public class PaintingService : IPaintingService
     public async Task<IReadOnlyCollection<PaintingDto>> GetSimilarPaintingsAsync(Guid id) =>
         (await _client.SimilarAsync(id, Const.DefaultApiVersion)).ToList();
 
+    public async Task<IReadOnlyCollection<TimelinePaintingDto>> GetTimelineAsync() =>
+        (await _client.TimelineAsync(Const.DefaultApiVersion)).ToList();
+
     public async Task<PaintingDto> CreatePaintingAsync(
         string title, string description, int creationYear, string medium, string? dimensions,
         FileParameter? image, PaintType paintType, Guid artistId, Guid? genreId, Guid? museumId,

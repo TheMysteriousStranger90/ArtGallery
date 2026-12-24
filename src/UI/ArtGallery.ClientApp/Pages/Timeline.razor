@@ -1,0 +1,88 @@
+@page "/timeline"
+@using ArtGallery.ClientApp.Services
+@using ArtGallery.ClientApp.Services.Interfaces
+@inject IPaintingService PaintingService
+@inject ILogger<Timeline> Logger
+
+<PageTitle>Timeline – Art Gallery</PageTitle>
+
+<a class="back-link" href="/gallery"><i class="bi bi-chevron-left" aria-hidden="true"></i> Paintings</a>
+
+<PageHeader Title="Timeline" Lead="@Lead"/>
+
+@if (_failed)
+{
+    <LoadFailed What="The timeline" OnRetry="LoadAsync"/>
+}
+else if (_centuries is null)
+{
+    <WallSkeleton/>
+}
+else if (_centuries.Count == 0)
+{
+    <EmptyState Icon="bi bi-image" Title="No paintings yet" Message="The timeline fills up as paintings are added."/>
+}
+else
+{
+    <div class="timeline">
+        <nav class="centuries" aria-label="Centuries">
+            <ul>
+                @foreach (var century in _centuries)
+                {
+                    <li><a href="@($"timeline#{IdOf(century)}")">@century.Name <span>@century.Count</span></a></li>
+                }
+            </ul>
+        </nav>
+        <div>
+            @foreach (var century in _centuries)
+            {
+                <section id="@IdOf(century)" class="century" aria-labelledby="@($"{IdOf(century)}-name")">
+                    <h2 id="@($"{IdOf(century)}-name")">@century.Name</h2>
+                    <ol>
+                        @foreach (var year in century.Years)
+                        {
+                            <li>
+                                <h3>@year.Year</h3>
+                                <div class="wall">
+                                    @foreach (var painting in year.Paintings)
+                                    {
+                                        <HungPicture @key="painting.Id" Href="@($"/paintings/{painting.Id}")"
+                                                     ImageUrl="@painting.ImageUrl" Title="@painting.Title"
+                                                     Label="@painting.ArtistName"/>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                </section>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<TimelineCentury>? _centuries;
+    private bool _failed;
+
+    private string? Lead => _centuries is { Count: > 0 } centuries
+        ? $"{centuries.Sum(century => century.Count)} works, from {centuries[0].Years[0].Year} to {centuries[^1].Years[^1].Year}"
+        : null;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        try
+        {
+            _centuries = PaintingTimeline.Group(await PaintingService.GetTimelineAsync());
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load the timeline");
+            _failed = true;
+        }
+    }
+
+    private static string IdOf(TimelineCentury century) => $"century-{century.Number}";
+}

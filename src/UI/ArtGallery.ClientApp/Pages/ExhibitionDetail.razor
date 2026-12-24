@@ -25,6 +25,12 @@ else if (_exhibition is null)
 else
 {
     <PageHeader Title="@_exhibition.Title">
+        @if (_exhibition.Status != "Past")
+        {
+            <a class="button button-quiet" href="@CalendarLinks.Exhibition(_exhibition.Id)" download>
+                <i class="bi bi-calendar-plus" aria-hidden="true"></i> Add to calendar
+            </a>
+        }
         <AuthorizeView Roles="Administrator">
             <a class="button button-quiet" href="@($"/admin/exhibitions/edit/{_exhibition.Id}")">Edit</a>
         </AuthorizeView>

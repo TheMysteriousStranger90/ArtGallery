@@ -31,6 +31,7 @@ public sealed class ReadFailureTests
             () => Paintings(client).GetPaintingsAsync(),
             () => Paintings(client).GetPaintingAsync(Guid.NewGuid()),
             () => Paintings(client).GetSimilarPaintingsAsync(Guid.NewGuid()),
+            () => Paintings(client).GetTimelineAsync(),
             () => Artists(client).GetArtistsAsync(),
             () => Artists(client).GetArtistAsync(Guid.NewGuid()),
             () => Exhibitions(client).GetAllExhibitionsAsync(),

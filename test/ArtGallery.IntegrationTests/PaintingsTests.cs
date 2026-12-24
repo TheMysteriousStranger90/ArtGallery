@@ -218,6 +218,25 @@ public sealed class PaintingsTests(ArtGalleryApiFactory factory)
         countAfterDelete.Should().Be(0);
     }
 
+    [Fact]
+    public async Task GetTimeline_ReturnsEveryPaintingFromTheOldest()
+    {
+        using var client = await CreateAdminClientAsync();
+        var before = await client.GetFromJsonAsync<JsonElement>("/api/paintings/timeline"); // now cached
+        var id = await CreatePaintingAsync(client, PaintingForm(await GetSeededArtistIdAsync()));
+
+        var after = await client.GetFromJsonAsync<JsonElement>("/api/paintings/timeline");
+        await DeletePaintingsAsync(client, id);
+
+        after.GetArrayLength().Should().Be(before.GetArrayLength() + 1);
+        after.EnumerateArray().Select(painting => painting.GetProperty("creationYear").GetInt32())
+            .Should().BeInAscendingOrder();
+        var added = after.EnumerateArray().Single(painting => painting.GetProperty("id").GetGuid() == id);
+        added.GetProperty("title").GetString().Should().Be("Integration Painting");
+        added.GetProperty("creationYear").GetInt32().Should().Be(1900);
+        added.GetProperty("artistName").GetString().Should().NotBeNullOrWhiteSpace();
+    }
+
     private static async Task<Guid> CreateTagAsync(HttpClient client)
     {
         using var response = await client.PostAsJsonAsync("/api/tags", new { name = $"tag-{Guid.NewGuid():N}"[..20] });
