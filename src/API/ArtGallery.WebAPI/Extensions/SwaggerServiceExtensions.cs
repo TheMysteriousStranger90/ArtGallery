@@ -39,6 +39,9 @@ public static class SwaggerServiceExtensions
             // Add a custom operation filter which sets default values
             options.OperationFilter<SwaggerDefaultValues>();
 
+            // Optional form fields must be nullable, or the generated client refuses to omit them
+            options.OperationFilter<NullableFormFieldsFilter>();
+
             // Set the comments path for the XmlComments file
             var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
             var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);

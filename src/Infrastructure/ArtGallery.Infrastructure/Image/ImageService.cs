@@ -23,7 +23,7 @@ public class ImageService : IImageService
         _cloudinary = new Cloudinary(acc);
     }
 
-    public async Task<ImageUploadResult> AddImageAsync(IFormFile file)
+    public async Task<ImageUploadResult> AddImageAsync(IFormFile file, ImageKind kind)
     {
         var uploadResult = new ImageUploadResult();
 
@@ -33,7 +33,7 @@ public class ImageService : IImageService
             var uploadParams = new ImageUploadParams
             {
                 File = new FileDescription(file.FileName, stream),
-                Transformation = new Transformation().Height(500).Width(500).Crop("fill").Gravity("face"),
+                Transformation = ImageTransformations.For(kind),
                 Folder = "ArtGallery"
             };
             uploadResult = await _cloudinary.UploadAsync(uploadParams);

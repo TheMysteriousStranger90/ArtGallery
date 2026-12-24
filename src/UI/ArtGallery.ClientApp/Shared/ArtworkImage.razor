@@ -1,0 +1,50 @@
+@namespace ArtGallery.ClientApp.Shared
+@using ArtGallery.ClientApp.Services
+
+@* Shows a smaller version of the image when the host has one, then the original, then a placeholder. *@
+@if (_state == LoadState.Missing)
+{
+    <span class="artwork-missing" role="img" aria-label="@($"{Alt} (no image)")">
+        <i class="bi bi-image" aria-hidden="true"></i>
+        No image
+    </span>
+}
+else
+{
+    <img @key="@($"{Url}|{_state}")" alt="@Alt" loading="@(Eager ? "eager" : "lazy")" decoding="async" sizes="@Sizes"
+         srcset="@(_state == LoadState.Sized ? ImageUrls.SourceSet(Url!, Widths) : null)"
+         src="@(_state == LoadState.Sized ? ImageUrls.ForWidth(Url!, Widths[^1]) : Url)" @onerror="OnError"/>
+}
+
+@code {
+    private string? _shownUrl;
+    private LoadState _state = LoadState.Missing;
+
+    [Parameter, EditorRequired] public string? Url { get; set; }
+    [Parameter, EditorRequired] public string Alt { get; set; } = "";
+
+    /// <summary>Widths to offer the browser, ascending. See <see cref="ImageUrls.ForWidth"/> for allowed values.</summary>
+    [Parameter] public int[] Widths { get; set; } = [500, 960];
+
+    /// <summary>How wide the image is on the page (the HTML sizes attribute).</summary>
+    [Parameter] public string Sizes { get; set; } = "(max-width: 40rem) 100vw, 30rem";
+
+    /// <summary>For the main image of a page, which is visible at once.</summary>
+    [Parameter] public bool Eager { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (_shownUrl != Url)
+        {
+            _shownUrl = Url;
+            _state = string.IsNullOrWhiteSpace(Url) ? LoadState.Missing : LoadState.Sized;
+        }
+    }
+
+    // A small original has no larger thumbnails: try the original before giving up.
+    private void OnError() => _state = _state == LoadState.Sized && ImageUrls.ForWidth(Url!, Widths[^1]) != Url
+        ? LoadState.Original
+        : LoadState.Missing;
+
+    private enum LoadState { Sized, Original, Missing }
+}

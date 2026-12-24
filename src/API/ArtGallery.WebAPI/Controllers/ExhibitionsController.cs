@@ -1,6 +1,8 @@
+using System.Text;
 using ArtGallery.Application.DTOs;
 using ArtGallery.Application.Features.Exhibitions.Commands;
 using ArtGallery.Application.Features.Exhibitions.Queries;
+using ArtGallery.Application.Models;
 using ArtGallery.WebAPI.Caching;
 using ArtGallery.WebAPI.Errors;
 using Asp.Versioning;
@@ -17,6 +19,8 @@ namespace ArtGallery.WebAPI.Controllers;
 [ApiVersion("1.0")]
 public class ExhibitionsController : ControllerBase
 {
+    private const string CalendarContentType = "text/calendar";
+
     private readonly IMediator _mediator;
     private readonly ILogger<ExhibitionsController> _logger;
     private readonly HybridCache _cache;
@@ -100,6 +104,34 @@ public class ExhibitionsController : ControllerBase
         var result = await _mediator.Send(query, cancellationToken);
 
         return Ok(result);
+    }
+
+    /// <summary>
+    /// Get the current and upcoming exhibitions as an iCalendar file; calendar apps can subscribe to its address
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the request</param>
+    [HttpGet("calendar.ics", Name = "GetExhibitionsCalendar")]
+    [AllowAnonymous]
+    [Produces(CalendarContentType)]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, CalendarContentType)]
+    public async Task<IActionResult> GetCalendar(CancellationToken cancellationToken = default) =>
+        CalendarFile((await _mediator.Send(new GetExhibitionsCalendarQuery(), cancellationToken))!);
+
+    /// <summary>
+    /// Get one exhibition as an iCalendar file
+    /// </summary>
+    /// <param name="id">Exhibition ID</param>
+    /// <param name="cancellationToken">Cancels the request</param>
+    [HttpGet("{id:guid}/calendar.ics", Name = "GetExhibitionCalendar")]
+    [AllowAnonymous]
+    [Produces(CalendarContentType)]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, CalendarContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetExhibitionCalendar(Guid id, CancellationToken cancellationToken = default)
+    {
+        var file = await _mediator.Send(new GetExhibitionsCalendarQuery(id), cancellationToken);
+
+        return file is null ? ProblemResults.NotFound($"Exhibition with ID {id} not found.") : CalendarFile(file);
     }
 
     /// <summary>
@@ -284,4 +316,7 @@ public class ExhibitionsController : ControllerBase
         // Not the request token: the write has already happened, so the cache must follow it.
         await _cache.RemoveByTagAsync(CacheTags.Paintings, CancellationToken.None);
     }
+
+    private FileContentResult CalendarFile(CalendarFile file) =>
+        File(Encoding.UTF8.GetBytes(file.Content), $"{CalendarContentType}; charset=utf-8", file.FileName);
 }

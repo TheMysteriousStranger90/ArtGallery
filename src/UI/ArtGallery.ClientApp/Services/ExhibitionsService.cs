@@ -17,87 +17,29 @@ public class ExhibitionsService : IExhibitionsService
     public async Task<ICollection<ExhibitionDto>> GetAllExhibitionsAsync(Guid? museumId = null,
         string apiVersion = Const.DefaultApiVersion)
     {
-        try
-        {
-            _logger.LogInformation("Fetching all exhibitions with museumId filter: {MuseumId}", museumId);
-            return await _client.ExhibitionsAllAsync(museumId, apiVersion);
-        }
-        catch (ApiException ex)
-        {
-            _logger.LogError(ex, "API error fetching all exhibitions. Status: {StatusCode}, Response: {Response}",
-                ex.StatusCode, ex.Response);
-            return new List<ExhibitionDto>();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Generic error fetching all exhibitions.");
-            return new List<ExhibitionDto>();
-        }
+        _logger.LogInformation("Fetching all exhibitions with museumId filter: {MuseumId}", museumId);
+        return await _client.ExhibitionsAllAsync(museumId, apiVersion);
     }
 
     public async Task<ICollection<ExhibitionDto>> GetCurrentExhibitionsAsync(
         string apiVersion = Const.DefaultApiVersion)
     {
-        try
-        {
-            _logger.LogInformation("Fetching current exhibitions");
-            return await _client.CurrentAsync(apiVersion);
-        }
-        catch (ApiException ex)
-        {
-            _logger.LogError(ex,
-                "API error fetching current exhibitions. Status: {StatusCode}, Response: {Response}",
-                ex.StatusCode, ex.Response);
-            return new List<ExhibitionDto>();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Generic error fetching current exhibitions.");
-            return new List<ExhibitionDto>();
-        }
+        _logger.LogInformation("Fetching current exhibitions");
+        return await _client.CurrentAsync(apiVersion);
     }
 
     public async Task<ICollection<ExhibitionDto>> GetPastExhibitionsAsync(
         string apiVersion = Const.DefaultApiVersion)
     {
-        try
-        {
-            _logger.LogInformation("Fetching past exhibitions");
-            return await _client.PastAsync(apiVersion);
-        }
-        catch (ApiException ex)
-        {
-            _logger.LogError(ex, "API error fetching past exhibitions. Status: {StatusCode}, Response: {Response}",
-                ex.StatusCode, ex.Response);
-            return new List<ExhibitionDto>();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Generic error fetching past exhibitions.");
-            return new List<ExhibitionDto>();
-        }
+        _logger.LogInformation("Fetching past exhibitions");
+        return await _client.PastAsync(apiVersion);
     }
 
     public async Task<ICollection<ExhibitionDto>> GetUpcomingExhibitionsAsync(
         string apiVersion = Const.DefaultApiVersion)
     {
-        try
-        {
-            _logger.LogInformation("Fetching upcoming exhibitions");
-            return await _client.UpcomingAsync(apiVersion);
-        }
-        catch (ApiException ex)
-        {
-            _logger.LogError(ex,
-                "API error fetching upcoming exhibitions. Status: {StatusCode}, Response: {Response}",
-                ex.StatusCode, ex.Response);
-            return new List<ExhibitionDto>();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Generic error fetching upcoming exhibitions.");
-            return new List<ExhibitionDto>();
-        }
+        _logger.LogInformation("Fetching upcoming exhibitions");
+        return await _client.UpcomingAsync(apiVersion);
     }
 
     public async Task<ExhibitionDetailDto?> GetExhibitionByIdAsync(Guid id,
@@ -108,16 +50,9 @@ public class ExhibitionsService : IExhibitionsService
             _logger.LogInformation("Fetching exhibition details for ID: {ExhibitionId}", id);
             return await _client.ExhibitionsGETAsync(id, apiVersion);
         }
-        catch (ApiException ex)
+        catch (ApiException ex) when (ex.StatusCode == 404)
         {
-            _logger.LogError(ex,
-                "API error fetching exhibition details for ID {ExhibitionId}. Status: {StatusCode}, Response: {Response}",
-                id, ex.StatusCode, ex.Response);
-            return null;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Generic error fetching exhibition details for ID {ExhibitionId}.", id);
+            _logger.LogInformation("Exhibition {ExhibitionId} was not found", id);
             return null;
         }
     }

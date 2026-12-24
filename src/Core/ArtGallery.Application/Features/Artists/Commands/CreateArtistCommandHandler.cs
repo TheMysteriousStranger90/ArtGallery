@@ -40,7 +40,7 @@ public class CreateArtistCommandHandler : IRequestHandler<CreateArtistCommand, C
         ImageUploadResult? uploadedImage = null;
         if (request.Image != null)
         {
-            uploadedImage = await _imageService.AddImageAsync(request.Image);
+            uploadedImage = await _imageService.AddImageAsync(request.Image, ImageKind.Portrait);
             if (uploadedImage.Error != null)
             {
                 return response.BadRequest(ErrorCodes.ImageUploadFailed,
@@ -58,7 +58,7 @@ public class CreateArtistCommandHandler : IRequestHandler<CreateArtistCommand, C
                 LastName = request.LastName!,
                 BirthDate = request.BirthDate?.DateTime,
                 DeathDate = request.DeathDate?.DateTime,
-                Nationality = request.Nationality!
+                Nationality = request.Nationality ?? string.Empty
             };
 
             await _unitOfWork.ArtistRepository.AddAsync(artist, cancellationToken);
@@ -70,7 +70,7 @@ public class CreateArtistCommandHandler : IRequestHandler<CreateArtistCommand, C
                     ArtistId = artist.Id,
                     Content = request.Biography.Content!,
                     ShortDescription = request.Biography.ShortDescription!,
-                    References = request.Biography.References!
+                    References = request.Biography.References ?? string.Empty
                 };
 
                 await _unitOfWork.Repository<Biography>().AddAsync(biography, cancellationToken);

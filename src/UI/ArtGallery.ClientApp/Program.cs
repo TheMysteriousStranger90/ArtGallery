@@ -23,6 +23,7 @@ public static class Program
         // Core Blazor services
         builder.Services.AddBlazoredLocalStorage();
         builder.Services.AddAuthorizationCore();
+        builder.Services.AddCascadingAuthenticationState();
 
         // Authentication
         builder.Services.AddScoped<ITokenService, TokenService>();
@@ -53,10 +54,14 @@ public static class Program
         builder.Services.AddScoped<IUsersService, UsersService>();
         builder.Services.AddScoped<IExhibitionsService, ExhibitionsService>();
         builder.Services.AddScoped<ITagService, TagService>();
+        builder.Services.AddScoped<ICatalogService, CatalogService>();
+        builder.Services.AddScoped<ITrashService, TrashService>();
 
         // UI state services
+        builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddScoped<FavoritesStateService>();
         builder.Services.AddScoped<ToastService>();
+        builder.Services.AddScoped<ConfirmService>();
 
         // Default HttpClient for app assets
         builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });

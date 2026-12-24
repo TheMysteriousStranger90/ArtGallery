@@ -1,13 +1,12 @@
-using ArtGallery.ClientApp.Constants;
-
 namespace ArtGallery.ClientApp.Services.Interfaces;
 
+/// <summary>User administration. API failures reach the caller; only an unknown user becomes null.</summary>
 public interface IUsersService
 {
-    Task<ICollection<UserDto>> GetAllUsersAsync(string apiVersion = Const.DefaultApiVersion);
-    Task<UserDetailDto?> GetUserByIdAsync(string id, string apiVersion = Const.DefaultApiVersion);
-    Task<UserProfileDto?> GetCurrentUserAsync(string apiVersion = Const.DefaultApiVersion);
-    Task<bool> UpdateUserAsync(string id, UpdateUserRequest request, string apiVersion = Const.DefaultApiVersion);
-    Task<bool> AssignRoleToUserAsync(string id, AssignRoleRequest request, string apiVersion = Const.DefaultApiVersion);
-    Task<bool> RemoveRoleFromUserAsync(string id, string roleName, string apiVersion = Const.DefaultApiVersion);
+    Task<ICollection<UserDto>> GetAllUsersAsync();
+    Task<UserDetailDto?> GetUserByIdAsync(string id);
+    Task<UserProfileDto> GetCurrentUserAsync();
+    Task UpdateUserAsync(string id, UpdateUserRequest request);
+    Task AssignRoleAsync(string id, string roleName);
+    Task RemoveRoleAsync(string id, string roleName);
 }

@@ -1,0 +1,50 @@
+@namespace ArtGallery.ClientApp.Shared
+@using ArtGallery.ClientApp.Services
+
+<div class="picker">
+    <input type="search" class="control" placeholder="Find by title or artist" aria-label="Find paintings"
+           @bind="_filter" @bind:event="oninput"/>
+    <p class="hint" role="status">@Selected.Count selected</p>
+    <ul>
+        @foreach (var painting in Shown)
+        {
+            <li @key="painting.Id">
+                <button type="button" aria-pressed="@(Selected.Contains(painting.Id) ? "true" : "false")"
+                        @onclick="() => Toggle(painting.Id)">
+                    <span class="picker-image">
+                        <ArtworkImage Url="@painting.ImageUrl" Alt="" Widths="[250]" Sizes="9rem"/>
+                    </span>
+                    <span class="picker-title">@painting.Title</span>
+                    <span class="hint">@painting.Artist?.FullName</span>
+                </button>
+            </li>
+        }
+    </ul>
+    @if (!Shown.Any())
+    {
+        <p class="hint">No paintings match.</p>
+    }
+</div>
+
+@code {
+    private string? _filter;
+
+    [Parameter, EditorRequired] public IReadOnlyCollection<PaintingDto> Paintings { get; set; } = [];
+
+    /// <summary>The chosen ids; the picker changes this set.</summary>
+    [Parameter, EditorRequired] public HashSet<Guid> Selected { get; set; } = [];
+
+    private IEnumerable<PaintingDto> Shown => string.IsNullOrWhiteSpace(_filter)
+        ? Paintings
+        : Paintings.Where(painting => Matches(painting.Title) || Matches(painting.Artist?.FullName));
+
+    private bool Matches(string? text) => text?.Contains(_filter!.Trim(), StringComparison.OrdinalIgnoreCase) == true;
+
+    private void Toggle(Guid id)
+    {
+        if (!Selected.Remove(id))
+        {
+            Selected.Add(id);
+        }
+    }
+}

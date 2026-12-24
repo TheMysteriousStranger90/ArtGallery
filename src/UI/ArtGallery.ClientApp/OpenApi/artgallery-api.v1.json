@@ -623,34 +623,43 @@
                 "type": "object",
                 "properties": {
                   "FirstName": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "LastName": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "BirthDate": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "nullable": true
                   },
                   "DeathDate": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "nullable": true
                   },
                   "Nationality": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Image": {
                     "type": "string",
-                    "format": "binary"
+                    "format": "binary",
+                    "nullable": true
                   },
                   "Biography.Content": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Biography.ShortDescription": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Biography.References": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   }
                 }
               },
@@ -843,41 +852,51 @@
                     "format": "uuid"
                   },
                   "FirstName": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "LastName": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "BirthDate": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "nullable": true
                   },
                   "DeathDate": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "nullable": true
                   },
                   "Nationality": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Image": {
                     "type": "string",
-                    "format": "binary"
+                    "format": "binary",
+                    "nullable": true
                   },
                   "KeepExistingImage": {
                     "type": "boolean"
                   },
                   "Biography.Id": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "nullable": true
                   },
                   "Biography.Content": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Biography.ShortDescription": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Biography.References": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   }
                 }
               },
@@ -1558,6 +1577,126 @@
         }
       }
     },
+    "/api/Exhibitions/calendar.ics": {
+      "get": {
+        "tags": [
+          "Exhibitions"
+        ],
+        "summary": "Get the current and upcoming exhibitions as an iCalendar file; calendar apps can subscribe to its address",
+        "operationId": "GetExhibitionsCalendar",
+        "parameters": [
+          {
+            "name": "api-version",
+            "in": "query",
+            "description": "The requested API version",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Exhibitions/{id}/calendar.ics": {
+      "get": {
+        "tags": [
+          "Exhibitions"
+        ],
+        "summary": "Get one exhibition as an iCalendar file",
+        "operationId": "GetExhibitionCalendar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Exhibition ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "api-version",
+            "in": "query",
+            "description": "The requested API version",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Genres": {
+      "get": {
+        "tags": [
+          "Genres"
+        ],
+        "summary": "Get all genres, ordered by name",
+        "parameters": [
+          {
+            "name": "api-version",
+            "in": "query",
+            "description": "The requested API version",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArtGallery.Application.DTOs.GenreDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Museums": {
       "get": {
         "tags": [
@@ -1920,6 +2059,14 @@
             }
           },
           {
+            "name": "tagId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "paintType",
             "in": "query",
             "schema": {
@@ -1996,24 +2143,29 @@
                 "type": "object",
                 "properties": {
                   "Title": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Description": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "CreationYear": {
                     "type": "integer",
                     "format": "int32"
                   },
                   "Medium": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Dimensions": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Image": {
                     "type": "string",
-                    "format": "binary"
+                    "format": "binary",
+                    "nullable": true
                   },
                   "PaintType": {
                     "$ref": "#/components/schemas/ArtGallery.Domain.Entities.Enums.PaintType"
@@ -2024,11 +2176,13 @@
                   },
                   "GenreId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "nullable": true
                   },
                   "MuseumId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "nullable": true
                   },
                   "TagIds": {
                     "type": "array",
@@ -2121,6 +2275,94 @@
         }
       }
     },
+    "/api/Paintings/timeline": {
+      "get": {
+        "tags": [
+          "Paintings"
+        ],
+        "summary": "Get every painting from the oldest to the newest, in short form",
+        "parameters": [
+          {
+            "name": "api-version",
+            "in": "query",
+            "description": "The requested API version",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArtGallery.Application.DTOs.TimelinePaintingDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Paintings/{id}/similar": {
+      "get": {
+        "tags": [
+          "Paintings"
+        ],
+        "summary": "Get up to six similar paintings: by the same artist first, then of the same genre",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Painting ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "api-version",
+            "in": "query",
+            "description": "The requested API version",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArtGallery.Application.DTOs.PaintingDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Paintings/paintings": {
       "get": {
         "tags": [
@@ -2200,24 +2442,29 @@
                     "format": "uuid"
                   },
                   "Title": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Description": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "CreationYear": {
                     "type": "integer",
                     "format": "int32"
                   },
                   "Medium": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Dimensions": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Image": {
                     "type": "string",
-                    "format": "binary"
+                    "format": "binary",
+                    "nullable": true
                   },
                   "KeepExistingImage": {
                     "type": "boolean"
@@ -2231,11 +2478,13 @@
                   },
                   "GenreId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "nullable": true
                   },
                   "MuseumId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "nullable": true
                   },
                   "TagIds": {
                     "type": "array",
@@ -2684,6 +2933,190 @@
         }
       }
     },
+    "/api/Trash": {
+      "get": {
+        "tags": [
+          "Trash"
+        ],
+        "summary": "Get the deleted records of one type, the last deleted first (Admin only)",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ArtGallery.Application.Models.TrashType"
+            }
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "api-version",
+            "in": "query",
+            "description": "The requested API version",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtGallery.Application.Helpers.Pagination`1[[ArtGallery.Application.DTOs.TrashItemDto, ArtGallery.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Http.HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Trash/{type}/{id}/restore": {
+      "post": {
+        "tags": [
+          "Trash"
+        ],
+        "summary": "Restore a deleted record; an artist returns with the paintings deleted together with them (Admin only)",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ArtGallery.Application.Models.TrashType"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "api-version",
+            "in": "query",
+            "description": "The requested API version",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtGallery.Application.DTOs.RestoredItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Http.HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Users/{id}/roles/{roleName}": {
       "delete": {
         "tags": [
@@ -2737,6 +3170,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Microsoft.AspNetCore.Http.HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
                 }
               }
             }
@@ -2949,6 +3392,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Microsoft.AspNetCore.Http.HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
                 }
               }
             }
@@ -3765,6 +4218,20 @@
         },
         "additionalProperties": false
       },
+      "ArtGallery.Application.DTOs.RestoredItemDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "paintingsCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "ArtGallery.Application.DTOs.TagDto": {
         "type": "object",
         "properties": {
@@ -3774,6 +4241,75 @@
           },
           "name": {
             "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ArtGallery.Application.DTOs.TimelinePaintingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "artistName": {
+            "type": "string",
+            "nullable": true
+          },
+          "creationYear": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ArtGallery.Application.DTOs.TrashItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "artistName": {
+            "type": "string",
+            "nullable": true
+          },
+          "isArtistDeleted": {
+            "type": "boolean"
+          },
+          "paintingsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
             "nullable": true
           }
         },
@@ -4223,6 +4759,31 @@
         },
         "additionalProperties": false
       },
+      "ArtGallery.Application.Helpers.Pagination`1[[ArtGallery.Application.DTOs.TrashItemDto, ArtGallery.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+        "type": "object",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtGallery.Application.DTOs.TrashItemDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "ArtGallery.Application.Models.Authentication.AuthenticationResponse": {
         "type": "object",
         "properties": {
@@ -4377,6 +4938,15 @@
         },
         "additionalProperties": false
       },
+      "ArtGallery.Application.Models.TrashType": {
+        "enum": [
+          "Artist",
+          "Painting",
+          "Exhibition",
+          "Tag"
+        ],
+        "type": "string"
+      },
       "ArtGallery.Application.Models.Users.AssignRoleRequest": {
         "type": "object",
         "properties": {
@@ -4529,6 +5099,9 @@
       "name": "Exhibitions"
     },
     {
+      "name": "Genres"
+    },
+    {
       "name": "Museums"
     },
     {
@@ -4536,6 +5109,9 @@
     },
     {
       "name": "Tags"
+    },
+    {
+      "name": "Trash"
     },
     {
       "name": "Users"

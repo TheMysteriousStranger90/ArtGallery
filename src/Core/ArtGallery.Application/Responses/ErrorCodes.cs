@@ -12,9 +12,11 @@ public static class ErrorCodes
     public const string Unauthorized = "unauthorized";
 
     public const string TagNameTaken = "tags.name-taken";
+    public const string TrashArtistDeleted = "trash.artist-deleted";
     public const string ImageUploadFailed = "images.upload-failed";
     public const string PaintingNotInExhibition = "exhibitions.painting-not-in-exhibition";
     public const string EmailTaken = "users.email-taken";
     public const string RegistrationFailed = "users.registration-failed";
     public const string RoleNotAssigned = "users.role-not-assigned";
+    public const string LastAdministrator = "users.last-administrator";
 }

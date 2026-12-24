@@ -1,0 +1,29 @@
+@namespace ArtGallery.ClientApp.Shared
+
+@* One picture on a .wall with its label. artwork.js sets --ratio on [data-hung] when the image loads. *@
+<figure class="hung" data-hung>
+    <a class="hung-image" href="@Href" tabindex="-1" aria-hidden="true">
+        <ArtworkImage Url="@ImageUrl" Alt="@Title"/>
+    </a>
+    <figcaption>
+        <div class="hung-label">
+            <a class="hung-title" href="@Href">@Title</a>
+            <span>@Label</span>
+        </div>
+        @if (Actions is not null)
+        {
+            <div class="hung-actions">@Actions</div>
+        }
+    </figcaption>
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+    [Parameter, EditorRequired] public string? ImageUrl { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>The line under the title, such as the artist and year.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

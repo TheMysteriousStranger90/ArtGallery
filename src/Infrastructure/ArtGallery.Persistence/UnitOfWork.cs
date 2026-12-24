@@ -21,6 +21,7 @@ public class UnitOfWork : IUnitOfWork
     private IImageRepository? _imageRepository;
     private IUserFavoritesRepository? _userFavoritesRepository;
     private ITagRepository? _tagRepository;
+    private ITrashRepository? _trashRepository;
 
     public UnitOfWork(ArtGalleryDbContext context, TimeProvider timeProvider)
     {
@@ -48,6 +49,9 @@ public class UnitOfWork : IUnitOfWork
 
     public ITagRepository TagRepository =>
         _tagRepository ??= new TagRepository(_context);
+
+    public ITrashRepository TrashRepository =>
+        _trashRepository ??= new TrashRepository(_context);
 
     public IGenericRepository<TEntity> Repository<TEntity>() where TEntity : BaseEntity
     {

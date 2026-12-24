@@ -11,6 +11,7 @@ public interface IPaintingService
         Guid? artistId = null,
         Guid? genreId = null,
         Guid? museumId = null,
+        Guid? tagId = null,
         PaintType? paintType = null,
         int? fromYear = null,
         int? toYear = null,
@@ -19,17 +20,23 @@ public interface IPaintingService
 
     Task<PaintingDetailDto?> GetPaintingAsync(Guid id, string apiVersion = Const.DefaultApiVersion);
 
+    /// <summary>Up to six paintings: by the same artist first, then of the same genre.</summary>
+    Task<IReadOnlyCollection<PaintingDto>> GetSimilarPaintingsAsync(Guid id);
+
+    /// <summary>Every painting from the oldest to the newest, in short form.</summary>
+    Task<IReadOnlyCollection<TimelinePaintingDto>> GetTimelineAsync();
+
     Task<PaintingDto> CreatePaintingAsync(
         string title,
         string description,
         int creationYear,
         string medium,
-        string dimensions,
-        FileParameter image,
+        string? dimensions,
+        FileParameter? image,
         PaintType paintType,
         Guid artistId,
-        Guid genreId,
-        Guid museumId,
+        Guid? genreId,
+        Guid? museumId,
         IEnumerable<Guid> tagIds,
         string apiVersion = "1.0");
 
@@ -40,13 +47,13 @@ public interface IPaintingService
         string description,
         int creationYear,
         string medium,
-        string dimensions,
+        string? dimensions,
         FileParameter? image,
         bool keepExistingImage,
         PaintType paintType,
         Guid artistId,
-        Guid genreId,
-        Guid museumId,
+        Guid? genreId,
+        Guid? museumId,
         IEnumerable<Guid> tagIds,
         string apiVersion = "1.0");
 

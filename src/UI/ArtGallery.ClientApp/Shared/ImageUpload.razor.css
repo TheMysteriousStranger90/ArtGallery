@@ -1,0 +1,49 @@
+.image-upload {
+    display: grid;
+    gap: var(--space-3);
+    color: var(--fg);
+}
+
+.image-upload-preview {
+    justify-self: center;
+    max-width: 100%;
+    max-height: 26rem;
+    box-shadow: var(--shadow-picture);
+}
+
+.image-upload-empty {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: var(--space-2);
+    min-height: 12rem;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    color: var(--fg-muted);
+}
+
+.image-upload-empty .bi {
+    font-size: var(--text-2xl);
+    line-height: 1;
+}
+
+.image-upload-state,
+.hint,
+.field-error {
+    margin: 0;
+}
+
+.image-upload-state:empty {
+    display: none;
+}
+
+.image-upload-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+label:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}

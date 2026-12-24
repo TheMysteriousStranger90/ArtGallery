@@ -1,0 +1,30 @@
+@namespace ArtGallery.ClientApp.Shared
+@inject NavigationManager Navigation
+
+<PageTitle>No access – Art Gallery</PageTitle>
+
+<div class="notice">
+    @if (IsSignedIn)
+    {
+        <h1>This page is for staff</h1>
+        <p>Your account does not have permission to open this page.</p>
+        <div class="notice-actions">
+            <a class="button" href="/gallery">Browse paintings</a>
+        </div>
+    }
+    else
+    {
+        <h1>Sign in to continue</h1>
+        <p>This page is only available after you sign in.</p>
+        <div class="notice-actions">
+            <a class="button" href="@($"/login?returnUrl={Uri.EscapeDataString(CurrentPage)}")">Sign in</a>
+            <a class="button button-quiet" href="/register">Create an account</a>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public bool IsSignedIn { get; set; }
+
+    private string CurrentPage => $"/{Navigation.ToBaseRelativePath(Navigation.Uri)}";
+}

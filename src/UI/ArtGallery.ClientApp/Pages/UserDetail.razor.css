@@ -1,0 +1,26 @@
+.chips {
+    margin-top: var(--space-4);
+}
+
+.role-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+}
+
+.link-list {
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    color: var(--fg-muted);
+    list-style: none;
+}
+
+.link-list li {
+    padding-block: var(--space-2);
+}
+
+.link-list a {
+    margin-right: var(--space-2);
+    color: var(--accent);
+}

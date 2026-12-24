@@ -1,0 +1,54 @@
+@namespace ArtGallery.ClientApp.Shared
+
+<form class="filters" role="search" @onsubmit="SearchAsync">
+    <div class="filters-search">
+        <input type="search" class="control" placeholder="@Placeholder" aria-label="@Placeholder" @bind="_text"/>
+        <button type="submit" class="button">Search</button>
+    </div>
+
+    @if (ChildContent is not null)
+    {
+        <button type="button" class="button button-quiet filters-toggle" aria-expanded="@(_isOpen ? "true" : "false")"
+                @onclick="() => _isOpen = !_isOpen">
+            <i class="bi bi-sliders" aria-hidden="true"></i> Filters
+        </button>
+        <div class="filters-fields" data-open="@(_isOpen ? "true" : "false")">
+            @ChildContent
+        </div>
+    }
+
+    @if (HasFilters)
+    {
+        <button type="button" class="text-button" @onclick="OnClear">Clear search and filters</button>
+    }
+</form>
+
+@code {
+    private string? _text;
+    private string? _appliedText;
+    private bool _isOpen;
+
+    [Parameter, EditorRequired] public string Placeholder { get; set; } = "";
+
+    /// <summary>The search in effect, from the address of the page.</summary>
+    [Parameter] public string? Search { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback<string?> OnSearch { get; set; }
+
+    [Parameter] public bool HasFilters { get; set; }
+    [Parameter] public EventCallback OnClear { get; set; }
+
+    /// <summary>Further fields. On a phone they are folded behind a button.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        // Only when the address changed: a re-render must not wipe what is being typed.
+        if (_appliedText != Search)
+        {
+            _appliedText = _text = Search;
+        }
+    }
+
+    private Task SearchAsync() => OnSearch.InvokeAsync(string.IsNullOrWhiteSpace(_text) ? null : _text.Trim());
+}

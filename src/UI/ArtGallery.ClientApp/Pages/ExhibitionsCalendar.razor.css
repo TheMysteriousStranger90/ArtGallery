@@ -1,0 +1,147 @@
+.month-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
+    margin-bottom: var(--space-4);
+}
+
+.month-bar h2 {
+    margin: 0;
+    font-size: var(--text-xl);
+}
+
+.month-bar nav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.calendar {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.calendar-names {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+}
+
+.calendar-names span {
+    padding: var(--space-2) var(--space-3);
+}
+
+/* Row 1 holds the day numbers, then one row per lane, then the free space */
+.week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: 2.25rem repeat(var(--lanes), auto) minmax(var(--space-4), 1fr);
+    row-gap: var(--space-1);
+    min-height: 7.5rem;
+}
+
+.day {
+    grid-column: var(--column);
+    grid-row: 1 / -1;
+    padding: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.day:first-child {
+    border-left: 0;
+}
+
+.day[data-outside] {
+    color: var(--fg-muted);
+    background: rgb(0 0 0 / 0.15);
+}
+
+.day[data-today] span {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    margin: -0.25rem 0 0 -0.375rem;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    color: var(--accent);
+}
+
+.bar {
+    z-index: 1;
+    grid-column: var(--column) / span var(--span);
+    grid-row: calc(var(--lane) + 1);
+    min-width: 0;
+    padding: var(--space-1) var(--space-2);
+    overflow: hidden;
+    background: var(--surface-raised);
+    color: var(--fg);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bar:hover {
+    text-decoration: underline;
+}
+
+/* Rounded only where the exhibition really begins or ends */
+.bar[data-starts] {
+    margin-left: var(--space-1);
+    border-start-start-radius: var(--radius);
+    border-end-start-radius: var(--radius);
+}
+
+.bar[data-ends] {
+    margin-right: var(--space-1);
+    border-start-end-radius: var(--radius);
+    border-end-end-radius: var(--radius);
+}
+
+.bar[data-status="Current"] {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.bar[data-status="Past"] {
+    background: var(--surface);
+    color: var(--fg-muted);
+}
+
+.open {
+    margin-top: var(--space-6);
+    border-bottom: 1px solid var(--line);
+}
+
+.next {
+    color: var(--accent);
+}
+
+.hint {
+    max-width: 60ch;
+    margin-top: var(--space-6);
+}
+
+@media (max-width: 48rem) {
+    .calendar-names span,
+    .day {
+        padding-inline: var(--space-2);
+    }
+
+    .week {
+        min-height: 5.5rem;
+    }
+
+    .bar {
+        font-size: var(--text-sm);
+    }
+}

@@ -1,34 +1,20 @@
-﻿@page "/logout"
+@page "/logout"
+@using ArtGallery.ClientApp.Services
 @using ArtGallery.ClientApp.Services.Interfaces
-@inject IAuthenticationService AuthService
+@inject IAuthenticationService Authentication
 @inject NavigationManager Navigation
+@inject ToastService Toast
 
-<PageTitle>Logging out...</PageTitle>
+<PageTitle>Signing out – Art Gallery</PageTitle>
 
-<div class="d-flex justify-content-center align-items-center" style="height: 100vh;">
-    <div class="text-center">
-        <div class="spinner-border text-primary mb-3" role="status">
-            <span class="visually-hidden">Logging out...</span>
-        </div>
-        <p>Logging you out...</p>
-    </div>
-</div>
+<h1 class="visually-hidden">Signing out</h1>
+<p role="status">Signing out…</p>
 
 @code {
-
     protected override async Task OnInitializedAsync()
     {
-        try
-        {
-            await AuthService.LogoutAsync();
-            await Task.Delay(1000); // Brief delay for UX
-            Navigation.NavigateTo("/");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Logout error: {ex.Message}");
-            Navigation.NavigateTo("/");
-        }
+        await Authentication.LogoutAsync();
+        Toast.Success("You are signed out.");
+        Navigation.NavigateTo("/", replace: true);
     }
-
 }

@@ -1,0 +1,51 @@
+.trash {
+    max-width: 52rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.trash li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+    border-top: 1px solid var(--line);
+}
+
+.trash-image {
+    flex: none;
+    width: 4.5rem;
+    height: 4.5rem;
+}
+
+.trash-image ::deep img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* No room for the words "No image" */
+.trash-image ::deep .artwork-missing {
+    min-height: 0;
+    font-size: 0;
+}
+
+.trash-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.trash-text h2 {
+    margin: 0;
+    font-size: var(--text-md);
+}
+
+.trash-text p {
+    margin: 0;
+}
+
+.trash-text a {
+    color: var(--accent);
+}

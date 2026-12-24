@@ -1,0 +1,25 @@
+.empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-12) var(--space-6);
+    border: 1px dashed var(--line);
+    text-align: center;
+}
+
+.empty > .bi {
+    color: var(--accent);
+    font-size: var(--text-2xl);
+    line-height: 1;
+}
+
+.empty h2 {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-lg);
+}
+
+.empty p {
+    max-width: 45ch;
+    margin: 0 0 var(--space-2);
+    color: var(--fg-muted);
+}

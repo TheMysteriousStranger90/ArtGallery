@@ -1,0 +1,200 @@
+@page "/admin/trash"
+@using ArtGallery.ClientApp.Services
+@using ArtGallery.ClientApp.Services.Interfaces
+@using Microsoft.AspNetCore.Authorization
+@inject ITrashService TrashService
+@inject NavigationManager Navigation
+@inject ToastService Toast
+@inject ILogger<Trash> Logger
+@attribute [Authorize(Roles = "Administrator")]
+
+<PageTitle>Trash – Art Gallery</PageTitle>
+
+<PageHeader Title="Trash" Lead="Deleted records stay here until you restore them."/>
+
+<nav class="tabs" aria-label="Kinds of deleted records">
+    @foreach (var (type, name) in Tabs)
+    {
+        <a href="@HrefFor(type)" aria-current="@(type == Type ? "page" : null)">@name</a>
+    }
+</nav>
+
+@if (_failed)
+{
+    <LoadFailed What="The trash" OnRetry="LoadAsync"/>
+}
+else if (_items is null)
+{
+    <p role="status">Loading the trash…</p>
+}
+else if (_items.Count == 0)
+{
+    <EmptyState Icon="bi bi-trash" Title="Nothing here" Message="@($"No deleted {NameOf(Type).ToLowerInvariant()}.")"/>
+}
+else
+{
+    <ul class="trash" aria-busy="@(_isLoading ? "true" : "false")">
+        @foreach (var item in _items)
+        {
+            <li @key="item.Id">
+                @if (Type is TrashType.Artist or TrashType.Painting)
+                {
+                    <span class="trash-image">
+                        <ArtworkImage Url="@item.ImageUrl" Alt="" Widths="[250]" Sizes="4.5rem"/>
+                    </span>
+                }
+                <div class="trash-text">
+                    <h2>@item.Name</h2>
+                    @if (Describe(item) is { Length: > 0 } description)
+                    {
+                        <p>@description</p>
+                    }
+                    <p class="hint">Deleted @item.DeletedAt.ToLocalTime().ToString("MMMM d, yyyy, HH:mm")</p>
+                    @if (item.IsArtistDeleted)
+                    {
+                        <p class="hint">The artist is deleted too. <a href="@HrefFor(TrashType.Artist)">Restore the artist first</a></p>
+                    }
+                </div>
+                @if (!item.IsArtistDeleted)
+                {
+                    <button type="button" class="button button-quiet" disabled="@_isRestoring"
+                            aria-label="@($"Restore {item.Name}")" @onclick="() => RestoreAsync(item)">
+                        Restore
+                    </button>
+                }
+            </li>
+        }
+    </ul>
+    <div class="pager">
+        <Pagination CurrentPage="CurrentPage" TotalPages="_totalPages" OnPageChanged="GoToPage"
+                    AriaLabel="Pages of the trash"/>
+    </div>
+}
+
+@code {
+    private const int PageSize = 20;
+
+    private static readonly (TrashType Type, string Name)[] Tabs =
+    [
+        (TrashType.Painting, "Paintings"),
+        (TrashType.Artist, "Artists"),
+        (TrashType.Exhibition, "Exhibitions"),
+        (TrashType.Tag, "Tags")
+    ];
+
+    private List<TrashItemDto>? _items;
+    private TrashType _loadedType;
+    private int _totalPages;
+    private int _loadVersion;
+    private bool _isLoading;
+    private bool _isRestoring;
+    private bool _failed;
+
+    [SupplyParameterFromQuery(Name = "type")] private string? TypeName { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] private int? PageNumber { get; set; }
+
+    private TrashType Type => Enum.TryParse<TrashType>(TypeName, ignoreCase: true, out var type) && Enum.IsDefined(type)
+        ? type
+        : TrashType.Painting;
+
+    private int CurrentPage => Math.Max(1, PageNumber ?? 1);
+
+    // The address holds the tab and the page: every change navigates, and every navigation loads.
+    protected override Task OnParametersSetAsync()
+    {
+        // The records of another tab must not stay under the new one while it loads.
+        if (_loadedType != Type)
+        {
+            _items = null;
+        }
+
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var version = ++_loadVersion;
+        _loadedType = Type;
+        _isLoading = true;
+        _failed = false;
+        try
+        {
+            var page = await TrashService.GetTrashAsync(Type, CurrentPage, PageSize);
+
+            // A slower answer to an earlier question must not replace a newer one.
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
+            _items = page.Data.ToList();
+            _totalPages = (int)Math.Ceiling(page.Count / (double)PageSize);
+
+            // The last record of the last page was restored.
+            if (_items.Count == 0 && _totalPages > 0)
+            {
+                GoToPage(_totalPages);
+            }
+        }
+        catch (Exception ex) when (version == _loadVersion)
+        {
+            Logger.LogError(ex, "Could not load the trash");
+            _failed = true;
+        }
+        finally
+        {
+            if (version == _loadVersion)
+            {
+                _isLoading = false;
+            }
+        }
+    }
+
+    private async Task RestoreAsync(TrashItemDto item)
+    {
+        _isRestoring = true;
+        try
+        {
+            var restored = await TrashService.RestoreAsync(Type, item.Id);
+            Toast.Success(restored.PaintingsCount > 0
+                ? $"{restored.Name} restored with {Count(restored.PaintingsCount)}."
+                : $"\"{restored.Name}\" restored.");
+        }
+        catch (ApiException ex)
+        {
+            Toast.Error(ApiErrors.Describe(ex));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not restore {TrashType} {Id}", Type, item.Id);
+            Toast.Error($"\"{item.Name}\" was not restored. Check your connection and try again.");
+            return;
+        }
+        finally
+        {
+            _isRestoring = false;
+        }
+
+        // After a refusal too: another administrator may have changed something.
+        await LoadAsync();
+    }
+
+    private static string Describe(TrashItemDto item)
+    {
+        if (item.StartDate is { } start && item.EndDate is { } end)
+        {
+            return ExhibitionDates.Format(start, end);
+        }
+
+        return item.PaintingsCount > 0 ? $"Returns with {Count(item.PaintingsCount)}" : item.ArtistName ?? "";
+    }
+
+    private static string Count(int paintings) => paintings == 1 ? "1 painting" : $"{paintings} paintings";
+
+    private static string NameOf(TrashType type) => Tabs.First(tab => tab.Type == type).Name;
+
+    private static string HrefFor(TrashType type) => $"/admin/trash?type={type.ToString().ToLowerInvariant()}";
+
+    private void GoToPage(int page) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("page", page == 1 ? null : page));
+}

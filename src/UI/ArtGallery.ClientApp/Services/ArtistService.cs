@@ -19,38 +19,11 @@ public class ArtistService : IArtistService
             int pageIndex = 1, int pageSize = 10, string search = "", string nationality = "", string sort = "lastName",
             string apiVersion = Const.DefaultApiVersion)
     {
-        try
-        {
-            _logger.LogInformation(
-                "Fetching artists with params: pageIndex={PageIndex}, pageSize={PageSize}, search={Search}, nationality={Nationality}, sort={Sort}",
-                pageIndex, pageSize, search, nationality, sort);
+        _logger.LogInformation(
+            "Fetching artists with params: pageIndex={PageIndex}, pageSize={PageSize}, search={Search}, nationality={Nationality}, sort={Sort}",
+            pageIndex, pageSize, search, nationality, sort);
 
-            return await _client.ArtistsGET2Async(pageIndex, pageSize, search, nationality, sort, apiVersion);
-        }
-        catch (ApiException ex)
-        {
-            _logger.LogError(ex, "API error fetching artists. Status: {StatusCode}, Response: {Response}",
-                ex.StatusCode, ex.Response);
-
-            return new Pagination_1OfOfArtistDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null
-            {
-                Data = new List<ArtistDto>(),
-                Count = 0,
-                PageIndex = pageIndex,
-                PageSize = pageSize
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Generic error fetching artists.");
-            return new Pagination_1OfOfArtistDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null
-            {
-                Data = new List<ArtistDto>(),
-                Count = 0,
-                PageIndex = pageIndex,
-                PageSize = pageSize
-            };
-        }
+        return await _client.ArtistsGET2Async(pageIndex, pageSize, search, nationality, sort, apiVersion);
     }
 
     public async Task<ArtistDetailDto?> GetArtistAsync(Guid id, string apiVersion = Const.DefaultApiVersion)
@@ -60,16 +33,9 @@ public class ArtistService : IArtistService
             _logger.LogInformation("Fetching artist details for ID: {ArtistId}", id);
             return await _client.ArtistsGETAsync(id, apiVersion);
         }
-        catch (ApiException ex)
+        catch (ApiException ex) when (ex.StatusCode == 404)
         {
-            _logger.LogError(ex,
-                "API error fetching artist details for ID {ArtistId}. Status: {StatusCode}, Response: {Response}",
-                id, ex.StatusCode, ex.Response);
-            return null;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Generic error fetching artist details for ID {ArtistId}.", id);
+            _logger.LogInformation("Artist {ArtistId} was not found", id);
             return null;
         }
     }
@@ -95,13 +61,19 @@ public class ArtistService : IArtistService
     }
 
     public async Task<CreateArtistDto> CreateArtistAsync(
-        string firstName, string lastName, DateTimeOffset? birthDate, DateTimeOffset? deathDate, string nationality,
-        FileParameter image, string biographyContent, string biographyShortDescription, string biographyReferences,
+        string firstName, string lastName, DateTimeOffset? birthDate, DateTimeOffset? deathDate, string? nationality,
+        FileParameter? image, string? biographyContent, string? biographyShortDescription, string? biographyReferences,
         string apiVersion = Const.DefaultApiVersion)
     {
         try
         {
             _logger.LogInformation("Creating artist: {FirstName} {LastName}", firstName, lastName);
+
+            // The form binds untouched fields as "": an all-blank biography means there is none.
+            if (IsBlank(biographyContent, biographyShortDescription, biographyReferences))
+            {
+                biographyContent = biographyShortDescription = biographyReferences = null;
+            }
 
             return await _client.ArtistsPOSTAsync(apiVersion, firstName, lastName, birthDate, deathDate, nationality,
                 image, biographyContent, biographyShortDescription, biographyReferences);
@@ -126,16 +98,24 @@ public class ArtistService : IArtistService
         string lastName,
         DateTimeOffset? birthDate,
         DateTimeOffset? deathDate,
-        string nationality,
+        string? nationality,
         FileParameter? image,
         bool keepExistingImage,
-        BiographyDto biography,
+        BiographyDto? biography,
         string apiVersion = Const.DefaultApiVersion)
     {
         try
         {
             _logger.LogInformation("Updating artist: {FirstName} {LastName}, ID: {ArtistId}",
                 firstName, lastName, id);
+
+            // No biography yet and nothing entered: leave it out. Clearing an existing one is sent, so the
+            // API answers with its validation message instead of silently keeping the old text.
+            if (biography is not null && biography.Id == Guid.Empty
+                && IsBlank(biography.Content, biography.ShortDescription, biography.References))
+            {
+                biography = null;
+            }
 
             var biographyId = biography?.Id;
             var biographyContent = biography?.Content;
@@ -171,6 +151,8 @@ public class ArtistService : IArtistService
             throw;
         }
     }
+
+    private static bool IsBlank(params string?[] values) => values.All(string.IsNullOrWhiteSpace);
 
     public async Task<bool> DeleteArtistAsync(Guid id, string apiVersion = Const.DefaultApiVersion)
     {

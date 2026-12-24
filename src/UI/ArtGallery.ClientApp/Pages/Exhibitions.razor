@@ -1,448 +1,153 @@
 @page "/exhibitions"
 @using ArtGallery.ClientApp.Services
 @using ArtGallery.ClientApp.Services.Interfaces
-@using ArtGallery.ClientApp.Shared
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IExhibitionsService ExhibitionsService
-@inject NavigationManager NavigationManager
-@inject AuthenticationStateProvider AuthStateProvider
-@inject ILogger<Exhibitions> Logger
-@inject IClient ApiClient
+@inject NavigationManager Navigation
+@inject ConfirmService Confirm
 @inject ToastService Toast
-@inject IJSRuntime JSRuntime
+@inject ILogger<Exhibitions> Logger
 
 <PageTitle>Exhibitions – Art Gallery</PageTitle>
 
-<div class="gallery-container">
-    <h1 class="gallery-page-title">Exhibitions – Art Gallery</h1>
+<PageHeader Title="Exhibitions">
+    <a class="button button-quiet" href="/exhibitions/calendar">
+        <i class="bi bi-calendar3" aria-hidden="true"></i> Calendar
+    </a>
+    <AuthorizeView Roles="Administrator">
+        <a class="button" href="/admin/exhibitions/create">Add exhibition</a>
+    </AuthorizeView>
+</PageHeader>
 
-    <div class="exhibition-controls mb-4">
-        <div class="row align-items-end">
-            <div class="col-md-9">
-                <div class="input-group">
-                    <input type="text" class="form-control" placeholder="Search exhibitions..."
-                           @bind="CurrentSearch" @bind:event="oninput" @onkeyup="HandleKeyUp"/>
-                    <button class="btn btn-outline-primary" type="button" @onclick="ApplySearch">
-                        <i class="bi bi-search me-1"></i> Search
-                    </button>
-                    @if (!string.IsNullOrEmpty(ActiveSearch))
-                    {
-                        <button class="btn btn-outline-secondary" type="button" @onclick="ClearSearch">
-                            <i class="bi bi-x-lg"></i> Clear
-                        </button>
-                    }
-                </div>
-            </div>
-            <div class="col-md-3">
-                <label for="statusFilter" class="form-label-sm">Filter by:</label>
-                <select id="statusFilter" class="form-select" @bind="CurrentStatus" @bind:after="ApplyStatusFilter">
-                    <option value="">All Exhibitions</option>
-                    <option value="current">Current Exhibitions</option>
-                    <option value="upcoming">Upcoming Exhibitions</option>
-                    <option value="past">Past Exhibitions</option>
-                </select>
-            </div>
-        </div>
+<nav class="tabs" aria-label="Exhibitions by date">
+    @foreach (var (status, text) in Periods)
+    {
+        <a href="@Navigation.GetUriWithQueryParameter("status", status)"
+           aria-current="@(string.Equals(Status, status, StringComparison.OrdinalIgnoreCase) ? "true" : null)">@text</a>
+    }
+</nav>
 
-        @if (isAdministrator)
-        {
-            <div class="row mt-3">
-                <div class="col-12">
-                    <a href="/admin/exhibitions/create" class="btn btn-primary w-100">
-                        <i class="bi bi-plus-circle me-2"></i> Create New Exhibition
-                    </a>
-                </div>
-            </div>
-        }
-    </div>
-
-    <!-- Main Content with Filters on Left and Exhibitions on Right -->
-    <div class="row">
-        <!-- Filter Panel (Left Sidebar) -->
-        <div class="col-md-3 mb-4">
-            <div class="filter-panel">
-                <h5 class="filter-heading">Filter By</h5>
-
-                <!-- Museum Filter -->
-                <div class="filter-group">
-                    <label for="museumFilter" class="form-label-sm">Museum</label>
-                    <select id="museumFilter" class="form-select form-select-sm"
-                            @bind="MuseumId" @bind:after="ApplyFilters">
-                        <option value="">All Museums</option>
-                        @if (museums != null && museums.Any())
-                        {
-                            @foreach (var museum in museums)
-                            {
-                                <option value="@museum.Id">@museum.Name</option>
-                            }
-                        }
-                    </select>
-                </div>
-
-                @if (HasActiveFilters)
+<ListFilters Placeholder="Search exhibitions" Search="@Search" OnSearch="@(text => Apply("q", text))"
+             HasFilters="@(!string.IsNullOrEmpty(Search) || MuseumId.HasValue)" OnClear="ClearFilters">
+    @if (_museums.Count > 0)
+    {
+        <label class="field">
+            Museum
+            <select class="control" @bind:get="MuseumId" @bind:set="@(id => Apply("museum", id))">
+                <option value="">All museums</option>
+                @foreach (var museum in _museums)
                 {
-                    <div class="filter-actions mt-3">
-                        <button class="btn btn-sm btn-outline-secondary w-100" @onclick="ClearAllFilters">
-                            <i class="bi bi-x-circle me-1"></i> Clear All Filters
-                        </button>
-                    </div>
+                    <option value="@museum.Id">@museum.Name</option>
                 }
-            </div>
-        </div>
+            </select>
+        </label>
+    }
+</ListFilters>
 
-        <!-- Exhibitions Content (Right Side) -->
-        <div class="col-md-9">
-            @if (isLoading)
-            {
-                <div class="exhibition-list">
-                    @for (int i = 0; i < 6; i++)
-                    {
-                        <div class="exhibition-card">
-                            <div class="card mb-4 shadow-sm h-100">
-                                <div class="card-body">
-                                    <div class="skeleton-line shimmer mb-3" style="width:60%;height:22px;"></div>
-                                    <div class="skeleton-line shimmer mb-2" style="width:45%;height:14px;"></div>
-                                    <div class="skeleton-line shimmer mb-2" style="width:55%;height:14px;"></div>
-                                    <div class="skeleton-line shimmer" style="width:90%;height:14px;"></div>
-                                </div>
-                            </div>
-                        </div>
-                    }
-                </div>
-            }
-            else if (exhibitions != null && exhibitions.Any())
-            {
-                <div class="exhibition-list">
-                    @foreach (var exhibition in exhibitions)
-                    {
-                        <div class="exhibition-card">
-                            <div class="card mb-4 shadow-sm h-100">
-                                <div class="card-body">
-                                    <div class="d-flex justify-content-between align-items-start">
-                                        <h5 class="card-title">@exhibition.Title</h5>
-                                        <span
-                                            class="badge @GetStatusBadgeClass(exhibition.Status)">@exhibition.Status</span>
-                                    </div>
-                                    <p class="card-text text-muted mb-2">
-                                        <i class="bi bi-calendar-event me-1"></i> @exhibition.FormattedDateRange
-                                    </p>
-                                    <p class="card-text text-muted mb-3">
-                                        <i class="bi bi-building me-1"></i> @(exhibition.Museum?.Name ?? "No museum specified")
-                                    </p>
-                                    <p class="card-text exhibition-description">@exhibition.Description</p>
-                                </div>
-                                <div class="card-footer bg-transparent border-top-0">
-                                    <div class="d-flex justify-content-between">
-                                        <a href="/exhibitions/@exhibition.Id" class="btn btn-outline-primary btn-sm">
-                                            <i class="bi bi-eye me-1"></i> View Details
-                                        </a>
-                                        @if (isAdministrator)
-                                        {
-                                            <div>
-                                                <a href="/admin/exhibitions/edit/@exhibition.Id"
-                                                   class="btn btn-outline-secondary btn-sm me-1">
-                                                    <i class="bi bi-pencil"></i>
-                                                </a>
-                                                <button @onclick="() => DeleteExhibition(exhibition.Id)"
-                                                        class="btn btn-outline-danger btn-sm">
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
-                                            </div>
-                                        }
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    }
-                </div>
-            }
-            else if (!string.IsNullOrEmpty(errorMessage))
-            {
-                <div class="gallery-message">
-                    <div class="alert alert-danger">
-                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                        @errorMessage
-                    </div>
-                </div>
-            }
-            else
-            {
-                <EmptyState Icon="bi bi-building-x fs-1" Title="No Exhibitions Found"
-                            Message="Try adjusting your search or filter parameters."/>
-            }
-        </div>
-    </div>
-</div>
-
-@code {
-    private ICollection<ExhibitionDto> exhibitions = new List<ExhibitionDto>();
-    private ICollection<ExhibitionDto> allExhibitions = new List<ExhibitionDto>();
-    private bool isLoading = true;
-    private string? errorMessage;
-    private bool isAdministrator;
-
-    private List<MuseumBriefDto> museums = new();
-
-    private bool HasActiveFilters =>
-        MuseumId.HasValue ||
-        !string.IsNullOrEmpty(CurrentStatus) ||
-        !string.IsNullOrEmpty(ActiveSearch);
-
-    [Parameter] [SupplyParameterFromQuery] public string? ActiveSearch { get; set; }
-
-    [Parameter] [SupplyParameterFromQuery] public Guid? MuseumId { get; set; }
-
-    [Parameter] [SupplyParameterFromQuery] public string? CurrentStatus { get; set; }
-
-    [Parameter] [SupplyParameterFromQuery] public DateTime? StartDate { get; set; }
-
-    [Parameter] [SupplyParameterFromQuery] public DateTime? EndDate { get; set; }
-
-    public string? CurrentSearch { get; set; }
-
-    protected override async Task OnInitializedAsync()
-    {
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        isAdministrator = authState.User.IsInRole("Administrator");
-
-        if (!string.IsNullOrEmpty(ActiveSearch))
+@if (_failed)
+{
+    <LoadFailed What="The exhibitions" OnRetry="LoadAsync"/>
+}
+else if (_all is null)
+{
+    <p role="status">Loading exhibitions…</p>
+}
+else if (!Shown.Any())
+{
+    <EmptyState Icon="bi bi-calendar-event" Title="No exhibitions here"
+                Message="@(_all.Count == 0 ? "Nothing is planned yet. Come back later, or look at the collection." : "Choose another period or change the search.")">
+        <a class="button button-quiet" href="/gallery">Browse paintings</a>
+    </EmptyState>
+}
+else
+{
+    <ul class="programme">
+        @foreach (var exhibition in Shown)
         {
-            CurrentSearch = ActiveSearch;
+            <li @key="exhibition.Id">
+                <ExhibitionRow Id="exhibition.Id" Title="@exhibition.Title" StartDate="exhibition.StartDate"
+                               EndDate="exhibition.EndDate" Venue="@exhibition.Museum?.Name" Status="@exhibition.Status"
+                               Description="@exhibition.Description">
+                    <Actions>
+                        <AuthorizeView Roles="Administrator">
+                            <a class="icon-button" href="@($"/admin/exhibitions/edit/{exhibition.Id}")" title="Edit"
+                               aria-label="@($"Edit {exhibition.Title}")">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </a>
+                            <button type="button" class="icon-button" title="Delete"
+                                    aria-label="@($"Delete {exhibition.Title}")"
+                                    @onclick="() => DeleteAsync(exhibition)">
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                            </button>
+                        </AuthorizeView>
+                    </Actions>
+                </ExhibitionRow>
+            </li>
         }
-
-        await LoadMuseumsFromExhibitions();
-    }
-
-    private async Task LoadMuseumsFromExhibitions()
-    {
-        try
-        {
-            Logger.LogInformation("Loading museums from exhibitions...");
-
-            var allExhibitionsForMuseums = await ExhibitionsService.GetAllExhibitionsAsync(null);
-
-            museums = allExhibitionsForMuseums
-                .Where(e => e.Museum != null)
-                .GroupBy(e => e.Museum.Id)
-                .Select(g => g.First().Museum)
-                .OrderBy(m => m.Name)
-                .ToList();
-
-            Logger.LogInformation("Loaded {MuseumCount} museums from exhibitions", museums.Count);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error loading museums from exhibitions");
-            museums = new List<MuseumBriefDto>();
-        }
-    }
-
-    protected override async Task OnParametersSetAsync()
-    {
-        if (string.IsNullOrEmpty(CurrentSearch) && !string.IsNullOrEmpty(ActiveSearch))
-        {
-            CurrentSearch = ActiveSearch;
-        }
-        else if (ActiveSearch == null && CurrentSearch != null)
-        {
-            CurrentSearch = string.Empty;
-        }
-
-        await LoadExhibitions();
-    }
-
-    private async Task LoadExhibitions()
-    {
-        isLoading = true;
-        errorMessage = null;
-
-        try
-        {
-            Logger.LogInformation("Loading exhibitions with filters - Museum: {MuseumId}, Status: {Status}, Search: {Search}",
-                MuseumId, CurrentStatus, ActiveSearch);
-
-            if (!string.IsNullOrEmpty(CurrentStatus))
-            {
-                switch (CurrentStatus.ToLower())
-                {
-                    case "current":
-                        allExhibitions = await ExhibitionsService.GetCurrentExhibitionsAsync();
-                        break;
-                    case "upcoming":
-                        allExhibitions = await ExhibitionsService.GetUpcomingExhibitionsAsync();
-                        break;
-                    case "past":
-                        allExhibitions = await ExhibitionsService.GetPastExhibitionsAsync();
-                        break;
-                    default:
-                        allExhibitions = await ExhibitionsService.GetAllExhibitionsAsync(null);
-                        break;
-                }
-            }
-            else
-            {
-                allExhibitions = await ExhibitionsService.GetAllExhibitionsAsync(null);
-            }
-
-            exhibitions = allExhibitions;
-
-            if (MuseumId.HasValue)
-            {
-                exhibitions = exhibitions
-                    .Where(e => e.Museum?.Id == MuseumId.Value)
-                    .ToList();
-
-                Logger.LogInformation("After museum filter: {Count} exhibitions", exhibitions.Count);
-            }
-
-            if (!string.IsNullOrEmpty(ActiveSearch))
-            {
-                exhibitions = exhibitions
-                    .Where(e =>
-                        e.Title.Contains(ActiveSearch, StringComparison.OrdinalIgnoreCase) ||
-                        (e.Description != null && e.Description.Contains(ActiveSearch, StringComparison.OrdinalIgnoreCase)) ||
-                        (e.Museum?.Name != null && e.Museum.Name.Contains(ActiveSearch, StringComparison.OrdinalIgnoreCase)))
-                    .ToList();
-
-                Logger.LogInformation("After search filter: {Count} exhibitions", exhibitions.Count);
-            }
-
-            Logger.LogInformation("Final exhibition count: {Count}", exhibitions.Count);
-        }
-        catch (ApiException ex)
-        {
-            Logger.LogError(ex, "API Error loading exhibitions. Status: {StatusCode}, Response: {Response}", ex.StatusCode, ex.Response);
-            errorMessage = $"API Error: {ex.Message} (Status: {ex.StatusCode})";
-            exhibitions = new List<ExhibitionDto>();
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error loading exhibitions");
-            errorMessage = "An error occurred while loading exhibitions.";
-            exhibitions = new List<ExhibitionDto>();
-        }
-        finally
-        {
-            isLoading = false;
-        }
-
-        StateHasChanged();
-    }
-
-    private void ApplySearch()
-    {
-        ActiveSearch = CurrentSearch;
-        NavigateWithFilters();
-    }
-
-    private void ApplyDateFilter()
-    {
-        NavigateWithFilters();
-    }
-
-    private void ApplyStatusFilter()
-    {
-        NavigateWithFilters();
-    }
-
-    private void ClearAllFilters()
-    {
-        MuseumId = null;
-        CurrentStatus = null;
-        StartDate = null;
-        EndDate = null;
-        ActiveSearch = null;
-        CurrentSearch = string.Empty;
-
-        NavigateWithFilters();
-    }
-
-    private void ClearSearch()
-    {
-        CurrentSearch = string.Empty;
-        ActiveSearch = null;
-        NavigateWithFilters();
-    }
-
-    private void ApplyFilters()
-    {
-        Logger.LogInformation("Applying filters - Museum: {MuseumId}", MuseumId);
-        NavigateWithFilters();
-    }
-
-    private void NavigateWithFilters()
-    {
-        var queryParameters = new Dictionary<string, object?>
-        {
-            ["activeSearch"] = string.IsNullOrWhiteSpace(ActiveSearch) ? null : ActiveSearch,
-            ["museumId"] = MuseumId?.ToString(),
-            ["currentStatus"] = string.IsNullOrWhiteSpace(CurrentStatus) ? null : CurrentStatus,
-            ["startDate"] = StartDate?.ToString("yyyy-MM-dd"),
-            ["endDate"] = EndDate?.ToString("yyyy-MM-dd")
-        };
-
-        var nonNullQueryParameters = queryParameters
-            .Where(kvp => kvp.Value != null)
-            .ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
-
-        var currentUri = NavigationManager.Uri;
-        var baseUri = currentUri.Split('?')[0];
-        var newUri = NavigationManager.GetUriWithQueryParameters(baseUri, nonNullQueryParameters!);
-
-        Logger.LogInformation("Navigating to: {Uri}", newUri);
-
-        if (currentUri != newUri)
-        {
-            NavigationManager.NavigateTo(newUri, forceLoad: false, replace: true);
-        }
-    }
-
-    private void HandleKeyUp(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            ApplySearch();
-        }
-    }
-
-    private async Task DeleteExhibition(Guid exhibitionId)
-    {
-        bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this exhibition?");
-
-        if (confirmed)
-        {
-            try
-            {
-                bool success = await ExhibitionsService.DeleteExhibitionAsync(exhibitionId);
-
-                if (success)
-                {
-                    Toast.Success("Exhibition deleted successfully.");
-                    await LoadExhibitions();
-                }
-                else
-                {
-                    Toast.Error("Failed to delete the exhibition.");
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Error deleting exhibition {ExhibitionId}", exhibitionId);
-                Toast.Error($"Delete failed: {ex.Message}");
-            }
-        }
-    }
-
-    private string GetStatusBadgeClass(string status)
-    {
-        return status switch
-        {
-            "Current" => "bg-success",
-            "Upcoming" => "bg-primary",
-            "Past" => "bg-secondary",
-            _ => "bg-info"
-        };
-    }
-
+    </ul>
 }
 
+@code {
+    private static readonly (string? Status, string Text)[] Periods =
+        [(null, "All"), ("Current", "On now"), ("Upcoming", "Coming up"), ("Past", "Past")];
+
+    private List<ExhibitionDto>? _all;
+    private List<MuseumBriefDto> _museums = [];
+    private bool _failed;
+
+    [SupplyParameterFromQuery(Name = "q")] private string? Search { get; set; }
+    [SupplyParameterFromQuery(Name = "museum")] private Guid? MuseumId { get; set; }
+    [SupplyParameterFromQuery(Name = "status")] private string? Status { get; set; }
+
+    // The API returns every exhibition at once, so the filters work on the loaded list.
+    private IEnumerable<ExhibitionDto> Shown => (_all ?? [])
+        .Where(e => string.IsNullOrEmpty(Status) || string.Equals(e.Status, Status, StringComparison.OrdinalIgnoreCase))
+        .Where(e => MuseumId is null || e.Museum?.Id == MuseumId)
+        .Where(e => string.IsNullOrEmpty(Search) || Matches(e.Title) || Matches(e.Description) || Matches(e.Museum?.Name))
+        .OrderByDescending(e => e.StartDate);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        try
+        {
+            _all = (await ExhibitionsService.GetAllExhibitionsAsync()).ToList();
+            _museums = _all.Select(e => e.Museum).OfType<MuseumBriefDto>()
+                .DistinctBy(museum => museum.Id).OrderBy(museum => museum.Name).ToList();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load the exhibitions");
+            _failed = true;
+        }
+    }
+
+    private bool Matches(string? text) => text?.Contains(Search!, StringComparison.OrdinalIgnoreCase) == true;
+
+    private void Apply(string name, object? value) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { [name] = value }));
+
+    private void ClearFilters() => Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(
+        new Dictionary<string, object?> { ["q"] = null, ["museum"] = null }));
+
+    private async Task DeleteAsync(ExhibitionDto exhibition)
+    {
+        if (!await Confirm.ConfirmAsync(new ConfirmRequest($"Delete \"{exhibition.Title}\"?",
+                "Visitors will no longer see it. Its paintings stay in the gallery. You can restore it from the trash.", "Delete")))
+        {
+            return;
+        }
+
+        if (await ExhibitionsService.DeleteExhibitionAsync(exhibition.Id))
+        {
+            Toast.Success($"\"{exhibition.Title}\" deleted.");
+            await LoadAsync();
+        }
+        else
+        {
+            Toast.Error($"\"{exhibition.Title}\" was not deleted. Check your connection and try again.");
+        }
+    }
+}

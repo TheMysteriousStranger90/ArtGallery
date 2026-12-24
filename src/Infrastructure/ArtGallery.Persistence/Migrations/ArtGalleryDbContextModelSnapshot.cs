@@ -17,7 +17,7 @@ namespace ArtGallery.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -248,7 +248,7 @@ namespace ArtGallery.Persistence.Migrations
                             CreatedDate = new DateTime(2025, 3, 20, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsDeleted = false,
                             IsMain = true,
-                            PictureUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Leonardo_self.jpg/256px-Leonardo_self.jpg",
+                            PictureUrl = "https://upload.wikimedia.org/wikipedia/commons/b/ba/Leonardo_self.jpg",
                             PublicId = "artist_davinci"
                         },
                         new
@@ -258,7 +258,7 @@ namespace ArtGallery.Persistence.Migrations
                             CreatedDate = new DateTime(2025, 3, 20, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsDeleted = false,
                             IsMain = true,
-                            PictureUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Miguel_%C3%81ngel%2C_por_Daniele_da_Volterra_%28detalle%29.jpg/256px-Miguel_%C3%81ngel%2C_por_Daniele_da_Volterra_%28detalle%29.jpg",
+                            PictureUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Miguel_%C3%81ngel%2C_por_Daniele_da_Volterra_%28detalle%29.jpg/500px-Miguel_%C3%81ngel%2C_por_Daniele_da_Volterra_%28detalle%29.jpg",
                             PublicId = "artist_michelangelo"
                         },
                         new
@@ -268,7 +268,7 @@ namespace ArtGallery.Persistence.Migrations
                             CreatedDate = new DateTime(2025, 3, 20, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsDeleted = false,
                             IsMain = true,
-                            PictureUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Sandro_Botticelli_083.jpg/256px-Sandro_Botticelli_083.jpg",
+                            PictureUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Sandro_Botticelli_083.jpg/500px-Sandro_Botticelli_083.jpg",
                             PublicId = "artist_botticelli"
                         },
                         new
@@ -278,7 +278,7 @@ namespace ArtGallery.Persistence.Migrations
                             CreatedDate = new DateTime(2025, 3, 20, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsDeleted = false,
                             IsMain = true,
-                            PictureUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Bild-Ottavio_Leoni%2C_Caravaggio.jpg/256px-Bild-Ottavio_Leoni%2C_Caravaggio.jpg",
+                            PictureUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Bild-Ottavio_Leoni%2C_Caravaggio.jpg/500px-Bild-Ottavio_Leoni%2C_Caravaggio.jpg",
                             PublicId = "artist_caravaggio"
                         });
                 });
@@ -987,7 +987,7 @@ namespace ArtGallery.Persistence.Migrations
                             Description = "The Mona Lisa is a half-length portrait painting by Italian artist Leonardo da Vinci. Considered an archetypal masterpiece of the Italian Renaissance, it has been described as 'the best known, the most visited, the most written about, the most sung about, the most parodied work of art in the world'.",
                             Dimensions = "77 cm × 53 cm (30 in × 21 in)",
                             GenreId = new Guid("cc6aeae0-5c40-4085-8993-7d7b5db21207"),
-                            ImageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/687px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg",
+                            ImageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/1280px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg",
                             IsDeleted = false,
                             Medium = "Oil on poplar panel",
                             MuseumId = new Guid("bc6aeae0-5c40-4085-8993-7d7b5db21203"),
@@ -1003,7 +1003,7 @@ namespace ArtGallery.Persistence.Migrations
                             Description = "The Last Supper is a mural painting by Italian High Renaissance Leonardo da Vinci housed by the refectory of the Convent of Santa Maria delle Grazie in Milan, Italy. It depicts the scene of the Last Supper of Jesus with his apostles.",
                             Dimensions = "460 cm × 880 cm (181 in × 346 in)",
                             GenreId = new Guid("cc6aeae0-5c40-4085-8993-7d7b5db21206"),
-                            ImageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/%C3%9Altima_Cena_-_Da_Vinci_5.jpg/800px-%C3%9Altima_Cena_-_Da_Vinci_5.jpg",
+                            ImageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/%C3%9Altima_Cena_-_Da_Vinci_5.jpg/1280px-%C3%9Altima_Cena_-_Da_Vinci_5.jpg",
                             IsDeleted = false,
                             Medium = "Tempera and oil on gesso",
                             MuseumId = new Guid("bc6aeae0-5c40-4085-8993-7d7b5db21203"),
@@ -1035,7 +1035,7 @@ namespace ArtGallery.Persistence.Migrations
                             Description = "The Last Judgment is a fresco by the Italian Renaissance painter Michelangelo covering the whole altar wall of the Sistine Chapel in Vatican City. It is a depiction of the Second Coming of Christ and the final and eternal judgment by God of all humanity.",
                             Dimensions = "1370 cm × 1200 cm (539 in × 472 in)",
                             GenreId = new Guid("cc6aeae0-5c40-4085-8993-7d7b5db21206"),
-                            ImageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Last_Judgement_%28Michelangelo%29.jpg/600px-Last_Judgement_%28Michelangelo%29.jpg",
+                            ImageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Last_Judgement_%28Michelangelo%29.jpg/1280px-Last_Judgement_%28Michelangelo%29.jpg",
                             IsDeleted = false,
                             Medium = "Fresco",
                             MuseumId = new Guid("bc6aeae0-5c40-4085-8993-7d7b5db21204"),
@@ -1051,7 +1051,7 @@ namespace ArtGallery.Persistence.Migrations
                             Description = "The Birth of Venus is a painting by Italian artist Sandro Botticelli, probably executed in the mid 1480s. It depicts the goddess Venus arriving at the shore after her birth, when she had emerged from the sea fully-grown.",
                             Dimensions = "172.5 cm × 278.9 cm (67.9 in × 109.6 in)",
                             GenreId = new Guid("cc6aeae0-5c40-4085-8993-7d7b5db21111"),
-                            ImageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg/800px-Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg",
+                            ImageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg/1280px-Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg",
                             IsDeleted = false,
                             Medium = "Tempera on canvas",
                             MuseumId = new Guid("bc6aeae0-5c40-4085-8993-7d7b5db21203"),
@@ -1067,7 +1067,7 @@ namespace ArtGallery.Persistence.Migrations
                             Description = "Primavera, also known as Allegory of Spring, is a large panel painting in tempera paint by the Italian Renaissance painter Sandro Botticelli made in the late 1470s or early 1480s. The painting has been described as one of the most written about, and most controversial paintings in the world.",
                             Dimensions = "202 cm × 314 cm (80 in × 124 in)",
                             GenreId = new Guid("cc6aeae0-5c40-4085-8993-7d7b5db21111"),
-                            ImageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Botticelli-primavera.jpg/800px-Botticelli-primavera.jpg",
+                            ImageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Botticelli-primavera.jpg/1280px-Botticelli-primavera.jpg",
                             IsDeleted = false,
                             Medium = "Tempera on wood",
                             MuseumId = new Guid("bc6aeae0-5c40-4085-8993-7d7b5db21203"),
@@ -1083,7 +1083,7 @@ namespace ArtGallery.Persistence.Migrations
                             Description = "The Calling of Saint Matthew is a masterpiece by Michelangelo Merisi da Caravaggio, depicting the moment when Jesus Christ inspires Matthew to follow him. It was completed in 1599-1600 for the Contarelli Chapel in the church of the French congregation San Luigi dei Francesi in Rome.",
                             Dimensions = "322 cm × 340 cm (127 in × 134 in)",
                             GenreId = new Guid("cc6aeae0-5c40-4085-8993-7d7b5db21206"),
-                            ImageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/The_Calling_of_Saint_Matthew-Caravaggo_%281599-1600%29.jpg/800px-The_Calling_of_Saint_Matthew-Caravaggo_%281599-1600%29.jpg",
+                            ImageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/The_Calling_of_Saint_Matthew-Caravaggo_%281599-1600%29.jpg/1280px-The_Calling_of_Saint_Matthew-Caravaggo_%281599-1600%29.jpg",
                             IsDeleted = false,
                             Medium = "Oil on canvas",
                             MuseumId = new Guid("bc6aeae0-5c40-4085-8993-7d7b5db21204"),

@@ -15,6 +15,7 @@ public class PaintingSpecification : BaseSpecification<Painting>
             (!paintingParams.ArtistId.HasValue || x.ArtistId == paintingParams.ArtistId) &&
             (!paintingParams.GenreId.HasValue || x.GenreId == paintingParams.GenreId) &&
             (!paintingParams.MuseumId.HasValue || x.MuseumId == paintingParams.MuseumId) &&
+            (!paintingParams.TagId.HasValue || x.Tags.Any(t => t.TagId == paintingParams.TagId)) &&
             (!paintingParams.PaintType.HasValue || x.PaintType == paintingParams.PaintType) &&
             (!paintingParams.FromYear.HasValue || x.CreationYear >= paintingParams.FromYear) &&
             (!paintingParams.ToYear.HasValue || x.CreationYear <= paintingParams.ToYear)

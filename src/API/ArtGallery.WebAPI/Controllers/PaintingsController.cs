@@ -60,6 +60,7 @@ public class PaintingsController : ControllerBase
         [FromQuery] Guid? artistId = null,
         [FromQuery] Guid? genreId = null,
         [FromQuery] Guid? museumId = null,
+        [FromQuery] Guid? tagId = null,
         [FromQuery] PaintType? paintType = null,
         [FromQuery] int? fromYear = null,
         [FromQuery] int? toYear = null,
@@ -68,9 +69,10 @@ public class PaintingsController : ControllerBase
     {
         _logger.LogInformation(
             "Getting paintings with filters: pageIndex={PageIndex}, pageSize={PageSize}, search={Search}, " +
-            "artistId={ArtistId}, genreId={GenreId}, museumId={MuseumId}, paintType={PaintType}, " +
-            "fromYear={FromYear}, toYear={ToYear}, sort={Sort}",
-            pageIndex, pageSize, search, artistId, genreId, museumId, paintType, fromYear, toYear, sort);
+            "artistId={ArtistId}, genreId={GenreId}, museumId={MuseumId}, tagId={TagId}, " +
+            "paintType={PaintType}, fromYear={FromYear}, toYear={ToYear}, sort={Sort}",
+            pageIndex, pageSize, search, artistId, genreId, museumId, tagId, paintType, fromYear, toYear,
+            sort);
 
         var query = new GetPaintingsListQuery
         {
@@ -80,6 +82,7 @@ public class PaintingsController : ControllerBase
             ArtistId = artistId,
             GenreId = genreId,
             MuseumId = museumId,
+            TagId = tagId,
             PaintType = paintType,
             FromYear = fromYear,
             ToYear = toYear,
@@ -87,7 +90,7 @@ public class PaintingsController : ControllerBase
         };
 
         var cacheKey =
-            $"{PaintingsCacheTag}:list:{pageIndex}:{pageSize}:{search}:{artistId}:{genreId}:{museumId}:{paintType}:{fromYear}:{toYear}:{sort}";
+            $"{PaintingsCacheTag}:list:{pageIndex}:{pageSize}:{search}:{artistId}:{genreId}:{museumId}:{tagId}:{paintType}:{fromYear}:{toYear}:{sort}";
 
         // HybridCache runs the factory once per key even under concurrent requests (stampede protection).
         var paintingResult = await _cache.GetOrCreateAsync(cacheKey,
@@ -99,6 +102,22 @@ public class PaintingsController : ControllerBase
             ListCacheOptions, PaintingsCacheTags, cancellationToken);
 
         return Ok(paintingResult);
+    }
+
+    /// <summary>
+    /// Get every painting from the oldest to the newest, in short form
+    /// </summary>
+    [HttpGet("timeline")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(List<TimelinePaintingDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<TimelinePaintingDto>>> GetTimeline(
+        CancellationToken cancellationToken = default)
+    {
+        var timeline = await _cache.GetOrCreateAsync($"{PaintingsCacheTag}:timeline",
+            async token => await _mediator.Send(new GetPaintingsTimelineQuery(), token),
+            ListCacheOptions, PaintingsCacheTags, cancellationToken);
+
+        return Ok(timeline);
     }
 
     /// <summary>
@@ -135,6 +154,34 @@ public class PaintingsController : ControllerBase
         return paintingDetail is null
             ? ProblemResults.NotFound($"Painting with ID {id} not found.")
             : Ok(paintingDetail);
+    }
+
+    /// <summary>
+    /// Get up to six similar paintings: by the same artist first, then of the same genre
+    /// </summary>
+    /// <param name="id">Painting ID</param>
+    /// <param name="cancellationToken">Cancels the request</param>
+    [HttpGet("{id:guid}/similar")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(List<PaintingDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<List<PaintingDto>>> GetSimilarPaintings(Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var cacheKey = $"{PaintingsCacheTag}:similar:{id}";
+
+        var similar = await _cache.GetOrCreateAsync(cacheKey,
+            async token => await _mediator.Send(new GetSimilarPaintingsQuery(id), token),
+            ListCacheOptions, PaintingsCacheTags, cancellationToken);
+
+        if (similar is null)
+        {
+            // A missing painting is not kept in the cache: it may be created later.
+            await _cache.RemoveAsync(cacheKey, cancellationToken);
+            return ProblemResults.NotFound($"Painting with ID {id} not found.");
+        }
+
+        return Ok(similar);
     }
 
     /// <summary>

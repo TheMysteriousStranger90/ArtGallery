@@ -1,0 +1,36 @@
+.about {
+    display: grid;
+    grid-template-columns: minmax(13rem, 1fr) minmax(0, 3fr);
+    gap: var(--space-6) var(--space-12);
+}
+
+.about-facts {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    color: var(--fg-muted);
+}
+
+.about-facts p {
+    margin: 0;
+}
+
+.about-status {
+    display: block;
+    color: var(--accent);
+}
+
+.add {
+    max-width: 44rem;
+}
+
+.add-fields {
+    display: flex;
+    gap: var(--space-3);
+}
+
+@media (max-width: 48rem) {
+    .about {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

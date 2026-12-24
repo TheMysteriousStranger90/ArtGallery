@@ -1,0 +1,19 @@
+@namespace ArtGallery.ClientApp.Shared
+
+@if (!string.IsNullOrEmpty(Error))
+{
+    <p class="form-error" role="alert">@Error</p>
+}
+<div class="form-actions">
+    <button type="submit" class="button" disabled="@IsSaving">@(IsSaving ? "Saving…" : SaveText)</button>
+    <a class="button button-quiet" href="@CancelHref">Cancel</a>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string SaveText { get; set; } = "Save";
+    [Parameter, EditorRequired] public string CancelHref { get; set; } = "/";
+    [Parameter] public bool IsSaving { get; set; }
+
+    /// <summary>Why the API did not accept the form.</summary>
+    [Parameter] public string? Error { get; set; }
+}

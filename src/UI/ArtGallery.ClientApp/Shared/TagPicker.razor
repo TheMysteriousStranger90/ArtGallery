@@ -1,0 +1,32 @@
+@namespace ArtGallery.ClientApp.Shared
+@using ArtGallery.ClientApp.Services
+
+<div class="tag-picker" role="group" aria-label="Tags">
+    @foreach (var tag in Tags)
+    {
+        <button @key="tag.Id" type="button" aria-pressed="@(Selected.Contains(tag.Id) ? "true" : "false")"
+                @onclick="() => Toggle(tag.Id)">
+            <i class="bi @(Selected.Contains(tag.Id) ? "bi-check-lg" : "bi-plus-lg")" aria-hidden="true"></i>
+            @tag.Name
+        </button>
+    }
+</div>
+@if (Tags.Count == 0)
+{
+    <p class="hint">There are no tags yet. Add them on the page Tags.</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyCollection<TagDto> Tags { get; set; } = [];
+
+    /// <summary>The chosen ids; the picker changes this set.</summary>
+    [Parameter, EditorRequired] public HashSet<Guid> Selected { get; set; } = [];
+
+    private void Toggle(Guid id)
+    {
+        if (!Selected.Remove(id))
+        {
+            Selected.Add(id);
+        }
+    }
+}

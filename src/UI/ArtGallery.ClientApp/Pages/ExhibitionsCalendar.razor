@@ -1,0 +1,153 @@
+@page "/exhibitions/calendar"
+@using System.Globalization
+@using ArtGallery.ClientApp.Services
+@using ArtGallery.ClientApp.Services.Interfaces
+@inject IExhibitionsService ExhibitionsService
+@inject TimeProvider Clock
+@inject ILogger<ExhibitionsCalendar> Logger
+
+<PageTitle>Exhibition calendar – Art Gallery</PageTitle>
+
+<a class="back-link" href="/exhibitions"><i class="bi bi-chevron-left" aria-hidden="true"></i> Exhibitions</a>
+
+<PageHeader Title="Exhibition calendar">
+    <a class="button button-quiet" href="@CalendarLinks.AllExhibitions" download>
+        <i class="bi bi-calendar-plus" aria-hidden="true"></i> Download as .ics
+    </a>
+</PageHeader>
+
+<div class="month-bar">
+    <h2 aria-live="polite">@Name(Month)</h2>
+    <nav aria-label="Months">
+        <a class="icon-button" href="@HrefFor(Month.AddMonths(-1))" title="Previous month" aria-label="Previous month">
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </a>
+        <a class="icon-button" href="@HrefFor(Month.AddMonths(1))" title="Next month" aria-label="Next month">
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </a>
+        <a class="button button-quiet" href="/exhibitions/calendar">Today</a>
+    </nav>
+</div>
+
+@if (_failed)
+{
+    <LoadFailed What="The exhibitions" OnRetry="LoadAsync"/>
+}
+else if (_exhibitions is null)
+{
+    <p role="status">Loading exhibitions…</p>
+}
+else
+{
+    @* The list below says the same in words, so screen readers and the Tab key skip the drawing. *@
+    <div class="calendar" aria-hidden="true">
+        <div class="calendar-names">
+            @foreach (var name in DayNames)
+            {
+                <span>@name</span>
+            }
+        </div>
+        @foreach (var week in MonthCalendar.Build(Month, _exhibitions))
+        {
+            <div class="week" style="--lanes: @Math.Max(1, week.Lanes)">
+                @for (var index = 0; index < week.Days.Count; index++)
+                {
+                    var day = week.Days[index];
+                    <div class="day" style="--column: @(index + 1)" data-outside="@(day.Month != Month.Month)"
+                         data-today="@(day == Today)">
+                        <span>@day.Day</span>
+                    </div>
+                }
+                @foreach (var bar in week.Bars)
+                {
+                    <a class="bar" href="@($"/exhibitions/{bar.Exhibition.Id}")" tabindex="-1"
+                       style="--column: @bar.Column; --span: @bar.Span; --lane: @bar.Lane"
+                       title="@($"{bar.Exhibition.Title}, {ExhibitionDates.Format(bar.Exhibition.StartDate, bar.Exhibition.EndDate)}")"
+                       data-status="@bar.Exhibition.Status" data-starts="@bar.StartsHere" data-ends="@bar.EndsHere">@bar.Exhibition.Title</a>
+                }
+            </div>
+        }
+    </div>
+
+    <section class="section">
+        <h2 class="section-title">Open in @Name(Month)</h2>
+        @if (Shown.Count == 0)
+        {
+            <p>
+                No exhibitions in this month.
+                @if (Next is { } next)
+                {
+                    <a class="next" href="@HrefFor(MonthCalendar.Start(next))">Go to the next one, @next.Title</a>
+                }
+            </p>
+        }
+        else
+        {
+            <div class="open">
+                @foreach (var exhibition in Shown)
+                {
+                    <ExhibitionRow @key="exhibition.Id" Id="exhibition.Id" Title="@exhibition.Title"
+                                   StartDate="exhibition.StartDate" EndDate="exhibition.EndDate"
+                                   Venue="@(exhibition.Museum?.Name ?? exhibition.ExternalVenueAddress)"
+                                   Status="@exhibition.Status">
+                        <Actions>
+                            <a class="icon-button" href="@CalendarLinks.Exhibition(exhibition.Id)" download
+                               title="Add to your calendar" aria-label="@($"Add {exhibition.Title} to your calendar")">
+                                <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                            </a>
+                        </Actions>
+                    </ExhibitionRow>
+                }
+            </div>
+        }
+        <p class="hint">
+            The .ics file contains the current and upcoming exhibitions. Calendar apps can also subscribe to its
+            address, then new exhibitions appear by themselves.
+        </p>
+    </section>
+}
+
+@code {
+    private const string MonthFormat = "yyyy-MM";
+
+    private static readonly string[] DayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+    private ICollection<ExhibitionDto>? _exhibitions;
+    private bool _failed;
+
+    [SupplyParameterFromQuery(Name = "month")] private string? MonthText { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    // The years around the limits of the calendar would overflow when paging.
+    private DateOnly Month => DateOnly.TryParseExact(MonthText, MonthFormat, CultureInfo.InvariantCulture,
+        DateTimeStyles.None, out var month) && month.Year is > 1000 and < 9000
+        ? month
+        : new DateOnly(Today.Year, Today.Month, 1);
+
+    private IReadOnlyList<ExhibitionDto> Shown => MonthCalendar.During(Month, _exhibitions ?? []);
+
+    private ExhibitionDto? Next => _exhibitions?.Where(exhibition => MonthCalendar.Start(exhibition) > Month)
+        .MinBy(exhibition => exhibition.StartDate);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        try
+        {
+            _exhibitions = await ExhibitionsService.GetAllExhibitionsAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load the exhibitions");
+            _failed = true;
+        }
+    }
+
+    private static string Name(DateOnly month) => month.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+
+    private static string HrefFor(DateOnly month) =>
+        $"/exhibitions/calendar?month={month.ToString(MonthFormat, CultureInfo.InvariantCulture)}";
+}

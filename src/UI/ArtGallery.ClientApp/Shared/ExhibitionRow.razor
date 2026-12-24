@@ -1,0 +1,45 @@
+@namespace ArtGallery.ClientApp.Shared
+@using ArtGallery.ClientApp.Services
+
+<article class="exhibition">
+    <p class="exhibition-when">
+        @ExhibitionDates.Format(StartDate, EndDate)
+        @if (StatusText is not null)
+        {
+            <span class="exhibition-status">@StatusText</span>
+        }
+    </p>
+    <div>
+        <h3><a href="@($"/exhibitions/{Id}")">@Title</a></h3>
+        @if (!string.IsNullOrWhiteSpace(Venue))
+        {
+            <p class="exhibition-venue">@Venue</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(Description))
+        {
+            <p class="exhibition-text">@Description</p>
+        }
+    </div>
+    @if (Actions is not null)
+    {
+        <div>@Actions</div>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public Guid Id { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public DateTimeOffset StartDate { get; set; }
+    [Parameter, EditorRequired] public DateTimeOffset EndDate { get; set; }
+    [Parameter] public string? Venue { get; set; }
+    [Parameter] public string? Status { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    private string? StatusText => Status switch
+    {
+        "Current" => "On now",
+        "Upcoming" => "Coming up",
+        _ => null
+    };
+}

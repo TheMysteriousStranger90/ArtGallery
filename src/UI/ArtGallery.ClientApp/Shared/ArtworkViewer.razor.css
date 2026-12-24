@@ -1,0 +1,99 @@
+.viewer {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--bg);
+    color: var(--fg);
+}
+
+.viewer[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.viewer-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-6);
+}
+
+.viewer-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-family: var(--font-title);
+    font-size: var(--text-md);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.viewer-title span {
+    margin-left: var(--space-2);
+    color: var(--fg-muted);
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+}
+
+.viewer-scale {
+    width: 3.25rem;
+    color: var(--fg-muted);
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.viewer-stage {
+    overflow: hidden;
+    cursor: zoom-in;
+    touch-action: none;
+    user-select: none;
+}
+
+.viewer[data-zoomed] .viewer-stage {
+    cursor: grab;
+}
+
+.viewer[data-zoomed] .viewer-stage:active {
+    cursor: grabbing;
+}
+
+.viewer-picture {
+    width: 100%;
+    height: 100%;
+    background: center / contain no-repeat;
+    transition: transform 150ms ease-out;
+}
+
+.viewer[data-moving] .viewer-picture {
+    transition: none;
+}
+
+.viewer-picture ::deep img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+@media (max-width: 40rem) {
+    .viewer-bar {
+        padding-left: var(--space-3);
+    }
+
+    .viewer-title span,
+    .viewer-scale {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .viewer-picture {
+        transition: none;
+    }
+}

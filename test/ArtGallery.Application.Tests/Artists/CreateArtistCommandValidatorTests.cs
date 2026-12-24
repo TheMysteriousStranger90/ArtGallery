@@ -25,6 +25,22 @@ public class CreateArtistCommandValidatorTests
     }
 
     [Fact]
+    public async Task Validate_WithBiographyWithoutContent_FailsValidation()
+    {
+        var command = new CreateArtistCommand
+        {
+            FirstName = "Claude",
+            LastName = "Monet",
+            Biography = new CreateArtistCommand.BiographyCreateDto { ShortDescription = "Impressionist" }
+        };
+
+        var result = await _validator.ValidateAsync(command);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be("Biography content is required.");
+    }
+
+    [Fact]
     public async Task Validate_WithEmptyFirstName_FailsValidation()
     {
         var command = new CreateArtistCommand { FirstName = "", LastName = "Monet" };

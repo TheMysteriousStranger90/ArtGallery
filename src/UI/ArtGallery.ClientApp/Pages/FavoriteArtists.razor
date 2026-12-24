@@ -1,131 +1,76 @@
-﻿@page "/favorite-artists"
+@page "/favorite-artists"
 @using ArtGallery.ClientApp.Services
 @using ArtGallery.ClientApp.Services.Interfaces
-@using ArtGallery.ClientApp.Shared
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.AspNetCore.Components.Authorization
+@implements IDisposable
 @inject IArtistService ArtistService
-@inject NavigationManager NavigationManager
+@inject FavoritesStateService Favorites
 @inject ILogger<FavoriteArtists> Logger
-@inject IJSRuntime JSRuntime
 @attribute [Authorize]
 
-<PageTitle>My Favorite Artists</PageTitle>
+<PageTitle>Favorite artists – Art Gallery</PageTitle>
 
-<div class="favorites-container">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="page-title mb-0">My Favorite Artists</h1>
-        <a href="/artists" class="btn btn-outline-primary">
-            <i class="bi bi-people me-2"></i>Browse Artists
-        </a>
+<PageHeader Title="Favorite artists"/>
+
+@if (_failed)
+{
+    <LoadFailed What="Your favorites" OnRetry="LoadAsync"/>
+}
+else if (_artists is null)
+{
+    <WallSkeleton/>
+}
+else if (_artists.Count == 0)
+{
+    <EmptyState Icon="bi bi-heart" Title="No favorites yet"
+                Message="Press the heart under an artist to keep them here.">
+        <a class="button" href="/artists">Browse artists</a>
+    </EmptyState>
+}
+else
+{
+    <div class="portraits">
+        @foreach (var artist in _artists)
+        {
+            <ArtistCard @key="artist.Id" Artist="artist" OnDeleted="LoadAsync"/>
+        }
     </div>
-
-    @if (isLoading)
-    {
-        <div class="loading-container">
-            <div class="spinner-border loading-spinner" role="status">
-                <span class="visually-hidden">Loading...</span>
-            </div>
-            <p class="loading-text">Loading your favorite artists...</p>
-        </div>
-    }
-    else if (!string.IsNullOrEmpty(errorMessage))
-    {
-        <div class="alert alert-danger">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i>
-            @errorMessage
-        </div>
-    }
-    else if (favorites?.FavoriteArtists == null || !favorites.FavoriteArtists.Any())
-    {
-        <div class="empty-favorites-container text-center">
-            <div class="empty-favorites-icon mb-3">
-                <i class="bi bi-person-heart text-muted" style="font-size: 4rem;"></i>
-            </div>
-            <h4 class="mb-3">You haven't added any artists to your favorites yet</h4>
-            <p class="text-muted mb-4">
-                Explore the artists directory and click the "Add to Favorites" button on artists whose work inspires
-                you!
-            </p>
-            <a href="/artists" class="btn btn-primary">
-                <i class="bi bi-people me-2"></i>Browse Artists
-            </a>
-        </div>
-    }
-    else
-    {
-        <div class="favorite-stats mb-4">
-            <p class="lead">
-                <i class="bi bi-heart-fill me-2 text-danger"></i>
-                You have @favorites.Count artist@(favorites.Count != 1 ? "s" : "") in your collection
-            </p>
-        </div>
-
-        <div class="painting-grid">
-            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4 mb-3">
-                @foreach (var artist in favorites.FavoriteArtists)
-                {
-                    <div class="col">
-                        <div class="painting-card">
-                            <ArtistCard Artist="artist" OnArtistDeleted="RefreshFavorites" OnRemoveFavorite="RemoveFromFavorites"/>
-                        </div>
-                    </div>
-                }
-            </div>
-        </div>
-    }
-</div>
+}
 
 @code {
-    private UserFavoriteArtistsResponse favorites;
-    private bool isLoading = true;
-    private string errorMessage;
+    private List<ArtistDto>? _artists;
+    private bool _failed;
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadFavorites();
+        await LoadAsync();
+        Favorites.OnChange += RemoveUnmarked;
     }
 
-    private async Task LoadFavorites()
+    public void Dispose() => Favorites.OnChange -= RemoveUnmarked;
+
+    private async Task LoadAsync()
     {
-        isLoading = true;
-        errorMessage = null;
-
-        try
+        _failed = false;
+        await Favorites.EnsureLoadedAsync(FavoriteKind.Artist);
+        var response = await ArtistService.GetFavoriteArtistsAsync();
+        if (response.Success)
         {
-            favorites = await ArtistService.GetFavoriteArtistsAsync();
-
-            if (!favorites.Success)
-            {
-                errorMessage = favorites.Message ?? "Failed to load your favorite artists. Please try again later.";
-                Logger.LogWarning("Failed to load favorite artists: {Message}", favorites.Message);
-            }
+            _artists = response.FavoriteArtists.ToList();
         }
-        catch (ApiException ex)
+        else
         {
-            Logger.LogError(ex, "API Error getting favorite artists. Status: {StatusCode}, Response: {Response}",
-                ex.StatusCode, ex.Response);
-            errorMessage = $"Error retrieving your favorite artists: {ex.Message}";
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error loading user favorite artists");
-            errorMessage = "An unexpected error occurred while loading your favorite artists.";
-        }
-        finally
-        {
-            isLoading = false;
+            Logger.LogError("Could not load favorite artists: {Message}", response.Message);
+            _failed = true;
         }
     }
 
-    private async Task RefreshFavorites(Guid artistId)
+    // The heart on a card was pressed: the card leaves the page.
+    private void RemoveUnmarked()
     {
-        await LoadFavorites();
+        if (_artists?.RemoveAll(artist => !Favorites.Contains(FavoriteKind.Artist, artist.Id)) > 0)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
     }
-
-    private async Task RemoveFromFavorites(Guid artistId)
-    {
-        await LoadFavorites();
-    }
-
 }

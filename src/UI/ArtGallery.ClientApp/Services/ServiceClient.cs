@@ -475,6 +475,59 @@ namespace ArtGallery.ClientApp.Services
         System.Threading.Tasks.Task<System.Collections.Generic.ICollection<ExhibitionDto>> UpcomingAsync(string api_version, System.Threading.CancellationToken cancellationToken);
 
         /// <summary>
+        /// Get the current and upcoming exhibitions as an iCalendar file; calendar apps can subscribe to its address
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<FileResponse> GetExhibitionsCalendarAsync(string api_version);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get the current and upcoming exhibitions as an iCalendar file; calendar apps can subscribe to its address
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<FileResponse> GetExhibitionsCalendarAsync(string api_version, System.Threading.CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Get one exhibition as an iCalendar file
+        /// </summary>
+        /// <param name="id">Exhibition ID</param>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<FileResponse> GetExhibitionCalendarAsync(System.Guid id, string api_version);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get one exhibition as an iCalendar file
+        /// </summary>
+        /// <param name="id">Exhibition ID</param>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<FileResponse> GetExhibitionCalendarAsync(System.Guid id, string api_version, System.Threading.CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Get all genres, ordered by name
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<GenreDto>> GenresAsync(string api_version);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get all genres, ordered by name
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<GenreDto>> GenresAsync(string api_version, System.Threading.CancellationToken cancellationToken);
+
+        /// <summary>
         /// Get all museums
         /// </summary>
         /// <param name="api_version">The requested API version</param>
@@ -590,7 +643,7 @@ namespace ArtGallery.ClientApp.Services
         /// <param name="api_version">The requested API version</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version);
+        System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, System.Guid? tagId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version);
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
@@ -599,7 +652,7 @@ namespace ArtGallery.ClientApp.Services
         /// <param name="api_version">The requested API version</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version, System.Threading.CancellationToken cancellationToken);
+        System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, System.Guid? tagId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version, System.Threading.CancellationToken cancellationToken);
 
         /// <summary>
         /// Create a new painting
@@ -617,6 +670,42 @@ namespace ArtGallery.ClientApp.Services
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<PaintingDto> PaintingsPOSTAsync(string api_version, string title, string description, int? creationYear, string medium, string dimensions, FileParameter image, PaintType? paintType, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, System.Collections.Generic.IEnumerable<System.Guid> tagIds, System.Threading.CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Get every painting from the oldest to the newest, in short form
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<TimelinePaintingDto>> TimelineAsync(string api_version);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get every painting from the oldest to the newest, in short form
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<TimelinePaintingDto>> TimelineAsync(string api_version, System.Threading.CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Get up to six similar paintings: by the same artist first, then of the same genre
+        /// </summary>
+        /// <param name="id">Painting ID</param>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<PaintingDto>> SimilarAsync(System.Guid id, string api_version);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get up to six similar paintings: by the same artist first, then of the same genre
+        /// </summary>
+        /// <param name="id">Painting ID</param>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<PaintingDto>> SimilarAsync(System.Guid id, string api_version, System.Threading.CancellationToken cancellationToken);
 
         /// <summary>
         /// Get current user's favorite paintings
@@ -738,6 +827,40 @@ namespace ArtGallery.ClientApp.Services
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<TagDto> TagsPOSTAsync(string api_version, CreateTagCommand body, System.Threading.CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Get the deleted records of one type, the last deleted first (Admin only)
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<Pagination_1OfOfTrashItemDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> TrashAsync(TrashType? type, int? pageIndex, int? pageSize, string api_version);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get the deleted records of one type, the last deleted first (Admin only)
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<Pagination_1OfOfTrashItemDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> TrashAsync(TrashType? type, int? pageIndex, int? pageSize, string api_version, System.Threading.CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Restore a deleted record; an artist returns with the paintings deleted together with them (Admin only)
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<RestoredItemDto> RestoreAsync(TrashType type, System.Guid id, string api_version);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Restore a deleted record; an artist returns with the paintings deleted together with them (Admin only)
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<RestoredItemDto> RestoreAsync(TrashType type, System.Guid id, string api_version, System.Threading.CancellationToken cancellationToken);
 
         /// <summary>
         /// Admin only - Remove role from user
@@ -1995,44 +2118,32 @@ namespace ArtGallery.ClientApp.Services
                     content_.Headers.Remove("Content-Type");
                     content_.Headers.TryAddWithoutValidation("Content-Type", "multipart/form-data; boundary=" + boundary_);
 
-                    if (firstName == null)
-                        throw new System.ArgumentNullException("firstName");
-                    else
+                    if (firstName != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(firstName, System.Globalization.CultureInfo.InvariantCulture)), "FirstName");
                     }
 
-                    if (lastName == null)
-                        throw new System.ArgumentNullException("lastName");
-                    else
+                    if (lastName != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(lastName, System.Globalization.CultureInfo.InvariantCulture)), "LastName");
                     }
 
-                    if (birthDate == null)
-                        throw new System.ArgumentNullException("birthDate");
-                    else
+                    if (birthDate != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(birthDate, System.Globalization.CultureInfo.InvariantCulture)), "BirthDate");
                     }
 
-                    if (deathDate == null)
-                        throw new System.ArgumentNullException("deathDate");
-                    else
+                    if (deathDate != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(deathDate, System.Globalization.CultureInfo.InvariantCulture)), "DeathDate");
                     }
 
-                    if (nationality == null)
-                        throw new System.ArgumentNullException("nationality");
-                    else
+                    if (nationality != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(nationality, System.Globalization.CultureInfo.InvariantCulture)), "Nationality");
                     }
 
-                    if (image == null)
-                        throw new System.ArgumentNullException("image");
-                    else
+                    if (image != null)
                     {
                         var content_image_ = new System.Net.Http.StreamContent(image.Data);
                         if (!string.IsNullOrEmpty(image.ContentType))
@@ -2040,23 +2151,17 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(content_image_, "Image", image.FileName ?? "Image");
                     }
 
-                    if (biography_Content == null)
-                        throw new System.ArgumentNullException("biography_Content");
-                    else
+                    if (biography_Content != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_Content, System.Globalization.CultureInfo.InvariantCulture)), "Biography.Content");
                     }
 
-                    if (biography_ShortDescription == null)
-                        throw new System.ArgumentNullException("biography_ShortDescription");
-                    else
+                    if (biography_ShortDescription != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_ShortDescription, System.Globalization.CultureInfo.InvariantCulture)), "Biography.ShortDescription");
                     }
 
-                    if (biography_References == null)
-                        throw new System.ArgumentNullException("biography_References");
-                    else
+                    if (biography_References != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_References, System.Globalization.CultureInfo.InvariantCulture)), "Biography.References");
                     }
@@ -2394,44 +2499,32 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)), "Id");
                     }
 
-                    if (firstName == null)
-                        throw new System.ArgumentNullException("firstName");
-                    else
+                    if (firstName != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(firstName, System.Globalization.CultureInfo.InvariantCulture)), "FirstName");
                     }
 
-                    if (lastName == null)
-                        throw new System.ArgumentNullException("lastName");
-                    else
+                    if (lastName != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(lastName, System.Globalization.CultureInfo.InvariantCulture)), "LastName");
                     }
 
-                    if (birthDate == null)
-                        throw new System.ArgumentNullException("birthDate");
-                    else
+                    if (birthDate != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(birthDate, System.Globalization.CultureInfo.InvariantCulture)), "BirthDate");
                     }
 
-                    if (deathDate == null)
-                        throw new System.ArgumentNullException("deathDate");
-                    else
+                    if (deathDate != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(deathDate, System.Globalization.CultureInfo.InvariantCulture)), "DeathDate");
                     }
 
-                    if (nationality == null)
-                        throw new System.ArgumentNullException("nationality");
-                    else
+                    if (nationality != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(nationality, System.Globalization.CultureInfo.InvariantCulture)), "Nationality");
                     }
 
-                    if (image == null)
-                        throw new System.ArgumentNullException("image");
-                    else
+                    if (image != null)
                     {
                         var content_image_ = new System.Net.Http.StreamContent(image.Data);
                         if (!string.IsNullOrEmpty(image.ContentType))
@@ -2446,30 +2539,22 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(keepExistingImage, System.Globalization.CultureInfo.InvariantCulture)), "KeepExistingImage");
                     }
 
-                    if (biography_Id == null)
-                        throw new System.ArgumentNullException("biography_Id");
-                    else
+                    if (biography_Id != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_Id, System.Globalization.CultureInfo.InvariantCulture)), "Biography.Id");
                     }
 
-                    if (biography_Content == null)
-                        throw new System.ArgumentNullException("biography_Content");
-                    else
+                    if (biography_Content != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_Content, System.Globalization.CultureInfo.InvariantCulture)), "Biography.Content");
                     }
 
-                    if (biography_ShortDescription == null)
-                        throw new System.ArgumentNullException("biography_ShortDescription");
-                    else
+                    if (biography_ShortDescription != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_ShortDescription, System.Globalization.CultureInfo.InvariantCulture)), "Biography.ShortDescription");
                     }
 
-                    if (biography_References == null)
-                        throw new System.ArgumentNullException("biography_References");
-                    else
+                    if (biography_References != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_References, System.Globalization.CultureInfo.InvariantCulture)), "Biography.References");
                     }
@@ -3717,6 +3802,295 @@ namespace ArtGallery.ClientApp.Services
         }
 
         /// <summary>
+        /// Get the current and upcoming exhibitions as an iCalendar file; calendar apps can subscribe to its address
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<FileResponse> GetExhibitionsCalendarAsync(string api_version)
+        {
+            return GetExhibitionsCalendarAsync(api_version, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get the current and upcoming exhibitions as an iCalendar file; calendar apps can subscribe to its address
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<FileResponse> GetExhibitionsCalendarAsync(string api_version, System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("text/calendar"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/Exhibitions/calendar.ics"
+                    urlBuilder_.Append("api/Exhibitions/calendar.ics");
+                    urlBuilder_.Append('?');
+                    if (api_version != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("api-version")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(api_version, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200 || status_ == 206)
+                        {
+                            var responseStream_ = response_.Content == null ? System.IO.Stream.Null : await ReadAsStreamAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            var fileResponse_ = new FileResponse(status_, headers_, responseStream_, null, response_);
+                            disposeClient_ = false; disposeResponse_ = false; // response and client are disposed by FileResponse
+                            return fileResponse_;
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Get one exhibition as an iCalendar file
+        /// </summary>
+        /// <param name="id">Exhibition ID</param>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<FileResponse> GetExhibitionCalendarAsync(System.Guid id, string api_version)
+        {
+            return GetExhibitionCalendarAsync(id, api_version, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get one exhibition as an iCalendar file
+        /// </summary>
+        /// <param name="id">Exhibition ID</param>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<FileResponse> GetExhibitionCalendarAsync(System.Guid id, string api_version, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("text/calendar"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/Exhibitions/{id}/calendar.ics"
+                    urlBuilder_.Append("api/Exhibitions/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/calendar.ics");
+                    urlBuilder_.Append('?');
+                    if (api_version != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("api-version")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(api_version, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200 || status_ == 206)
+                        {
+                            var responseStream_ = response_.Content == null ? System.IO.Stream.Null : await ReadAsStreamAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            var fileResponse_ = new FileResponse(status_, headers_, responseStream_, null, response_);
+                            disposeClient_ = false; disposeResponse_ = false; // response and client are disposed by FileResponse
+                            return fileResponse_;
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Not Found", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Get all genres, ordered by name
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<System.Collections.Generic.ICollection<GenreDto>> GenresAsync(string api_version)
+        {
+            return GenresAsync(api_version, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get all genres, ordered by name
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<GenreDto>> GenresAsync(string api_version, System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/Genres"
+                    urlBuilder_.Append("api/Genres");
+                    urlBuilder_.Append('?');
+                    if (api_version != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("api-version")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(api_version, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<System.Collections.Generic.ICollection<GenreDto>>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
         /// Get all museums
         /// </summary>
         /// <param name="api_version">The requested API version</param>
@@ -4375,9 +4749,9 @@ namespace ArtGallery.ClientApp.Services
         /// <param name="api_version">The requested API version</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version)
+        public virtual System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, System.Guid? tagId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version)
         {
-            return PaintingsGET2Async(pageIndex, pageSize, search, artistId, genreId, museumId, paintType, fromYear, toYear, sort, api_version, System.Threading.CancellationToken.None);
+            return PaintingsGET2Async(pageIndex, pageSize, search, artistId, genreId, museumId, tagId, paintType, fromYear, toYear, sort, api_version, System.Threading.CancellationToken.None);
         }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
@@ -4387,7 +4761,7 @@ namespace ArtGallery.ClientApp.Services
         /// <param name="api_version">The requested API version</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, System.Guid? tagId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version, System.Threading.CancellationToken cancellationToken)
         {
             var client_ = _httpClient;
             var disposeClient_ = false;
@@ -4426,6 +4800,10 @@ namespace ArtGallery.ClientApp.Services
                     if (museumId != null)
                     {
                         urlBuilder_.Append(System.Uri.EscapeDataString("museumId")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(museumId, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    if (tagId != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("tagId")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(tagId, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
                     }
                     if (paintType != null)
                     {
@@ -4532,16 +4910,12 @@ namespace ArtGallery.ClientApp.Services
                     content_.Headers.Remove("Content-Type");
                     content_.Headers.TryAddWithoutValidation("Content-Type", "multipart/form-data; boundary=" + boundary_);
 
-                    if (title == null)
-                        throw new System.ArgumentNullException("title");
-                    else
+                    if (title != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(title, System.Globalization.CultureInfo.InvariantCulture)), "Title");
                     }
 
-                    if (description == null)
-                        throw new System.ArgumentNullException("description");
-                    else
+                    if (description != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(description, System.Globalization.CultureInfo.InvariantCulture)), "Description");
                     }
@@ -4553,23 +4927,17 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(creationYear, System.Globalization.CultureInfo.InvariantCulture)), "CreationYear");
                     }
 
-                    if (medium == null)
-                        throw new System.ArgumentNullException("medium");
-                    else
+                    if (medium != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(medium, System.Globalization.CultureInfo.InvariantCulture)), "Medium");
                     }
 
-                    if (dimensions == null)
-                        throw new System.ArgumentNullException("dimensions");
-                    else
+                    if (dimensions != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(dimensions, System.Globalization.CultureInfo.InvariantCulture)), "Dimensions");
                     }
 
-                    if (image == null)
-                        throw new System.ArgumentNullException("image");
-                    else
+                    if (image != null)
                     {
                         var content_image_ = new System.Net.Http.StreamContent(image.Data);
                         if (!string.IsNullOrEmpty(image.ContentType))
@@ -4591,16 +4959,12 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(artistId, System.Globalization.CultureInfo.InvariantCulture)), "ArtistId");
                     }
 
-                    if (genreId == null)
-                        throw new System.ArgumentNullException("genreId");
-                    else
+                    if (genreId != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(genreId, System.Globalization.CultureInfo.InvariantCulture)), "GenreId");
                     }
 
-                    if (museumId == null)
-                        throw new System.ArgumentNullException("museumId");
-                    else
+                    if (museumId != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(museumId, System.Globalization.CultureInfo.InvariantCulture)), "MuseumId");
                     }
@@ -4690,6 +5054,207 @@ namespace ArtGallery.ClientApp.Services
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ProblemDetails>("Forbidden", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Get every painting from the oldest to the newest, in short form
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<System.Collections.Generic.ICollection<TimelinePaintingDto>> TimelineAsync(string api_version)
+        {
+            return TimelineAsync(api_version, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get every painting from the oldest to the newest, in short form
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<TimelinePaintingDto>> TimelineAsync(string api_version, System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/Paintings/timeline"
+                    urlBuilder_.Append("api/Paintings/timeline");
+                    urlBuilder_.Append('?');
+                    if (api_version != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("api-version")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(api_version, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<System.Collections.Generic.ICollection<TimelinePaintingDto>>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Get up to six similar paintings: by the same artist first, then of the same genre
+        /// </summary>
+        /// <param name="id">Painting ID</param>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<System.Collections.Generic.ICollection<PaintingDto>> SimilarAsync(System.Guid id, string api_version)
+        {
+            return SimilarAsync(id, api_version, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get up to six similar paintings: by the same artist first, then of the same genre
+        /// </summary>
+        /// <param name="id">Painting ID</param>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<PaintingDto>> SimilarAsync(System.Guid id, string api_version, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/Paintings/{id}/similar"
+                    urlBuilder_.Append("api/Paintings/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/similar");
+                    urlBuilder_.Append('?');
+                    if (api_version != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("api-version")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(api_version, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<System.Collections.Generic.ICollection<PaintingDto>>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Not Found", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -4856,16 +5421,12 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)), "Id");
                     }
 
-                    if (title == null)
-                        throw new System.ArgumentNullException("title");
-                    else
+                    if (title != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(title, System.Globalization.CultureInfo.InvariantCulture)), "Title");
                     }
 
-                    if (description == null)
-                        throw new System.ArgumentNullException("description");
-                    else
+                    if (description != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(description, System.Globalization.CultureInfo.InvariantCulture)), "Description");
                     }
@@ -4877,23 +5438,17 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(creationYear, System.Globalization.CultureInfo.InvariantCulture)), "CreationYear");
                     }
 
-                    if (medium == null)
-                        throw new System.ArgumentNullException("medium");
-                    else
+                    if (medium != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(medium, System.Globalization.CultureInfo.InvariantCulture)), "Medium");
                     }
 
-                    if (dimensions == null)
-                        throw new System.ArgumentNullException("dimensions");
-                    else
+                    if (dimensions != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(dimensions, System.Globalization.CultureInfo.InvariantCulture)), "Dimensions");
                     }
 
-                    if (image == null)
-                        throw new System.ArgumentNullException("image");
-                    else
+                    if (image != null)
                     {
                         var content_image_ = new System.Net.Http.StreamContent(image.Data);
                         if (!string.IsNullOrEmpty(image.ContentType))
@@ -4922,16 +5477,12 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(artistId, System.Globalization.CultureInfo.InvariantCulture)), "ArtistId");
                     }
 
-                    if (genreId == null)
-                        throw new System.ArgumentNullException("genreId");
-                    else
+                    if (genreId != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(genreId, System.Globalization.CultureInfo.InvariantCulture)), "GenreId");
                     }
 
-                    if (museumId == null)
-                        throw new System.ArgumentNullException("museumId");
-                    else
+                    if (museumId != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(museumId, System.Globalization.CultureInfo.InvariantCulture)), "MuseumId");
                     }
@@ -5658,6 +6209,293 @@ namespace ArtGallery.ClientApp.Services
         }
 
         /// <summary>
+        /// Get the deleted records of one type, the last deleted first (Admin only)
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<Pagination_1OfOfTrashItemDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> TrashAsync(TrashType? type, int? pageIndex, int? pageSize, string api_version)
+        {
+            return TrashAsync(type, pageIndex, pageSize, api_version, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get the deleted records of one type, the last deleted first (Admin only)
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<Pagination_1OfOfTrashItemDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> TrashAsync(TrashType? type, int? pageIndex, int? pageSize, string api_version, System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/Trash"
+                    urlBuilder_.Append("api/Trash");
+                    urlBuilder_.Append('?');
+                    if (type != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("type")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(type, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    if (pageIndex != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("pageIndex")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(pageIndex, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    if (pageSize != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("pageSize")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(pageSize, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    if (api_version != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("api-version")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(api_version, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<Pagination_1OfOfTrashItemDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<HttpValidationProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<HttpValidationProblemDetails>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Unauthorized", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Forbidden", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Restore a deleted record; an artist returns with the paintings deleted together with them (Admin only)
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<RestoredItemDto> RestoreAsync(TrashType type, System.Guid id, string api_version)
+        {
+            return RestoreAsync(type, id, api_version, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Restore a deleted record; an artist returns with the paintings deleted together with them (Admin only)
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<RestoredItemDto> RestoreAsync(TrashType type, System.Guid id, string api_version, System.Threading.CancellationToken cancellationToken)
+        {
+            if (type == null)
+                throw new System.ArgumentNullException("type");
+
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Content = new System.Net.Http.StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json");
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/Trash/{type}/{id}/restore"
+                    urlBuilder_.Append("api/Trash/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(type, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append('/');
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/restore");
+                    urlBuilder_.Append('?');
+                    if (api_version != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("api-version")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(api_version, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<RestoredItemDto>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<HttpValidationProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<HttpValidationProblemDetails>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Unauthorized", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Forbidden", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Not Found", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Conflict", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
         /// Admin only - Remove role from user
         /// </summary>
         /// <param name="api_version">The requested API version</param>
@@ -5771,6 +6609,16 @@ namespace ArtGallery.ClientApp.Services
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ProblemDetails>("Not Found", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Conflict", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -6143,6 +6991,16 @@ namespace ArtGallery.ClientApp.Services
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ProblemDetails>("Not Found", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Conflict", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -7035,6 +7893,18 @@ namespace ArtGallery.ClientApp.Services
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class RestoredItemDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("paintingsCount")]
+        public int PaintingsCount { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TagDto
     {
 
@@ -7043,6 +7913,60 @@ namespace ArtGallery.ClientApp.Services
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string Name { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class TimelinePaintingDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("artistName")]
+        public string ArtistName { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("creationYear")]
+        public int CreationYear { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("imageUrl")]
+        public string ImageUrl { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class TrashItemDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("deletedAt")]
+        public System.DateTimeOffset DeletedAt { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("imageUrl")]
+        public string ImageUrl { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("artistName")]
+        public string ArtistName { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("isArtistDeleted")]
+        public bool IsArtistDeleted { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("paintingsCount")]
+        public int PaintingsCount { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("startDate")]
+        public System.DateTimeOffset? StartDate { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("endDate")]
+        public System.DateTimeOffset? EndDate { get; set; }
 
     }
 
@@ -7368,6 +8292,24 @@ namespace ArtGallery.ClientApp.Services
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class Pagination_1OfOfTrashItemDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("pageIndex")]
+        public int PageIndex { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("pageSize")]
+        public int PageSize { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("count")]
+        public int Count { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("data")]
+        public System.Collections.Generic.ICollection<TrashItemDto> Data { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AuthenticationResponse
     {
 
@@ -7484,6 +8426,24 @@ namespace ArtGallery.ClientApp.Services
 
         [System.Text.Json.Serialization.JsonPropertyName("token")]
         public string Token { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum TrashType
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Artist")]
+        Artist = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Painting")]
+        Painting = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Exhibition")]
+        Exhibition = 2,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Tag")]
+        Tag = 3,
 
     }
 
@@ -7652,6 +8612,41 @@ namespace ArtGallery.ClientApp.Services
         public string ContentType { get; private set; }
     }
 
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class FileResponse : System.IDisposable
+    {
+        private System.IDisposable _client;
+        private System.IDisposable _response;
+
+        public int StatusCode { get; private set; }
+
+        public System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.IEnumerable<string>> Headers { get; private set; }
+
+        public System.IO.Stream Stream { get; private set; }
+
+        public bool IsPartial
+        {
+            get { return StatusCode == 206; }
+        }
+
+        public FileResponse(int statusCode, System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.IEnumerable<string>> headers, System.IO.Stream stream, System.IDisposable client, System.IDisposable response)
+        {
+            StatusCode = statusCode;
+            Headers = headers;
+            Stream = stream;
+            _client = client;
+            _response = response;
+        }
+
+        public void Dispose()
+        {
+            Stream.Dispose();
+            if (_response != null)
+                _response.Dispose();
+            if (_client != null)
+                _client.Dispose();
+        }
+    }
 
 
     [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]

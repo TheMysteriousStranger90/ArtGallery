@@ -1,234 +1,64 @@
 using ArtGallery.ClientApp.Auth;
+using ArtGallery.ClientApp.Constants;
 using ArtGallery.ClientApp.Services.Interfaces;
 using ArtGallery.ClientApp.ViewModels;
 
 namespace ArtGallery.ClientApp.Services;
 
-public class AuthenticationService : IAuthenticationService
+public sealed class AuthenticationService(
+    IClient client,
+    ITokenService tokenService,
+    CustomAuthenticationStateProvider authenticationState,
+    ILogger<AuthenticationService> logger) : IAuthenticationService
 {
-    private readonly IClient _client;
-    private readonly ITokenService _tokenService;
-    private readonly CustomAuthenticationStateProvider _authStateProvider;
-    private readonly ILogger<AuthenticationService> _logger;
-
-    public event Action<bool>? AuthenticationStateChanged;
-
-    public AuthenticationService(
-        IClient client,
-        ITokenService tokenService,
-        CustomAuthenticationStateProvider authStateProvider,
-        ILogger<AuthenticationService> logger)
-    {
-        _client = client;
-        _tokenService = tokenService;
-        _authStateProvider = authStateProvider;
-        _logger = logger;
-    }
-
-    public async Task<bool> LoginAsync(LoginViewModel loginViewModel)
+    public async Task<bool> LoginAsync(LoginViewModel login)
     {
         try
         {
-            _logger.LogInformation("Attempting login for email: {Email}", loginViewModel.Email);
+            var response = await client.AuthenticateAsync(Const.DefaultApiVersion,
+                new AuthenticateCommand { Email = login.Email, Password = login.Password });
 
-            var command = new AuthenticateCommand { Email = loginViewModel.Email, Password = loginViewModel.Password };
-
-            var response = await _client.AuthenticateAsync("1.0", command);
-
-            if (response != null && !string.IsNullOrEmpty(response.Token))
-            {
-                await _authStateProvider.SetUserAuthenticatedAsync(response.Token);
-                AuthenticationStateChanged?.Invoke(true);
-                _logger.LogInformation("Login successful for email: {Email}", loginViewModel.Email);
-                return true;
-            }
-
-            _logger.LogWarning("Login failed - no token received for email: {Email}", loginViewModel.Email);
-            return false;
+            await authenticationState.SetUserAuthenticatedAsync(response.Token);
+            return true;
         }
         catch (ApiException ex) when (ex.StatusCode == 401)
         {
-            _logger.LogWarning("Invalid credentials for email: {Email}", loginViewModel.Email);
-            return false;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error during login for email: {Email}", loginViewModel.Email);
             return false;
         }
     }
 
-    public async Task<bool> RegisterAsync(RegisterViewModel registerViewModel)
+    public async Task RegisterAsync(RegisterViewModel registration)
     {
-        try
+        var response = await client.RegisterAsync(Const.DefaultApiVersion, new RegisterCommand
         {
-            _logger.LogInformation("Attempting registration for email: {Email}", registerViewModel.Email);
+            FirstName = registration.FirstName,
+            LastName = registration.LastName,
+            Email = registration.Email,
+            Password = registration.Password,
+            ConfirmPassword = registration.ConfirmPassword
+        });
 
-            var command = new RegisterCommand
-            {
-                FirstName = registerViewModel.FirstName,
-                LastName = registerViewModel.LastName,
-                Email = registerViewModel.Email,
-                Password = registerViewModel.Password,
-                ConfirmPassword = registerViewModel.ConfirmPassword
-            };
-
-            var response = await _client.RegisterAsync("1.0", command);
-
-            if (response != null && !string.IsNullOrEmpty(response.Token))
-            {
-                _logger.LogInformation("Registration successful for email: {Email}", registerViewModel.Email);
-
-                await _authStateProvider.SetUserAuthenticatedAsync(response.Token);
-                AuthenticationStateChanged?.Invoke(true);
-
-                return true;
-            }
-
-            _logger.LogWarning("Registration failed - no token received for email: {Email}",
-                registerViewModel.Email);
-            return false;
-        }
-        catch (ApiException ex) when (ex.StatusCode == 400)
-        {
-            _logger.LogWarning("Invalid registration data for email: {Email} - {Error}",
-                registerViewModel.Email, ex.Message);
-            throw;
-        }
-        catch (ApiException ex) when (ex.StatusCode == 409)
-        {
-            _logger.LogWarning("Email already exists: {Email}", registerViewModel.Email);
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error during registration for email: {Email}", registerViewModel.Email);
-            throw;
-        }
+        await authenticationState.SetUserAuthenticatedAsync(response.Token);
     }
 
-    public async Task LogoutAsync()
+    public async Task<bool> MicrosoftAuthAsync(string idToken)
     {
         try
         {
-            await _authStateProvider.SetUserLoggedOutAsync();
-            AuthenticationStateChanged?.Invoke(false);
-            _logger.LogInformation("User logged out successfully");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error during logout");
-            throw;
-        }
-    }
+            var response = await client.MicrosoftAuthAsync(Const.DefaultApiVersion,
+                new ExternalAuthRequest { Provider = "Microsoft", IdToken = idToken, ReturnUrl = "/" });
 
-    public async Task<bool> IsAuthenticatedAsync()
-    {
-        try
-        {
-            return await _tokenService.IsTokenValidAsync();
+            await authenticationState.SetUserAuthenticatedAsync(response.Token);
+            return true;
         }
-        catch (Exception ex)
+        catch (ApiException ex) when (ex.StatusCode is 400 or 401)
         {
-            _logger.LogError(ex, "Error checking authentication status");
+            logger.LogWarning(ex, "The API did not accept the Microsoft sign-in");
             return false;
         }
     }
 
-    public async Task<bool> MicrosoftAuthAsync(string idToken, string returnUrl = "/")
-    {
-        try
-        {
-            _logger.LogInformation("Attempting Microsoft authentication with token length: {TokenLength}",
-                idToken?.Length ?? 0);
+    public Task LogoutAsync() => authenticationState.SetUserLoggedOutAsync();
 
-            var request = new ExternalAuthRequest
-            {
-                Provider = "Microsoft",
-                IdToken = idToken,
-                ReturnUrl = returnUrl
-            };
-
-            _logger.LogInformation("Sending Microsoft auth request to API");
-
-            var response = await _client.MicrosoftAuthAsync("1.0", request);
-
-            if (response != null && !string.IsNullOrEmpty(response.Token))
-            {
-                await _authStateProvider.SetUserAuthenticatedAsync(response.Token);
-                AuthenticationStateChanged?.Invoke(true);
-                _logger.LogInformation("Microsoft authentication successful");
-                return true;
-            }
-
-            _logger.LogWarning("Microsoft authentication failed - no token received");
-            return false;
-        }
-        catch (ApiException ex)
-        {
-            _logger.LogError(
-                "Microsoft authentication API exception - StatusCode: {StatusCode}, Content: {Content}",
-                ex.StatusCode, ex.Response);
-
-            if (!string.IsNullOrEmpty(ex.Response))
-            {
-                try
-                {
-                    var errorDoc = System.Text.Json.JsonDocument.Parse(ex.Response);
-                    var errorText = errorDoc.RootElement.GetRawText();
-                    _logger.LogError("Detailed error response: {ErrorResponse}", errorText);
-                }
-                catch (Exception parseEx)
-                {
-                    _logger.LogWarning(parseEx, "Could not parse error response as JSON");
-                }
-            }
-
-            return false;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Unexpected error during Microsoft authentication");
-            return false;
-        }
-    }
-
-    public async Task<string> GetTokenAsync()
-    {
-        try
-        {
-            return await _tokenService.GetTokenAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error getting token");
-            return string.Empty;
-        }
-    }
-
-    public async Task<string> GetUserNameAsync()
-    {
-        try
-        {
-            return await _tokenService.GetClaimValueAsync("unique_name");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error getting user name");
-            return string.Empty;
-        }
-    }
-
-    public async Task<string> GetUserEmailAsync()
-    {
-        try
-        {
-            return await _tokenService.GetClaimValueAsync("email");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error getting user email");
-            return string.Empty;
-        }
-    }
+    public Task<bool> IsAuthenticatedAsync() => tokenService.IsTokenValidAsync();
 }

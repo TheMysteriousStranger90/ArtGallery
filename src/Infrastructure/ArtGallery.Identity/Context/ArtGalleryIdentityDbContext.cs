@@ -20,7 +20,14 @@ public class ArtGalleryIdentityDbContext : IdentityDbContext<ApplicationUser, Ap
 
         builder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
 
-        builder.Entity<ApplicationUser>().ToTable("Users");
+        builder.Entity<ApplicationUser>(user =>
+        {
+            user.ToTable("Users");
+            // SQL Server returns the times without their kind; without it the API would not mark them as UTC.
+            user.Property(u => u.Created).HasConversion(time => time, time => DateTime.SpecifyKind(time, DateTimeKind.Utc));
+            user.Property(u => u.LastActive).HasConversion(time => time,
+                time => time.HasValue ? DateTime.SpecifyKind(time.Value, DateTimeKind.Utc) : null);
+        });
         builder.Entity<AppRole>().ToTable("Roles");
         builder.Entity<AppUserRole>().ToTable("UserRoles");
         builder.Entity<IdentityUserClaim<string>>().ToTable("UserClaims");

@@ -1,0 +1,47 @@
+.exhibition {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-8);
+    padding-block: var(--space-6);
+    border-top: 1px solid var(--line);
+}
+
+.exhibition-when,
+.exhibition-venue {
+    margin: 0;
+    color: var(--fg-muted);
+}
+
+.exhibition-status {
+    display: block;
+    color: var(--accent);
+}
+
+h3 {
+    margin: 0;
+    font-size: var(--text-lg);
+}
+
+h3 a {
+    color: var(--fg);
+    text-decoration: none;
+}
+
+h3 a:hover {
+    color: var(--accent);
+}
+
+.exhibition-text {
+    display: -webkit-box;
+    max-width: 70ch;
+    margin: var(--space-2) 0 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+@media (max-width: 48rem) {
+    .exhibition {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

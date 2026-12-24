@@ -31,6 +31,7 @@ public class PaintingSpecParams
     public Guid? ArtistId { get; set; }
     public Guid? GenreId { get; set; }
     public Guid? MuseumId { get; set; }
+    public Guid? TagId { get; set; }
     public PaintType? PaintType { get; set; }
     public int? FromYear { get; set; }
     public int? ToYear { get; set; }

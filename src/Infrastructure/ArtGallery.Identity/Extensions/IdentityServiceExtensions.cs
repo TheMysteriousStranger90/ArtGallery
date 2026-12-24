@@ -34,6 +34,8 @@ public static class IdentityServiceExtensions
         services.AddIdentityCore<ApplicationUser>(opt =>
             {
                 opt.Password.RequireNonAlphanumeric = false;
+                // People sign in with their email: two accounts with the same one lock both out.
+                opt.User.RequireUniqueEmail = true;
             })
             .AddRoles<AppRole>()
             .AddRoleManager<RoleManager<AppRole>>()

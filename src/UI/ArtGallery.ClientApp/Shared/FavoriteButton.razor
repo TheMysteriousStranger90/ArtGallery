@@ -1,0 +1,65 @@
+@namespace ArtGallery.ClientApp.Shared
+@using ArtGallery.ClientApp.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@implements IDisposable
+@inject FavoritesStateService Favorites
+@inject AuthenticationStateProvider Authentication
+@inject ToastService Toast
+
+@if (_isSignedIn)
+{
+    <button type="button" class="@(ShowText ? "button button-quiet" : "icon-button")" aria-pressed="@(IsFavorite ? "true" : "false")"
+            aria-label="@(ShowText ? null : $"{Name}: favorite")" title="@ActionText" disabled="@_isSaving"
+            @onclick="ToggleAsync">
+        <i class="bi @(IsFavorite ? "bi-heart-fill" : "bi-heart")" aria-hidden="true"></i>
+        @if (ShowText)
+        {
+            @ActionText
+        }
+    </button>
+}
+
+@code {
+    private bool _isSignedIn;
+    private bool _isSaving;
+
+    [Parameter, EditorRequired] public FavoriteKind Kind { get; set; }
+    [Parameter, EditorRequired] public Guid Id { get; set; }
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public bool ShowText { get; set; }
+
+    private bool IsFavorite => Favorites.Contains(Kind, Id);
+    private string ActionText => IsFavorite ? "Remove from favorites" : "Add to favorites";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Favorites.OnChange += Refresh;
+
+        var state = await Authentication.GetAuthenticationStateAsync();
+        _isSignedIn = state.User.Identity?.IsAuthenticated == true;
+        if (_isSignedIn)
+        {
+            await Favorites.EnsureLoadedAsync(Kind);
+        }
+    }
+
+    public void Dispose() => Favorites.OnChange -= Refresh;
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task ToggleAsync()
+    {
+        _isSaving = true;
+        var favorite = !IsFavorite;
+        if (await Favorites.SetAsync(Kind, Id, favorite))
+        {
+            Toast.Success(favorite ? $"{Name} added to favorites." : $"{Name} removed from favorites.");
+        }
+        else
+        {
+            Toast.Error("Your favorites were not changed. Check your connection and try again.");
+        }
+
+        _isSaving = false;
+    }
+}

@@ -18,41 +18,14 @@ public class PaintingService : IPaintingService
     public async Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null>
         GetPaintingsAsync(
             int pageIndex = 1, int pageSize = 9, string search = "", Guid? artistId = null, Guid? genreId = null,
-            Guid? museumId = null, PaintType? paintType = null, int? fromYear = null, int? toYear = null,
-            string sort = "title", string apiVersion = Const.DefaultApiVersion)
+            Guid? museumId = null, Guid? tagId = null, PaintType? paintType = null, int? fromYear = null,
+            int? toYear = null, string sort = "title", string apiVersion = Const.DefaultApiVersion)
     {
-        try
-        {
-            _logger.LogInformation(
-                "Fetching paintings with params: pageIndex={PageIndex}, pageSize={PageSize}, search={Search}, sort={Sort}",
-                pageIndex, pageSize, search, sort);
-            return await _client.PaintingsGET2Async(pageIndex, pageSize, search, artistId, genreId, museumId,
-                paintType, fromYear, toYear, sort, apiVersion);
-        }
-        catch (ApiException ex)
-        {
-            _logger.LogError(ex, "API error fetching paintings. Status: {StatusCode}, Response: {Response}",
-                ex.StatusCode, ex.Response);
-
-            return new Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null
-            {
-                Data = new List<PaintingDto>(),
-                Count = 0,
-                PageIndex = pageIndex,
-                PageSize = pageSize
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Generic error fetching paintings.");
-            return new Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null
-            {
-                Data = new List<PaintingDto>(),
-                Count = 0,
-                PageIndex = pageIndex,
-                PageSize = pageSize
-            };
-        }
+        _logger.LogInformation(
+            "Fetching paintings with params: pageIndex={PageIndex}, pageSize={PageSize}, search={Search}, sort={Sort}",
+            pageIndex, pageSize, search, sort);
+        return await _client.PaintingsGET2Async(pageIndex, pageSize, search, artistId, genreId, museumId,
+            tagId, paintType, fromYear, toYear, sort, apiVersion);
     }
 
     public async Task<PaintingDetailDto?> GetPaintingAsync(Guid id, string apiVersion = Const.DefaultApiVersion)
@@ -62,23 +35,22 @@ public class PaintingService : IPaintingService
             _logger.LogInformation("Fetching painting details for ID: {PaintingId}", id);
             return await _client.PaintingsGETAsync(id, apiVersion);
         }
-        catch (ApiException ex)
+        catch (ApiException ex) when (ex.StatusCode == 404)
         {
-            _logger.LogError(ex,
-                "API error fetching painting details for ID {PaintingId}. Status: {StatusCode}, Response: {Response}",
-                id, ex.StatusCode, ex.Response);
-            return null;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Generic error fetching painting details for ID {PaintingId}.", id);
+            _logger.LogInformation("Painting {PaintingId} was not found", id);
             return null;
         }
     }
 
+    public async Task<IReadOnlyCollection<PaintingDto>> GetSimilarPaintingsAsync(Guid id) =>
+        (await _client.SimilarAsync(id, Const.DefaultApiVersion)).ToList();
+
+    public async Task<IReadOnlyCollection<TimelinePaintingDto>> GetTimelineAsync() =>
+        (await _client.TimelineAsync(Const.DefaultApiVersion)).ToList();
+
     public async Task<PaintingDto> CreatePaintingAsync(
-        string title, string description, int creationYear, string medium, string dimensions,
-        FileParameter image, PaintType paintType, Guid artistId, Guid genreId, Guid museumId,
+        string title, string description, int creationYear, string medium, string? dimensions,
+        FileParameter? image, PaintType paintType, Guid artistId, Guid? genreId, Guid? museumId,
         IEnumerable<Guid> tagIds, string apiVersion = Const.DefaultApiVersion)
     {
         try
@@ -105,8 +77,8 @@ public class PaintingService : IPaintingService
 
     public async Task<PaintingDto> UpdatePaintingAsync(
         Guid paintingId, Guid id, string title, string description, int creationYear, string medium,
-        string dimensions, FileParameter? image, bool keepExistingImage, PaintType paintType,
-        Guid artistId, Guid genreId, Guid museumId, IEnumerable<Guid> tagIds,
+        string? dimensions, FileParameter? image, bool keepExistingImage, PaintType paintType,
+        Guid artistId, Guid? genreId, Guid? museumId, IEnumerable<Guid> tagIds,
         string apiVersion = Const.DefaultApiVersion)
     {
         if (paintingId != id)

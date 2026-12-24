@@ -44,7 +44,7 @@ public class CreatePaintingCommandHandler : IRequestHandler<CreatePaintingComman
         ImageUploadResult? uploadedImage = null;
         if (request.Image != null)
         {
-            uploadedImage = await _imageService.AddImageAsync(request.Image);
+            uploadedImage = await _imageService.AddImageAsync(request.Image, ImageKind.Painting);
             if (uploadedImage.Error != null)
             {
                 return response.BadRequest(ErrorCodes.ImageUploadFailed,
@@ -62,7 +62,7 @@ public class CreatePaintingCommandHandler : IRequestHandler<CreatePaintingComman
                 Description = request.Description!,
                 CreationYear = request.CreationYear,
                 Medium = request.Medium!,
-                Dimensions = request.Dimensions!,
+                Dimensions = request.Dimensions ?? string.Empty,
                 PaintType = request.PaintType,
                 ArtistId = request.ArtistId,
                 GenreId = request.GenreId,
@@ -92,7 +92,7 @@ public class CreatePaintingCommandHandler : IRequestHandler<CreatePaintingComman
 
             if (request.TagIds?.Any() == true)
             {
-                foreach (var tagId in request.TagIds)
+                foreach (var tagId in request.TagIds.Distinct())
                 {
                     var paintingTag = new PaintingTag { PaintingId = painting.Id, TagId = tagId };
                     await _unitOfWork.Repository<PaintingTag>().AddAsync(paintingTag, cancellationToken);

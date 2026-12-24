@@ -62,7 +62,7 @@ public sealed class OpenApiDocumentTests(ArtGalleryApiFactory factory)
             "post /api/Account/microsoft-auth",
             "get /api/Users/me"
         ]);
-        operations.Should().HaveCount(44);
+        operations.Should().HaveCount(51);
     }
 
     [Fact]
@@ -77,6 +77,30 @@ public sealed class OpenApiDocumentTests(ArtGalleryApiFactory factory)
             .Single(parameter => parameter.GetProperty("name").GetString() == "pageSize");
         pageSize.GetProperty("in").GetString().Should().Be("query");
         pageSize.GetProperty("schema").GetProperty("default").GetInt32().Should().Be(9);
+    }
+
+    [Fact]
+    public async Task GetOpenApiDocument_InDevelopment_MarksOptionalFormFieldsNullable()
+    {
+        using var client = CreateDevelopmentClient();
+
+        var document = await client.GetFromJsonAsync<JsonElement>(DocumentUrl);
+
+        // NSwag generates "throw if null" for every form field that is not nullable.
+        NullableFormFields(document, "/api/Paintings/{paintingId}", "put").Should().BeEquivalentTo(
+            "Title", "Description", "Medium", "Dimensions", "Image", "GenreId", "MuseumId");
+        NullableFormFields(document, "/api/Artists", "post").Should().BeEquivalentTo(
+            "FirstName", "LastName", "BirthDate", "DeathDate", "Nationality", "Image", "Biography.Content",
+            "Biography.ShortDescription", "Biography.References");
+    }
+
+    private static IEnumerable<string> NullableFormFields(JsonElement document, string path, string method)
+    {
+        return document.GetProperty("paths").GetProperty(path).GetProperty(method).GetProperty("requestBody")
+            .GetProperty("content").GetProperty("multipart/form-data").GetProperty("schema").GetProperty("properties")
+            .EnumerateObject()
+            .Where(field => field.Value.TryGetProperty("nullable", out var nullable) && nullable.GetBoolean())
+            .Select(field => field.Name);
     }
 
     /// <summary>

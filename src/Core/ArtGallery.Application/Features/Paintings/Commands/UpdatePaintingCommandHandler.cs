@@ -52,7 +52,7 @@ public class UpdatePaintingCommandHandler : IRequestHandler<UpdatePaintingComman
         ImageUploadResult? imageUploadResult = null;
         if (request.Image != null)
         {
-            imageUploadResult = await _imageService.AddImageAsync(request.Image);
+            imageUploadResult = await _imageService.AddImageAsync(request.Image, ImageKind.Painting);
             if (imageUploadResult.Error != null)
             {
                 return response.BadRequest(ErrorCodes.ImageUploadFailed,
@@ -93,14 +93,14 @@ public class UpdatePaintingCommandHandler : IRequestHandler<UpdatePaintingComman
             {
                 replacedImagePublicId = existingMainImage.PublicId;
                 _unitOfWork.ImageRepository.RemovePaintingImage(existingMainImage);
-                painting.ImageUrl = null!;
+                painting.ImageUrl = string.Empty;
             }
 
             painting.Title = request.Title!;
             painting.Description = request.Description!;
             painting.CreationYear = request.CreationYear;
             painting.Medium = request.Medium!;
-            painting.Dimensions = request.Dimensions!;
+            painting.Dimensions = request.Dimensions ?? string.Empty;
             painting.PaintType = request.PaintType;
             painting.ArtistId = request.ArtistId;
             painting.GenreId = request.GenreId;
@@ -111,7 +111,7 @@ public class UpdatePaintingCommandHandler : IRequestHandler<UpdatePaintingComman
                 await _unitOfWork.Repository<PaintingTag>().RemoveAsync(tag, cancellationToken);
             }
 
-            foreach (var tagId in request.TagIds)
+            foreach (var tagId in request.TagIds.Distinct())
             {
                 var paintingTag = new PaintingTag { PaintingId = painting.Id, TagId = tagId };
                 await _unitOfWork.Repository<PaintingTag>().AddAsync(paintingTag, cancellationToken);
