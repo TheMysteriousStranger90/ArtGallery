@@ -40,7 +40,7 @@
     private async Task DeleteAsync()
     {
         if (!await Confirm.ConfirmAsync(new ConfirmRequest($"Delete {Artist.FullName}?",
-                "All paintings by this artist are deleted too.", "Delete")))
+                "All paintings by this artist are deleted too. You can restore them together from the trash.", "Delete")))
         {
             return;
         }

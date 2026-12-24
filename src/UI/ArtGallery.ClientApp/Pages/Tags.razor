@@ -128,7 +128,7 @@ else
     private async Task DeleteAsync(TagDto tag)
     {
         if (await Confirm.ConfirmAsync(new ConfirmRequest($"Delete the tag \"{tag.Name}\"?",
-                "It disappears from every painting that has it.", "Delete")))
+                "It disappears from every painting that has it. You can restore it from the trash.", "Delete")))
         {
             await SaveAsync(() => TagService.DeleteTagAsync(tag.Id), $"Tag \"{tag.Name}\" deleted.");
         }

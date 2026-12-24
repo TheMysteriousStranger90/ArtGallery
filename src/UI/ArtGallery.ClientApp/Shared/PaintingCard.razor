@@ -32,7 +32,7 @@
     private async Task DeleteAsync()
     {
         if (!await Confirm.ConfirmAsync(new ConfirmRequest($"Delete \"{Painting.Title}\"?",
-                "It disappears from the gallery, exhibitions and favorites.", "Delete")))
+                "It disappears from the gallery, exhibitions and favorites. You can restore it from the trash.", "Delete")))
         {
             return;
         }

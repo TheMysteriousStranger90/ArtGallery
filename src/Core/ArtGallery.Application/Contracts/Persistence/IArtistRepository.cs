@@ -10,5 +10,11 @@ public interface IArtistRepository : IGenericRepository<Artist>
     /// <summary>Loads the same graph as <see cref="GetArtistWithPaintingsAsync"/>, tracked for changes.</summary>
     Task<Artist?> GetArtistWithPaintingsForUpdateAsync(Guid artistId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Deletes the artist and all their paintings in one save, so that all of them get the same deletion time:
+    /// restoring the artist finds these paintings by it.
+    /// </summary>
+    Task RemoveWithPaintingsAsync(Artist artist, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<string>> GetAllNationalitiesAsync(CancellationToken cancellationToken);
 }

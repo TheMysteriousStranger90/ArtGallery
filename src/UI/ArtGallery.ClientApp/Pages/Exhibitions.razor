@@ -16,7 +16,7 @@
     </AuthorizeView>
 </PageHeader>
 
-<nav class="periods" aria-label="Exhibitions by date">
+<nav class="tabs" aria-label="Exhibitions by date">
     @foreach (var (status, text) in Periods)
     {
         <a href="@Navigation.GetUriWithQueryParameter("status", status)"
@@ -132,7 +132,7 @@ else
     private async Task DeleteAsync(ExhibitionDto exhibition)
     {
         if (!await Confirm.ConfirmAsync(new ConfirmRequest($"Delete \"{exhibition.Title}\"?",
-                "Visitors will no longer see it. Its paintings stay in the gallery.", "Delete")))
+                "Visitors will no longer see it. Its paintings stay in the gallery. You can restore it from the trash.", "Delete")))
         {
             return;
         }

@@ -12,6 +12,7 @@ public static class ErrorCodes
     public const string Unauthorized = "unauthorized";
 
     public const string TagNameTaken = "tags.name-taken";
+    public const string TrashArtistDeleted = "trash.artist-deleted";
     public const string ImageUploadFailed = "images.upload-failed";
     public const string PaintingNotInExhibition = "exhibitions.painting-not-in-exhibition";
     public const string EmailTaken = "users.email-taken";

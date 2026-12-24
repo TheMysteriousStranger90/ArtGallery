@@ -62,7 +62,7 @@ public sealed class OpenApiDocumentTests(ArtGalleryApiFactory factory)
             "post /api/Account/microsoft-auth",
             "get /api/Users/me"
         ]);
-        operations.Should().HaveCount(46);
+        operations.Should().HaveCount(48);
     }
 
     [Fact]

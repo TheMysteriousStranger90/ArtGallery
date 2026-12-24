@@ -55,6 +55,7 @@ public static class Program
         builder.Services.AddScoped<IExhibitionsService, ExhibitionsService>();
         builder.Services.AddScoped<ITagService, TagService>();
         builder.Services.AddScoped<ICatalogService, CatalogService>();
+        builder.Services.AddScoped<ITrashService, TrashService>();
 
         // UI state services
         builder.Services.AddSingleton(TimeProvider.System);

@@ -17,6 +17,7 @@ public interface IUnitOfWork
     IImageRepository ImageRepository { get; }
     IUserFavoritesRepository UserFavoritesRepository { get; }
     ITagRepository TagRepository { get; }
+    ITrashRepository TrashRepository { get; }
     Task<int> CompleteAsync(CancellationToken cancellationToken);
 
     /// <summary>

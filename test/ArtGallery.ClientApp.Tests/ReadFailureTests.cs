@@ -40,6 +40,7 @@ public sealed class ReadFailureTests
             () => new UsersService(client).GetUserByIdAsync("id"),
             () => new UsersService(client).GetCurrentUserAsync(),
             () => new TagService(client).GetTagsAsync(),
+            () => new TrashService(client).GetTrashAsync(TrashType.Tag, 1, 20),
             () => new CatalogService(client).GetGenresAsync(),
             () => new CatalogService(client).GetMuseumsAsync(),
             () => new CatalogService(client).GetTagsAsync(),

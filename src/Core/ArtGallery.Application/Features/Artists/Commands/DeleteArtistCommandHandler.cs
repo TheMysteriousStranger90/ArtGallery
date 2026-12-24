@@ -1,7 +1,5 @@
 using ArtGallery.Application.Contracts;
 using ArtGallery.Application.Responses;
-using ArtGallery.Application.Specifications;
-using ArtGallery.Domain.Entities;
 using MediatR;
 
 namespace ArtGallery.Application.Features.Artists.Commands;
@@ -30,14 +28,7 @@ public class DeleteArtistCommandHandler : IRequestHandler<DeleteArtistCommand, D
             return response.NotFound($"Artist with ID {request.Id} not found.");
         }
 
-        var paintings = await _unitOfWork.PaintingRepository
-            .ListAsync(new BaseSpecification<Painting>(p => p.ArtistId == request.Id), cancellationToken);
-
-        await _unitOfWork.ExecuteWithTransactionAsync(async () =>
-        {
-            await _unitOfWork.PaintingRepository.RemoveRangeAsync(paintings, cancellationToken);
-            await _unitOfWork.ArtistRepository.RemoveAsync(artist, cancellationToken);
-        }, cancellationToken);
+        await _unitOfWork.ArtistRepository.RemoveWithPaintingsAsync(artist, cancellationToken);
 
         response.Message = $"Artist {artist.FirstName} {artist.LastName} was successfully deleted.";
         return response;

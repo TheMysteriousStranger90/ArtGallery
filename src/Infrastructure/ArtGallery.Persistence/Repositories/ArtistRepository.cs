@@ -23,6 +23,15 @@ public class ArtistRepository : GenericRepository<Artist>, IArtistRepository
         return await ArtistsWithDetails().FirstOrDefaultAsync(a => a.Id == artistId, cancellationToken);
     }
 
+    public async Task RemoveWithPaintingsAsync(Artist artist, CancellationToken cancellationToken)
+    {
+        var paintings = await _context.Paintings.Where(p => p.ArtistId == artist.Id).ToListAsync(cancellationToken);
+
+        _context.Paintings.RemoveRange(paintings);
+        _context.Artists.Remove(artist);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<string>> GetAllNationalitiesAsync(CancellationToken cancellationToken)
     {
         return await _context.Artists
