@@ -24,12 +24,12 @@ public interface IPaintingService
         string description,
         int creationYear,
         string medium,
-        string dimensions,
-        FileParameter image,
+        string? dimensions,
+        FileParameter? image,
         PaintType paintType,
         Guid artistId,
-        Guid genreId,
-        Guid museumId,
+        Guid? genreId,
+        Guid? museumId,
         IEnumerable<Guid> tagIds,
         string apiVersion = "1.0");
 
@@ -40,13 +40,13 @@ public interface IPaintingService
         string description,
         int creationYear,
         string medium,
-        string dimensions,
+        string? dimensions,
         FileParameter? image,
         bool keepExistingImage,
         PaintType paintType,
         Guid artistId,
-        Guid genreId,
-        Guid museumId,
+        Guid? genreId,
+        Guid? museumId,
         IEnumerable<Guid> tagIds,
         string apiVersion = "1.0");
 

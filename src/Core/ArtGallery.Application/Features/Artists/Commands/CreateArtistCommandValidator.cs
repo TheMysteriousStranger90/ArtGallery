@@ -26,6 +26,9 @@ public class CreateArtistCommandValidator : AbstractValidator<CreateArtistComman
             RuleFor(a => a.Biography!.ShortDescription)
                 .NotEmpty().WithMessage("Biography short description is required.")
                 .MaximumLength(500).WithMessage("Biography short description must not exceed 500 characters.");
+
+            RuleFor(a => a.Biography!.Content)
+                .NotEmpty().WithMessage("Biography content is required.");
         });
     }
 }

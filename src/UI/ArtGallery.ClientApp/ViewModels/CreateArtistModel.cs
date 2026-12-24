@@ -16,7 +16,7 @@ public class CreateArtistModel
 
     public DateTimeOffset? DeathDate { get; set; }
 
-    [StringLength(100, ErrorMessage = "Nationality must not exceed 100 characters")]
+    [StringLength(50, ErrorMessage = "Nationality must not exceed 50 characters")]
     public string? Nationality { get; set; }
 
     [StringLength(500, ErrorMessage = "Short description must not exceed 500 characters")]

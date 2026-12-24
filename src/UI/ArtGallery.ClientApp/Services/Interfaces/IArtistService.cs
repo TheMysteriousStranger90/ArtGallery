@@ -14,8 +14,8 @@ public interface IArtistService
 
     Task<CreateArtistDto> CreateArtistAsync(
         string firstName, string lastName, DateTimeOffset? birthDate, DateTimeOffset? deathDate,
-        string nationality, FileParameter image, string biographyContent,
-        string biographyShortDescription, string biographyReferences,
+        string? nationality, FileParameter? image, string? biographyContent,
+        string? biographyShortDescription, string? biographyReferences,
         string apiVersion = Const.DefaultApiVersion);
 
     Task<ArtistDto> UpdateArtistAsync(
@@ -24,10 +24,10 @@ public interface IArtistService
         string lastName,
         DateTimeOffset? birthDate,
         DateTimeOffset? deathDate,
-        string nationality,
+        string? nationality,
         FileParameter? image,
         bool keepExistingImage,
-        BiographyDto biography,
+        BiographyDto? biography,
         string apiVersion = Const.DefaultApiVersion);
 
     Task<bool> DeleteArtistAsync(Guid id, string apiVersion = Const.DefaultApiVersion);

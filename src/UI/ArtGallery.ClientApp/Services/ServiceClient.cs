@@ -1995,44 +1995,32 @@ namespace ArtGallery.ClientApp.Services
                     content_.Headers.Remove("Content-Type");
                     content_.Headers.TryAddWithoutValidation("Content-Type", "multipart/form-data; boundary=" + boundary_);
 
-                    if (firstName == null)
-                        throw new System.ArgumentNullException("firstName");
-                    else
+                    if (firstName != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(firstName, System.Globalization.CultureInfo.InvariantCulture)), "FirstName");
                     }
 
-                    if (lastName == null)
-                        throw new System.ArgumentNullException("lastName");
-                    else
+                    if (lastName != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(lastName, System.Globalization.CultureInfo.InvariantCulture)), "LastName");
                     }
 
-                    if (birthDate == null)
-                        throw new System.ArgumentNullException("birthDate");
-                    else
+                    if (birthDate != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(birthDate, System.Globalization.CultureInfo.InvariantCulture)), "BirthDate");
                     }
 
-                    if (deathDate == null)
-                        throw new System.ArgumentNullException("deathDate");
-                    else
+                    if (deathDate != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(deathDate, System.Globalization.CultureInfo.InvariantCulture)), "DeathDate");
                     }
 
-                    if (nationality == null)
-                        throw new System.ArgumentNullException("nationality");
-                    else
+                    if (nationality != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(nationality, System.Globalization.CultureInfo.InvariantCulture)), "Nationality");
                     }
 
-                    if (image == null)
-                        throw new System.ArgumentNullException("image");
-                    else
+                    if (image != null)
                     {
                         var content_image_ = new System.Net.Http.StreamContent(image.Data);
                         if (!string.IsNullOrEmpty(image.ContentType))
@@ -2040,23 +2028,17 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(content_image_, "Image", image.FileName ?? "Image");
                     }
 
-                    if (biography_Content == null)
-                        throw new System.ArgumentNullException("biography_Content");
-                    else
+                    if (biography_Content != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_Content, System.Globalization.CultureInfo.InvariantCulture)), "Biography.Content");
                     }
 
-                    if (biography_ShortDescription == null)
-                        throw new System.ArgumentNullException("biography_ShortDescription");
-                    else
+                    if (biography_ShortDescription != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_ShortDescription, System.Globalization.CultureInfo.InvariantCulture)), "Biography.ShortDescription");
                     }
 
-                    if (biography_References == null)
-                        throw new System.ArgumentNullException("biography_References");
-                    else
+                    if (biography_References != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_References, System.Globalization.CultureInfo.InvariantCulture)), "Biography.References");
                     }
@@ -2394,44 +2376,32 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)), "Id");
                     }
 
-                    if (firstName == null)
-                        throw new System.ArgumentNullException("firstName");
-                    else
+                    if (firstName != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(firstName, System.Globalization.CultureInfo.InvariantCulture)), "FirstName");
                     }
 
-                    if (lastName == null)
-                        throw new System.ArgumentNullException("lastName");
-                    else
+                    if (lastName != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(lastName, System.Globalization.CultureInfo.InvariantCulture)), "LastName");
                     }
 
-                    if (birthDate == null)
-                        throw new System.ArgumentNullException("birthDate");
-                    else
+                    if (birthDate != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(birthDate, System.Globalization.CultureInfo.InvariantCulture)), "BirthDate");
                     }
 
-                    if (deathDate == null)
-                        throw new System.ArgumentNullException("deathDate");
-                    else
+                    if (deathDate != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(deathDate, System.Globalization.CultureInfo.InvariantCulture)), "DeathDate");
                     }
 
-                    if (nationality == null)
-                        throw new System.ArgumentNullException("nationality");
-                    else
+                    if (nationality != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(nationality, System.Globalization.CultureInfo.InvariantCulture)), "Nationality");
                     }
 
-                    if (image == null)
-                        throw new System.ArgumentNullException("image");
-                    else
+                    if (image != null)
                     {
                         var content_image_ = new System.Net.Http.StreamContent(image.Data);
                         if (!string.IsNullOrEmpty(image.ContentType))
@@ -2446,30 +2416,22 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(keepExistingImage, System.Globalization.CultureInfo.InvariantCulture)), "KeepExistingImage");
                     }
 
-                    if (biography_Id == null)
-                        throw new System.ArgumentNullException("biography_Id");
-                    else
+                    if (biography_Id != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_Id, System.Globalization.CultureInfo.InvariantCulture)), "Biography.Id");
                     }
 
-                    if (biography_Content == null)
-                        throw new System.ArgumentNullException("biography_Content");
-                    else
+                    if (biography_Content != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_Content, System.Globalization.CultureInfo.InvariantCulture)), "Biography.Content");
                     }
 
-                    if (biography_ShortDescription == null)
-                        throw new System.ArgumentNullException("biography_ShortDescription");
-                    else
+                    if (biography_ShortDescription != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_ShortDescription, System.Globalization.CultureInfo.InvariantCulture)), "Biography.ShortDescription");
                     }
 
-                    if (biography_References == null)
-                        throw new System.ArgumentNullException("biography_References");
-                    else
+                    if (biography_References != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(biography_References, System.Globalization.CultureInfo.InvariantCulture)), "Biography.References");
                     }
@@ -4532,16 +4494,12 @@ namespace ArtGallery.ClientApp.Services
                     content_.Headers.Remove("Content-Type");
                     content_.Headers.TryAddWithoutValidation("Content-Type", "multipart/form-data; boundary=" + boundary_);
 
-                    if (title == null)
-                        throw new System.ArgumentNullException("title");
-                    else
+                    if (title != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(title, System.Globalization.CultureInfo.InvariantCulture)), "Title");
                     }
 
-                    if (description == null)
-                        throw new System.ArgumentNullException("description");
-                    else
+                    if (description != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(description, System.Globalization.CultureInfo.InvariantCulture)), "Description");
                     }
@@ -4553,23 +4511,17 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(creationYear, System.Globalization.CultureInfo.InvariantCulture)), "CreationYear");
                     }
 
-                    if (medium == null)
-                        throw new System.ArgumentNullException("medium");
-                    else
+                    if (medium != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(medium, System.Globalization.CultureInfo.InvariantCulture)), "Medium");
                     }
 
-                    if (dimensions == null)
-                        throw new System.ArgumentNullException("dimensions");
-                    else
+                    if (dimensions != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(dimensions, System.Globalization.CultureInfo.InvariantCulture)), "Dimensions");
                     }
 
-                    if (image == null)
-                        throw new System.ArgumentNullException("image");
-                    else
+                    if (image != null)
                     {
                         var content_image_ = new System.Net.Http.StreamContent(image.Data);
                         if (!string.IsNullOrEmpty(image.ContentType))
@@ -4591,16 +4543,12 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(artistId, System.Globalization.CultureInfo.InvariantCulture)), "ArtistId");
                     }
 
-                    if (genreId == null)
-                        throw new System.ArgumentNullException("genreId");
-                    else
+                    if (genreId != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(genreId, System.Globalization.CultureInfo.InvariantCulture)), "GenreId");
                     }
 
-                    if (museumId == null)
-                        throw new System.ArgumentNullException("museumId");
-                    else
+                    if (museumId != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(museumId, System.Globalization.CultureInfo.InvariantCulture)), "MuseumId");
                     }
@@ -4856,16 +4804,12 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)), "Id");
                     }
 
-                    if (title == null)
-                        throw new System.ArgumentNullException("title");
-                    else
+                    if (title != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(title, System.Globalization.CultureInfo.InvariantCulture)), "Title");
                     }
 
-                    if (description == null)
-                        throw new System.ArgumentNullException("description");
-                    else
+                    if (description != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(description, System.Globalization.CultureInfo.InvariantCulture)), "Description");
                     }
@@ -4877,23 +4821,17 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(creationYear, System.Globalization.CultureInfo.InvariantCulture)), "CreationYear");
                     }
 
-                    if (medium == null)
-                        throw new System.ArgumentNullException("medium");
-                    else
+                    if (medium != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(medium, System.Globalization.CultureInfo.InvariantCulture)), "Medium");
                     }
 
-                    if (dimensions == null)
-                        throw new System.ArgumentNullException("dimensions");
-                    else
+                    if (dimensions != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(dimensions, System.Globalization.CultureInfo.InvariantCulture)), "Dimensions");
                     }
 
-                    if (image == null)
-                        throw new System.ArgumentNullException("image");
-                    else
+                    if (image != null)
                     {
                         var content_image_ = new System.Net.Http.StreamContent(image.Data);
                         if (!string.IsNullOrEmpty(image.ContentType))
@@ -4922,16 +4860,12 @@ namespace ArtGallery.ClientApp.Services
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(artistId, System.Globalization.CultureInfo.InvariantCulture)), "ArtistId");
                     }
 
-                    if (genreId == null)
-                        throw new System.ArgumentNullException("genreId");
-                    else
+                    if (genreId != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(genreId, System.Globalization.CultureInfo.InvariantCulture)), "GenreId");
                     }
 
-                    if (museumId == null)
-                        throw new System.ArgumentNullException("museumId");
-                    else
+                    if (museumId != null)
                     {
                         content_.Add(new System.Net.Http.StringContent(ConvertToString(museumId, System.Globalization.CultureInfo.InvariantCulture)), "MuseumId");
                     }

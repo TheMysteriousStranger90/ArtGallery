@@ -232,7 +232,7 @@
             }
 
             var buffer = new byte[imageFile.Size];
-            await imageFile.OpenReadStream(5 * 1024 * 1024).ReadAsync(buffer);
+            await imageFile.OpenReadStream(5 * 1024 * 1024).ReadExactlyAsync(buffer);
             var imageBase64 = Convert.ToBase64String(buffer);
             var fileFormat = imageFile.ContentType;
 

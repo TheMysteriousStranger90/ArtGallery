@@ -29,6 +29,7 @@
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/ArtGallery.Application.Tests/ArtGallery.Application.Tests.csproj" />
+    <Project Path="test/ArtGallery.ClientApp.Tests/ArtGallery.ClientApp.Tests.csproj" />
     <Project Path="test/ArtGallery.Domain.Tests/ArtGallery.Domain.Tests.csproj" />
     <Project Path="test/ArtGallery.IntegrationTests/ArtGallery.IntegrationTests.csproj" />
     <Project Path="test/ArtGallery.WebAPI.Tests/ArtGallery.WebAPI.Tests.csproj" />

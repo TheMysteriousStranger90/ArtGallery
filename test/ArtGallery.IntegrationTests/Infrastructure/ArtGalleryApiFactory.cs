@@ -37,6 +37,10 @@ public sealed class ArtGalleryApiFactory : WebApplicationFactory<Program>, IAsyn
 
     /// <summary>Replaces Microsoft Graph for the external-login tests.</summary>
     public FakeMicrosoftIdTokenValidator MicrosoftSignIn { get; } = new();
+
+    /// <summary>Replaces Cloudinary, so no test uploads anything.</summary>
+    public FakeImageService Images { get; } = new();
+
     private readonly SemaphoreSlim _tokenLock = new(1, 1);
 
     public async Task InitializeAsync()
@@ -132,19 +136,23 @@ public sealed class ArtGalleryApiFactory : WebApplicationFactory<Program>, IAsyn
                 ["ELASTICSEARCH_URI"] = string.Empty,
                 ["Monitoring:AlertWebhook"] = string.Empty,
                 // Placeholder account: the Cloudinary client needs a cloud name to be constructed.
-                // Tests that upload images replace IImageService instead of calling Cloudinary.
+                // IImageService itself is replaced by FakeImageService, so nothing is sent to it.
                 ["CloudinarySettings:CloudName"] = "integration-tests",
                 ["CloudinarySettings:ApiKey"] = "integration-tests",
                 ["CloudinarySettings:ApiSecret"] = "integration-tests"
             });
         });
 
-        builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, TestClientIpStartupFilter>());
+        builder.ConfigureServices(services => services
+            .AddSingleton<IStartupFilter, TestClientIpStartupFilter>()
+            .AddSingleton<IStartupFilter, HostCultureStartupFilter>());
 
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IMicrosoftIdTokenValidator>();
             services.AddSingleton<IMicrosoftIdTokenValidator>(MicrosoftSignIn);
+            services.RemoveAll<IImageService>();
+            services.AddSingleton<IImageService>(Images);
         });
     }
 

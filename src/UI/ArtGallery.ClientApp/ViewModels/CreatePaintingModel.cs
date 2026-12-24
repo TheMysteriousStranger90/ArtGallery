@@ -18,7 +18,7 @@ public class CreatePaintingModel
     [Required(ErrorMessage = "Medium is required")]
     public string? Medium { get; set; }
 
-    [Required(ErrorMessage = "Dimensions are required")]
+    [StringLength(100, ErrorMessage = "Dimensions must not exceed 100 characters")]
     public string? Dimensions { get; set; }
 
     [Required(ErrorMessage = "Paint type is required")]

@@ -62,7 +62,7 @@ public class CreatePaintingCommandHandler : IRequestHandler<CreatePaintingComman
                 Description = request.Description!,
                 CreationYear = request.CreationYear,
                 Medium = request.Medium!,
-                Dimensions = request.Dimensions!,
+                Dimensions = request.Dimensions ?? string.Empty,
                 PaintType = request.PaintType,
                 ArtistId = request.ArtistId,
                 GenreId = request.GenreId,

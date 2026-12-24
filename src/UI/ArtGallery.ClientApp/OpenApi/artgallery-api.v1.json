@@ -623,34 +623,43 @@
                 "type": "object",
                 "properties": {
                   "FirstName": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "LastName": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "BirthDate": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "nullable": true
                   },
                   "DeathDate": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "nullable": true
                   },
                   "Nationality": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Image": {
                     "type": "string",
-                    "format": "binary"
+                    "format": "binary",
+                    "nullable": true
                   },
                   "Biography.Content": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Biography.ShortDescription": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Biography.References": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   }
                 }
               },
@@ -843,41 +852,51 @@
                     "format": "uuid"
                   },
                   "FirstName": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "LastName": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "BirthDate": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "nullable": true
                   },
                   "DeathDate": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "nullable": true
                   },
                   "Nationality": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Image": {
                     "type": "string",
-                    "format": "binary"
+                    "format": "binary",
+                    "nullable": true
                   },
                   "KeepExistingImage": {
                     "type": "boolean"
                   },
                   "Biography.Id": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "nullable": true
                   },
                   "Biography.Content": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Biography.ShortDescription": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Biography.References": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   }
                 }
               },
@@ -1996,24 +2015,29 @@
                 "type": "object",
                 "properties": {
                   "Title": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Description": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "CreationYear": {
                     "type": "integer",
                     "format": "int32"
                   },
                   "Medium": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Dimensions": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Image": {
                     "type": "string",
-                    "format": "binary"
+                    "format": "binary",
+                    "nullable": true
                   },
                   "PaintType": {
                     "$ref": "#/components/schemas/ArtGallery.Domain.Entities.Enums.PaintType"
@@ -2024,11 +2048,13 @@
                   },
                   "GenreId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "nullable": true
                   },
                   "MuseumId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "nullable": true
                   },
                   "TagIds": {
                     "type": "array",
@@ -2200,24 +2226,29 @@
                     "format": "uuid"
                   },
                   "Title": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Description": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "CreationYear": {
                     "type": "integer",
                     "format": "int32"
                   },
                   "Medium": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Dimensions": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
                   },
                   "Image": {
                     "type": "string",
-                    "format": "binary"
+                    "format": "binary",
+                    "nullable": true
                   },
                   "KeepExistingImage": {
                     "type": "boolean"
@@ -2231,11 +2262,13 @@
                   },
                   "GenreId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "nullable": true
                   },
                   "MuseumId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "nullable": true
                   },
                   "TagIds": {
                     "type": "array",

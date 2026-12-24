@@ -95,7 +95,7 @@ public class UpdateArtistCommandHandler : IRequestHandler<UpdateArtistCommand, U
             artistToUpdate.LastName = request.LastName!;
             artistToUpdate.BirthDate = request.BirthDate?.DateTime;
             artistToUpdate.DeathDate = request.DeathDate?.DateTime;
-            artistToUpdate.Nationality = request.Nationality!;
+            artistToUpdate.Nationality = request.Nationality ?? string.Empty;
 
             await _unitOfWork.ArtistRepository.UpdateAsync(artistToUpdate, cancellationToken);
 
@@ -111,7 +111,7 @@ public class UpdateArtistCommandHandler : IRequestHandler<UpdateArtistCommand, U
                         ArtistId = request.Id,
                         Content = request.Biography.Content!,
                         ShortDescription = request.Biography.ShortDescription!,
-                        References = request.Biography.References!
+                        References = request.Biography.References ?? string.Empty
                     };
 
                     await _unitOfWork.Repository<Biography>().AddAsync(biography, cancellationToken);
@@ -120,7 +120,7 @@ public class UpdateArtistCommandHandler : IRequestHandler<UpdateArtistCommand, U
                 {
                     biography.Content = request.Biography.Content!;
                     biography.ShortDescription = request.Biography.ShortDescription!;
-                    biography.References = request.Biography.References!;
+                    biography.References = request.Biography.References ?? string.Empty;
 
                     await _unitOfWork.Repository<Biography>().UpdateAsync(biography, cancellationToken);
                 }

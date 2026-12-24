@@ -93,14 +93,14 @@ public class UpdatePaintingCommandHandler : IRequestHandler<UpdatePaintingComman
             {
                 replacedImagePublicId = existingMainImage.PublicId;
                 _unitOfWork.ImageRepository.RemovePaintingImage(existingMainImage);
-                painting.ImageUrl = null!;
+                painting.ImageUrl = string.Empty;
             }
 
             painting.Title = request.Title!;
             painting.Description = request.Description!;
             painting.CreationYear = request.CreationYear;
             painting.Medium = request.Medium!;
-            painting.Dimensions = request.Dimensions!;
+            painting.Dimensions = request.Dimensions ?? string.Empty;
             painting.PaintType = request.PaintType;
             painting.ArtistId = request.ArtistId;
             painting.GenreId = request.GenreId;

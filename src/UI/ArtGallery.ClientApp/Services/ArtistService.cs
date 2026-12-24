@@ -95,13 +95,19 @@ public class ArtistService : IArtistService
     }
 
     public async Task<CreateArtistDto> CreateArtistAsync(
-        string firstName, string lastName, DateTimeOffset? birthDate, DateTimeOffset? deathDate, string nationality,
-        FileParameter image, string biographyContent, string biographyShortDescription, string biographyReferences,
+        string firstName, string lastName, DateTimeOffset? birthDate, DateTimeOffset? deathDate, string? nationality,
+        FileParameter? image, string? biographyContent, string? biographyShortDescription, string? biographyReferences,
         string apiVersion = Const.DefaultApiVersion)
     {
         try
         {
             _logger.LogInformation("Creating artist: {FirstName} {LastName}", firstName, lastName);
+
+            // The form binds untouched fields as "": an all-blank biography means there is none.
+            if (IsBlank(biographyContent, biographyShortDescription, biographyReferences))
+            {
+                biographyContent = biographyShortDescription = biographyReferences = null;
+            }
 
             return await _client.ArtistsPOSTAsync(apiVersion, firstName, lastName, birthDate, deathDate, nationality,
                 image, biographyContent, biographyShortDescription, biographyReferences);
@@ -126,16 +132,24 @@ public class ArtistService : IArtistService
         string lastName,
         DateTimeOffset? birthDate,
         DateTimeOffset? deathDate,
-        string nationality,
+        string? nationality,
         FileParameter? image,
         bool keepExistingImage,
-        BiographyDto biography,
+        BiographyDto? biography,
         string apiVersion = Const.DefaultApiVersion)
     {
         try
         {
             _logger.LogInformation("Updating artist: {FirstName} {LastName}, ID: {ArtistId}",
                 firstName, lastName, id);
+
+            // No biography yet and nothing entered: leave it out. Clearing an existing one is sent, so the
+            // API answers with its validation message instead of silently keeping the old text.
+            if (biography is not null && biography.Id == Guid.Empty
+                && IsBlank(biography.Content, biography.ShortDescription, biography.References))
+            {
+                biography = null;
+            }
 
             var biographyId = biography?.Id;
             var biographyContent = biography?.Content;
@@ -171,6 +185,8 @@ public class ArtistService : IArtistService
             throw;
         }
     }
+
+    private static bool IsBlank(params string?[] values) => values.All(string.IsNullOrWhiteSpace);
 
     public async Task<bool> DeleteArtistAsync(Guid id, string apiVersion = Const.DefaultApiVersion)
     {

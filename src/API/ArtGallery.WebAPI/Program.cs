@@ -73,6 +73,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+app.UseInvariantRequestCulture();
 app.UseRequestLogging();
 
 // Exceptions and empty 4xx/5xx responses become ProblemDetails (see ProblemDetailsExtensions).

@@ -379,21 +379,22 @@
 
     private async Task HandleFileSelected(InputFileChangeEventArgs e)
     {
-        selectedFile = e.File;
+        var imageFile = e.File;
+
+        // Check first: a rejected file must not change the form, or saving would drop the current image.
+        if (imageFile.Size > 5 * 1024 * 1024)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Image is too large. Maximum file size is 5MB.");
+            return;
+        }
+
+        selectedFile = imageFile;
         model.KeepExistingImage = false;
 
         try
         {
-            var imageFile = e.File;
-            if (imageFile.Size > 5 * 1024 * 1024)
-            {
-                await JSRuntime.InvokeVoidAsync("alert", "Image is too large. Maximum file size is 5MB.");
-                selectedFile = null;
-                return;
-            }
-
             var buffer = new byte[imageFile.Size];
-            await imageFile.OpenReadStream(5 * 1024 * 1024).ReadAsync(buffer);
+            await imageFile.OpenReadStream(5 * 1024 * 1024).ReadExactlyAsync(buffer);
             var imageBase64 = Convert.ToBase64String(buffer);
             var fileFormat = imageFile.ContentType;
 
@@ -471,8 +472,8 @@
                 model.KeepExistingImage,
                 model.PaintType,
                 model.ArtistId,
-                model.GenreId ?? Guid.Empty,
-                model.MuseumId ?? Guid.Empty,
+                model.GenreId,
+                model.MuseumId,
                 tagIds
             );
 

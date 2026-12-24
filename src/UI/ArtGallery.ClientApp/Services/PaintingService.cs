@@ -77,8 +77,8 @@ public class PaintingService : IPaintingService
     }
 
     public async Task<PaintingDto> CreatePaintingAsync(
-        string title, string description, int creationYear, string medium, string dimensions,
-        FileParameter image, PaintType paintType, Guid artistId, Guid genreId, Guid museumId,
+        string title, string description, int creationYear, string medium, string? dimensions,
+        FileParameter? image, PaintType paintType, Guid artistId, Guid? genreId, Guid? museumId,
         IEnumerable<Guid> tagIds, string apiVersion = Const.DefaultApiVersion)
     {
         try
@@ -105,8 +105,8 @@ public class PaintingService : IPaintingService
 
     public async Task<PaintingDto> UpdatePaintingAsync(
         Guid paintingId, Guid id, string title, string description, int creationYear, string medium,
-        string dimensions, FileParameter? image, bool keepExistingImage, PaintType paintType,
-        Guid artistId, Guid genreId, Guid museumId, IEnumerable<Guid> tagIds,
+        string? dimensions, FileParameter? image, bool keepExistingImage, PaintType paintType,
+        Guid artistId, Guid? genreId, Guid? museumId, IEnumerable<Guid> tagIds,
         string apiVersion = Const.DefaultApiVersion)
     {
         if (paintingId != id)
