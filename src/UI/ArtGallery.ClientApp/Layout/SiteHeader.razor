@@ -1,0 +1,73 @@
+@using Microsoft.AspNetCore.Components.Authorization
+
+<header class="site-header">
+    <div class="site-header-inner">
+        <a class="wordmark" href="/">Art Gallery</a>
+
+        <nav class="site-nav" aria-label="Main">
+            @foreach (var link in SectionLinks)
+            {
+                <a href="@link.Href" aria-current="@CurrentFor(link)">@link.Text</a>
+            }
+        </nav>
+
+        <div class="site-header-end">
+            <AuthorizeView>
+                <Authorized>
+                    <button type="button" class="header-button" popovertarget="account-menu">
+                        <i class="bi bi-person-circle" aria-hidden="true"></i>
+                        <span class="account-name">@(context.User.Identity?.Name ?? "Account")</span>
+                        <span class="visually-hidden">Account menu</span>
+                    </button>
+                </Authorized>
+                <NotAuthorized>
+                    <a class="header-button" href="/login">Sign in</a>
+                </NotAuthorized>
+            </AuthorizeView>
+            <button type="button" class="header-button menu-toggle" popovertarget="site-menu">
+                <i class="bi bi-list" aria-hidden="true"></i>
+                <span class="visually-hidden">Menu</span>
+            </button>
+        </div>
+    </div>
+
+    @* The key recreates the menus on navigation, which closes an open one. *@
+    <nav @key="@($"site-{Path}")" id="site-menu" popover="auto" class="header-menu" aria-label="Menu">
+        @foreach (var link in SectionLinks)
+        {
+            <a href="@link.Href" aria-current="@CurrentFor(link)">@link.Text</a>
+        }
+    </nav>
+
+    <AuthorizeView>
+        <nav @key="@($"account-{Path}")" id="account-menu" popover="auto" class="header-menu" aria-label="Account">
+            <p class="header-menu-name">@context.User.Identity?.Name</p>
+            <a href="/profile">Profile</a>
+            <a href="/favorite-paintings">Favorite paintings</a>
+            <a href="/favorite-artists">Favorite artists</a>
+            <AuthorizeView Roles="Administrator" Context="admin">
+                <hr/>
+                <a href="/admin/users">Users</a>
+                <a href="/tags">Tags</a>
+            </AuthorizeView>
+            <hr/>
+            <a href="/logout">Sign out</a>
+        </nav>
+    </AuthorizeView>
+</header>
+
+@code {
+    private static readonly SectionLink[] SectionLinks =
+    [
+        new("/gallery", "Paintings", SiteSection.Paintings),
+        new("/artists", "Artists", SiteSection.Artists),
+        new("/exhibitions", "Exhibitions", SiteSection.Exhibitions)
+    ];
+
+    /// <summary>Base-relative path of the current page. It is a parameter so the header re-renders on navigation.</summary>
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+
+    private string? CurrentFor(SectionLink link) => SiteSections.FromPath(Path) == link.Section ? "true" : null;
+
+    private sealed record SectionLink(string Href, string Text, SiteSection Section);
+}

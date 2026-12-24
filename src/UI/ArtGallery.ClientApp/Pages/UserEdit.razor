@@ -10,7 +10,7 @@
 @inject NavigationManager NavigationManager
 @inject ILogger<UserEdit> Logger
 @inject AuthenticationStateProvider AuthStateProvider
-@inject IJSRuntime JSRuntime
+@inject ToastService Toast
 @attribute [Authorize(Roles = "Administrator")]
 
 <PageTitle>Edit User - Art Gallery</PageTitle>
@@ -337,7 +337,7 @@
             if (success)
             {
                 Logger.LogInformation("User {UserId} updated successfully", Id);
-                await JSRuntime.InvokeVoidAsync("alert", "User details updated successfully!");
+                Toast.Success("User saved.");
                 NavigationManager.NavigateTo($"/admin/users/{Id}");
             }
             else
@@ -350,7 +350,7 @@
         {
             Logger.LogError(ex, "API Error updating user. Status: {StatusCode}, Response: {Response}",
                 ex.StatusCode, ex.Response);
-            errorMessage = $"Error updating user: {ex.Message}";
+            errorMessage = ApiErrors.Describe(ex);
         }
         catch (Exception ex)
         {

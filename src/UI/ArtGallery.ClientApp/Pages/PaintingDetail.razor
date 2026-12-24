@@ -159,7 +159,7 @@
                 <div class="painting-description mt-5">
                     <h3>Description</h3>
                     <div class="description-content">
-                        @((MarkupString)FormatDescription(painting.Description))
+                        <ProseText Text="@painting.Description"/>
                     </div>
                 </div>
             }
@@ -267,15 +267,6 @@
     private void SwitchMainImage(string imageUrl)
     {
         currentMainImage = imageUrl;
-    }
-
-    private string FormatDescription(string description)
-    {
-        if (string.IsNullOrEmpty(description))
-            return string.Empty;
-
-        return string.Join("", description.Split("\n", StringSplitOptions.RemoveEmptyEntries)
-            .Select(p => $"<p>{p}</p>"));
     }
 
     private async Task CheckIfInFavorites()

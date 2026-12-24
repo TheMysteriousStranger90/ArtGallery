@@ -5,6 +5,7 @@
 @inject IPaintingService PaintingService
 @inject FavoritesStateService FavoritesState
 @inject ToastService Toast
+@inject ConfirmService Confirm
 @inject ILogger<PaintingCard> Logger
 @inject NavigationManager NavigationManager
 
@@ -202,6 +203,12 @@
     private async Task DeletePainting()
     {
         if (Painting is null || _isDeleting) return;
+
+        if (!await Confirm.ConfirmAsync(new ConfirmRequest($"Delete \"{Painting.Title}\"?", "It disappears from the gallery, exhibitions and favorites.", "Delete")))
+        {
+            return;
+        }
+
         _isDeleting = true;
         try
         {

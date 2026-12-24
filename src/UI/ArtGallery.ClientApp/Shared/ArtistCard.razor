@@ -5,6 +5,7 @@
 @inject IArtistService ArtistService
 @inject FavoritesStateService FavoritesState
 @inject ToastService Toast
+@inject ConfirmService Confirm
 @inject ILogger<ArtistCard> Logger
 
 <!-- Image -->
@@ -203,6 +204,12 @@
     private async Task DeleteArtist()
     {
         if (Artist is null || _isDeleting) return;
+
+        if (!await Confirm.ConfirmAsync(new ConfirmRequest($"Delete {Artist.FullName}?", "All paintings by this artist are deleted too.", "Delete")))
+        {
+            return;
+        }
+
         _isDeleting = true;
         try
         {

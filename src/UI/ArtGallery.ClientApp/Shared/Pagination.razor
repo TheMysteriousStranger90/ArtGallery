@@ -2,44 +2,37 @@
 
 @if (TotalPages > 1)
 {
-    <nav aria-label="@AriaLabel" class="pagination-nav">
-        <ul class="pagination justify-content-center flex-wrap gap-1 mb-0">
-            <li class="page-item @(CurrentPage == 1 ? "disabled" : "")">
-                <button class="page-link" @onclick="() => PageChanged(CurrentPage - 1)"
-                        disabled="@(CurrentPage == 1)" aria-label="Previous page">
-                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
-                </button>
-            </li>
+    <nav class="pages" aria-label="@AriaLabel">
+        <button type="button" @onclick="() => PageChanged(CurrentPage - 1)" disabled="@(CurrentPage <= 1)"
+                aria-label="Previous page">
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
 
-            @foreach (var p in GetPageNumbers())
+        @foreach (var number in GetPageNumbers())
+        {
+            @if (number == Ellipsis)
             {
-                @if (p == -1)
-                {
-                    <li class="page-item disabled" aria-hidden="true">
-                        <span class="page-link">&hellip;</span>
-                    </li>
-                }
-                else
-                {
-                    var pageNum = p;
-                    <li class="page-item @(pageNum == CurrentPage ? "active" : "")"
-                        aria-current="@(pageNum == CurrentPage ? "page" : null)">
-                        <button class="page-link" @onclick="() => PageChanged(pageNum)">@pageNum</button>
-                    </li>
-                }
+                <span class="pages-gap" aria-hidden="true">&hellip;</span>
             }
-
-            <li class="page-item @(CurrentPage >= TotalPages ? "disabled" : "")">
-                <button class="page-link" @onclick="() => PageChanged(CurrentPage + 1)"
-                        disabled="@(CurrentPage >= TotalPages)" aria-label="Next page">
-                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            else
+            {
+                <button type="button" @onclick="() => PageChanged(number)" aria-label="@($"Page {number}")"
+                        aria-current="@(number == CurrentPage ? "page" : null)">
+                    @number
                 </button>
-            </li>
-        </ul>
+            }
+        }
+
+        <button type="button" @onclick="() => PageChanged(CurrentPage + 1)" disabled="@(CurrentPage >= TotalPages)"
+                aria-label="Next page">
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
     </nav>
 }
 
 @code {
+    private const int Ellipsis = -1;
+
     [Parameter, EditorRequired] public int CurrentPage { get; set; }
     [Parameter, EditorRequired] public int TotalPages { get; set; }
     [Parameter, EditorRequired] public EventCallback<int> OnPageChanged { get; set; }
@@ -56,13 +49,13 @@
         }
 
         yield return 1;
-        if (CurrentPage > 3) yield return -1; // ellipsis
+        if (CurrentPage > 3) yield return Ellipsis;
 
         int start = Math.Max(2, CurrentPage - 1);
         int end = Math.Min(TotalPages - 1, CurrentPage + 1);
         for (int i = start; i <= end; i++) yield return i;
 
-        if (CurrentPage < TotalPages - 2) yield return -1; // ellipsis
+        if (CurrentPage < TotalPages - 2) yield return Ellipsis;
         yield return TotalPages;
     }
 

@@ -12,12 +12,12 @@
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-xl-5 col-lg-6 col-md-7 col-sm-9">
-                <div class="auth-card card shadow-lg border-0 animate__animated animate__fadeInUp">
+                <div class="auth-card card shadow-lg border-0">
                     <div class="card-body p-4">
                         <!-- Header -->
                         <div class="text-center mb-4">
                             <div class="mb-3">
-                                <i class="fas fa-user-plus fa-3x text-primary"></i>
+                                <i class="bi bi-person-plus fs-1 text-primary"></i>
                             </div>
                             <h2 class="fw-bold mb-1">Create Your Account</h2>
                             <p class="text-muted">Join our Art Gallery community</p>
@@ -27,9 +27,9 @@
                         @if (!string.IsNullOrEmpty(registerViewModel.ErrorMessage))
                         {
                             <div
-                                class="alert alert-danger alert-dismissible fade show animate__animated animate__shakeX"
+                                class="alert alert-danger alert-dismissible fade show"
                                 role="alert">
-                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <i class="bi bi-exclamation-triangle me-2"></i>
                                 @registerViewModel.ErrorMessage
                                 <button type="button" class="btn-close"
                                         @onclick="() => registerViewModel.ErrorMessage = string.Empty"></button>
@@ -39,9 +39,9 @@
                         @if (!string.IsNullOrEmpty(registerViewModel.SuccessMessage))
                         {
                             <div
-                                class="alert alert-success alert-dismissible fade show animate__animated animate__fadeInDown"
+                                class="alert alert-success alert-dismissible fade show"
                                 role="alert">
-                                <i class="fas fa-check-circle me-2"></i>
+                                <i class="bi bi-check-circle me-2"></i>
                                 @registerViewModel.SuccessMessage
                                 <button type="button" class="btn-close"
                                         @onclick="() => registerViewModel.SuccessMessage = string.Empty"></button>
@@ -107,7 +107,7 @@
                                 <button class="password-toggle" type="button"
                                         @onclick="() => registerViewModel.ShowPassword = !registerViewModel.ShowPassword"
                                         disabled="@registerViewModel.IsLoading">
-                                    <i class="fas @(registerViewModel.ShowPassword ? "fa-eye-slash" : "fa-eye")"></i>
+                                    <i class="bi @(registerViewModel.ShowPassword ? "bi-eye-slash" : "bi-eye")"></i>
                                 </button>
                                 <ValidationMessage For="() => registerViewModel.Password" class="invalid-feedback"/>
 
@@ -135,7 +135,7 @@
                                                     @foreach (var requirement in registerViewModel.PasswordRequirements)
                                                     {
                                                         <li class="small text-warning">
-                                                            <i class="fas fa-times me-1"></i>@requirement
+                                                            <i class="bi bi-x-lg me-1"></i>@requirement
                                                         </li>
                                                     }
                                                 </ul>
@@ -157,7 +157,7 @@
                                 <button class="password-toggle" type="button"
                                         @onclick="() => registerViewModel.ShowConfirmPassword = !registerViewModel.ShowConfirmPassword"
                                         disabled="@registerViewModel.IsLoading">
-                                    <i class="fas @(registerViewModel.ShowConfirmPassword ? "fa-eye-slash" : "fa-eye")"></i>
+                                    <i class="bi @(registerViewModel.ShowConfirmPassword ? "bi-eye-slash" : "bi-eye")"></i>
                                 </button>
                                 <ValidationMessage For="() => registerViewModel.ConfirmPassword"
                                                    class="invalid-feedback"/>
@@ -203,7 +203,7 @@
                                 }
                                 else
                                 {
-                                    <i class="fas fa-user-plus me-2"></i>
+                                    <i class="bi bi-person-plus me-2"></i>
                                     <span>Create Account</span>
                                 }
                             </button>
@@ -223,7 +223,7 @@
                 <!-- Security Notice -->
                 <div class="text-center mt-4">
                     <small class="text-muted">
-                        <i class="fas fa-shield-alt me-1"></i>
+                        <i class="bi bi-shield-check me-1"></i>
                         Your information is secure and encrypted
                     </small>
                 </div>

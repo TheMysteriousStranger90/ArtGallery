@@ -1,0 +1,101 @@
+:root {
+    background: var(--bg);
+    /* Short pages have no scrollbar: keep its room, or the header moves between pages */
+    scrollbar-gutter: stable;
+    /* Bootstrap turns smooth scrolling on, which makes every page change slide */
+    scroll-behavior: auto;
+    scroll-padding-top: calc(var(--header-height) + var(--space-4));
+}
+
+body {
+    margin: 0;
+    color: var(--fg);
+    font-family: var(--font-ui);
+    font-size: var(--text-base);
+    line-height: 1.55;
+    -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-title);
+    font-weight: 400;
+    line-height: 1.15;
+    text-wrap: balance;
+}
+
+/* FocusOnNavigate moves focus to the title for screen readers; it is not a control */
+h1:focus,
+main:focus {
+    outline: none;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+}
+
+.shell-main {
+    flex: 1;
+    width: 100%;
+    max-width: var(--page-width);
+    margin-inline: auto;
+    padding: var(--space-12) var(--gutter) var(--space-16);
+}
+
+.skip-link {
+    position: absolute;
+    left: var(--gutter);
+    top: -4rem;
+    z-index: 1200;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+}
+
+.skip-link:focus {
+    top: var(--space-3);
+}
+
+/* Shown by index.html until Blazor starts */
+.app-loader {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-6);
+    min-height: 100dvh;
+}
+
+.app-loader p {
+    margin: 0;
+    font-family: var(--font-title);
+    font-size: var(--text-xl);
+}
+
+.app-loader-bar {
+    width: 12rem;
+    height: 2px;
+    background: linear-gradient(to right, var(--accent) var(--blazor-load-percentage, 0%), var(--line) 0);
+}
+
+#blazor-error-ui {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1300;
+    display: none;
+    padding: var(--space-4) var(--gutter);
+    background: var(--danger-fill);
+    color: #FFFFFF;
+}
+
+#blazor-error-ui a.reload {
+    color: #FFFFFF;
+    text-decoration: underline;
+}

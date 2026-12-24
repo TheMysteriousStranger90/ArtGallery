@@ -1,0 +1,28 @@
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-8);
+    margin-bottom: var(--space-8);
+}
+
+h1 {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: 300;
+    letter-spacing: -0.015em;
+}
+
+.page-lead {
+    max-width: 60ch;
+    margin: var(--space-3) 0 0;
+    color: var(--fg-muted);
+    font-size: var(--text-md);
+}
+
+.page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}

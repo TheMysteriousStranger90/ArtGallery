@@ -1,0 +1,55 @@
+/* Design tokens. The idea: the gallery in the evening. One dark, warm wall on every page, light only
+   on the pictures, and a brass accent for what can be pressed. The pictures bring the colour. */
+
+:root {
+    color-scheme: dark;
+
+    /* Surfaces, from the wall up */
+    --bg: #221E1B;
+    --surface: #2E2925;
+    --surface-raised: #3A342F;
+    --line: #51483F;          /* decoration only */
+    --line-strong: #8C8072;   /* borders of fields and quiet buttons */
+
+    /* Text */
+    --fg: #EDE6DC;
+    --fg-muted: #B9AEA1;
+
+    /* Brass: links, the main button, focus */
+    --accent: #C8A66A;
+    --accent-hover: #D9BA82;
+    --on-accent: #221E1B;
+
+    --success: #9CCB9C;
+    --warning: #E3B860;
+    --danger: #EE9A8B;
+    --danger-fill: #A63D30;   /* background for white text */
+
+    /* Type: Newsreader for titles and texts about art, Figtree for the interface */
+    --font-ui: "Figtree", "Segoe UI", system-ui, sans-serif;
+    --font-title: "Newsreader", Georgia, "Times New Roman", serif;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-md: 1.125rem;
+    --text-lg: 1.5rem;
+    --text-xl: 2rem;
+    --text-2xl: clamp(2.5rem, 1.75rem + 3vw, 4.5rem);
+
+    /* Space */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --gutter: clamp(1rem, 4vw, 3rem);
+    --page-width: 88rem;
+    --header-height: 4.75rem;
+
+    /* Pictures have square corners, controls and panels are slightly rounded */
+    --radius: 6px;
+    --shadow-picture: 0 20px 40px -18px rgb(0 0 0 / 0.95);
+    --shadow-raised: 0 12px 40px rgb(0 0 0 / 0.55);
+}

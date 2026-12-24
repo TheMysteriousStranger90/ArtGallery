@@ -7,7 +7,7 @@
 @inject NavigationManager NavigationManager
 @inject AuthenticationStateProvider AuthStateProvider
 @inject ILogger<ExhibitionDetail> Logger
-@inject IJSRuntime JSRuntime
+@inject ToastService Toast
 
 <PageTitle>@(exhibition?.Title ?? "Exhibition Details")</PageTitle>
 
@@ -263,24 +263,20 @@
 
             if (success)
             {
-                await JSRuntime.InvokeVoidAsync("alert", "Painting added to exhibition successfully");
+                Toast.Success("Painting added to the exhibition.");
+                availablePaintings?.RemoveAll(p => p.Id == selectedPaintingId);
                 selectedPaintingId = null;
                 await LoadExhibition();
-
-                if (availablePaintings != null)
-                {
-                    availablePaintings.RemoveAll(p => p.Id == selectedPaintingId);
-                }
             }
             else
             {
-                await JSRuntime.InvokeVoidAsync("alert", "Failed to add painting to exhibition");
+                Toast.Error("The painting was not added. It may already be in this exhibition.");
             }
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Error adding painting {PaintingId} to exhibition {ExhibitionId}", selectedPaintingId, Id);
-            await JSRuntime.InvokeVoidAsync("alert", $"Error: {ex.Message}");
+            Toast.Error("The painting was not added. Check your connection and try again.");
         }
     }
 

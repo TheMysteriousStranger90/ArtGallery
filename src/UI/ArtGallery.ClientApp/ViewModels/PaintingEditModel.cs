@@ -31,6 +31,4 @@ public class PaintingEditModel
     public Guid? GenreId { get; set; }
 
     public Guid? MuseumId { get; set; }
-
-    public bool KeepExistingImage { get; set; } = true;
 }

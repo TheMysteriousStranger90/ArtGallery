@@ -1,0 +1,26 @@
+.confirm {
+    width: min(28rem, calc(100vw - 2 * var(--gutter)));
+    padding: var(--space-6);
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--fg);
+    box-shadow: var(--shadow-raised);
+}
+
+.confirm::backdrop {
+    background: rgb(0 0 0 / 0.65);
+}
+
+.confirm-title {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-lg);
+}
+
+.confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+}

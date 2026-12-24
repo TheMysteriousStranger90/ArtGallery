@@ -1,0 +1,23 @@
+@namespace ArtGallery.ClientApp.Shared
+
+<header class="page-header">
+    <div>
+        <h1>@Title</h1>
+        @if (Lead is not null)
+        {
+            <p class="page-lead">@Lead</p>
+        }
+    </div>
+    @if (ChildContent is not null)
+    {
+        <div class="page-actions">@ChildContent</div>
+    }
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Lead { get; set; }
+
+    /// <summary>Actions for the whole page, shown next to the title.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

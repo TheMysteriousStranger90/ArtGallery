@@ -6,6 +6,7 @@
 @inject ITagService TagService
 @inject AuthenticationStateProvider AuthStateProvider
 @inject ToastService Toast
+@inject ConfirmService Confirm
 @inject ILogger<Tags> Logger
 
 <PageTitle>Tags</PageTitle>
@@ -240,6 +241,12 @@
 
     private async Task DeleteTag(Guid id, string name)
     {
+        if (!await Confirm.ConfirmAsync(new ConfirmRequest($"Delete the tag \"{name}\"?",
+                "It disappears from every painting that has it.", "Delete")))
+        {
+            return;
+        }
+
         var ok = await TagService.DeleteTagAsync(id);
         if (ok)
         {

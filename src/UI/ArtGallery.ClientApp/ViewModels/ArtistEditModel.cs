@@ -19,8 +19,6 @@ public class ArtistEditModel
     [StringLength(50, ErrorMessage = "Nationality must not exceed 50 characters")]
     public string? Nationality { get; set; }
 
-    public bool KeepExistingImage { get; set; } = true;
-
     public string? BiographyContent { get; set; }
 
     [StringLength(500, ErrorMessage = "Short description must not exceed 500 characters")]

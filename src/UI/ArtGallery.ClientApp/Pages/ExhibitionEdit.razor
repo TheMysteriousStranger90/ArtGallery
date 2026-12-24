@@ -7,7 +7,8 @@
 @inject IExhibitionsService ExhibitionsService
 @inject NavigationManager NavigationManager
 @inject ILogger<ExhibitionEdit> Logger
-@inject IJSRuntime JSRuntime
+@inject ToastService Toast
+@inject ConfirmService Confirm
 @inject IClient ApiClient
 @attribute [Authorize(Roles = "Administrator")]
 
@@ -504,9 +505,12 @@
     private async Task RemovePainting(Guid paintingId)
     {
         var painting = GetPaintingById(paintingId);
-        string paintingName = painting?.Title ?? "this painting";
+        string paintingName = painting?.Title ?? "This painting";
 
-        bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to remove '{paintingName}' from this exhibition?");
+        bool confirmed = await Confirm.ConfirmAsync(new ConfirmRequest(
+            "Remove from the exhibition?",
+            $"{paintingName} leaves this exhibition when you save. The painting itself stays in the gallery.",
+            "Remove"));
 
         if (confirmed && model.PaintingIds != null)
         {
@@ -535,7 +539,7 @@
                 };
 
                 var result = await ExhibitionsService.CreateExhibitionAsync(createCommand);
-                await JSRuntime.InvokeVoidAsync("alert", "Exhibition successfully created!");
+                Toast.Success($"\"{model.Title}\" added.");
                 NavigationManager.NavigateTo($"/exhibitions/{result.Id}");
             }
             else
@@ -553,7 +557,7 @@
                 };
 
                 var result = await ExhibitionsService.UpdateExhibitionAsync(Id, updateCommand);
-                await JSRuntime.InvokeVoidAsync("alert", "Exhibition successfully updated!");
+                Toast.Success($"\"{model.Title}\" saved.");
                 NavigationManager.NavigateTo($"/exhibitions/{result.Id}");
             }
         }
@@ -561,12 +565,12 @@
         {
             Logger.LogError(ex, "API error saving exhibition. Status: {StatusCode}, Response: {Response}",
                 ex.StatusCode, ex.Response);
-            await JSRuntime.InvokeVoidAsync("alert", $"Error saving exhibition: {ex.Message}");
+            Toast.Error(ApiErrors.Describe(ex));
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Error saving exhibition");
-            await JSRuntime.InvokeVoidAsync("alert", "An unexpected error occurred while saving the exhibition. Please try again later.");
+            Toast.Error("The exhibition was not saved. Check your connection and try again.");
         }
         finally
         {

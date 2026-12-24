@@ -1,0 +1,128 @@
+/* Temporary: gives the old variables of app.css the new palette, so pages that are not redesigned yet
+   fit the new shell. Goes away together with app.css. */
+
+:root {
+    --brand-primary: #7A6138;
+    --brand-secondary: var(--fg-muted);
+    --brand-accent: #7A6138;
+    --text-light: var(--fg);
+    --text-dark: var(--on-accent);
+    --bg-dark: var(--bg);
+    --bg-dark-card: var(--surface);
+    --bg-light: var(--surface-raised);
+    --border-color: var(--line);
+    --input-bg: var(--surface);
+    --input-border: var(--line-strong);
+    --input-text: var(--fg);
+    --link-color: var(--accent);
+    --link-hover-color: var(--accent-hover);
+    --navbar-bg: var(--bg);
+
+    --bs-body-color: var(--fg);
+    --bs-body-bg: var(--bg);
+    --bs-secondary-color: var(--fg-muted);
+    --bs-border-color: var(--line);
+    --bs-link-color: var(--accent);
+    --bs-link-hover-color: var(--accent-hover);
+}
+
+/* app.css hard-codes its own brown for these; !important is needed only to beat its own */
+.breadcrumb {
+    padding-inline: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+.breadcrumb-item.active {
+    text-shadow: none !important;
+}
+
+.card-header,
+.stat-item,
+.stat-card,
+thead.table-dark {
+    background: var(--surface-raised) !important;
+}
+
+.table {
+    --bs-table-bg: transparent;
+}
+
+/* The old "primary" was both a background and a text colour; as text it needs to be light */
+.user-name,
+.user-email,
+.last-login,
+.user-avatar,
+.card-header h4,
+.form-text {
+    color: var(--fg-muted) !important;
+}
+
+.user-name,
+.card-header h4 {
+    color: var(--fg) !important;
+}
+
+/* Sign in and register: a plain panel instead of gradients */
+.auth-container,
+.auth-container::before,
+.auth-container::after,
+.auth-card::before,
+.auth-card::after {
+    background: none !important;
+    box-shadow: none !important;
+}
+
+.auth-card {
+    border: 0 !important;
+    background: var(--surface) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+}
+
+.auth-card h2.fw-bold {
+    background: none !important;
+    color: var(--fg) !important;
+    font-weight: 400 !important;
+    -webkit-text-fill-color: currentColor !important;
+}
+
+.auth-card .btn-primary,
+.auth-card .btn-primary:hover {
+    background: var(--accent) !important;
+    color: var(--on-accent) !important;
+}
+
+.auth-card .form-floating > label,
+.auth-card .password-toggle {
+    background: none !important;
+    text-shadow: none !important;
+}
+
+.auth-card .btn span {
+    padding: 0 !important;
+    background: none !important;
+    color: inherit !important;
+}
+
+/* The old forms have white fields; doubled classes beat the page-specific rules of app.css */
+.shell-main .form-control.form-control,
+.shell-main .form-select.form-select {
+    border-color: var(--line-strong) !important;
+    background-color: var(--bg) !important;
+    color: var(--fg) !important;
+}
+
+.shell-main .form-select option {
+    background-color: var(--surface) !important;
+    color: var(--fg) !important;
+}
+
+.shell-main .form-control.form-control::placeholder {
+    color: var(--fg-muted);
+}
+
+.shell-main .card-header.card-header h4 {
+    color: var(--fg) !important;
+}

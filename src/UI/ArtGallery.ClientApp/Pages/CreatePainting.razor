@@ -3,13 +3,13 @@
 @using ArtGallery.ClientApp.Services
 @using ArtGallery.ClientApp.Services.Interfaces
 @using Microsoft.AspNetCore.Components.Forms
-@using System.IO
 @using ArtGallery.ClientApp.ViewModels
 @using Microsoft.AspNetCore.Authorization
 @inject IPaintingService PaintingService
 @inject IClient ApiClient
 @inject NavigationManager NavigationManager
 @inject ILogger<CreatePainting> Logger
+@inject ToastService Toast
 @attribute [Authorize(Roles = "Administrator")]
 
 <div class="container py-4">
@@ -166,30 +166,10 @@
                     </div>
                 </div>
 
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <h4 class="mb-0">Image</h4>
-                    </div>
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <label for="imageFile" class="form-label">Upload Image</label>
-                            <InputFile id="imageFile" OnChange="OnFileChange" class="form-control" accept="image/*"/>
-                            <div class="form-text">Upload an image of the painting (JPG, PNG, or GIF, max 10MB)</div>
-                        </div>
-
-                        @if (imageDataUrl != null)
-                        {
-                            <div class="text-center mt-3 mb-2">
-                                <img src="@imageDataUrl" class="painting-preview mb-2" alt="Image preview"/>
-                                <div>
-                                    <button type="button" class="btn btn-outline-danger" @onclick="ClearImage">
-                                        <i class="bi bi-x-circle me-1"></i> Remove Image
-                                    </button>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                </div>
+                <section class="panel mb-4">
+                    <h2 class="panel-title">Image</h2>
+                    <ImageUpload Selection="image" Alt="" MaxMegabytes="10"/>
+                </section>
 
                 <div class="card mb-4">
                     <div class="card-header">
@@ -237,8 +217,7 @@
 
 @code {
     private CreatePaintingModel painting = new();
-    private string imageDataUrl;
-    private IBrowserFile selectedFile;
+    private readonly ImageSelection image = new();
     private bool isLoading = true;
     private bool isSubmitting = false;
     private string errorMessage;
@@ -259,7 +238,7 @@
         }
         catch (Exception ex)
         {
-            errorMessage = $"Error loading form data: {ex.Message}";
+            errorMessage = "The form could not be loaded. Reload the page to try again.";
             Logger.LogError(ex, "Error loading form data for new painting");
         }
         finally
@@ -320,34 +299,9 @@
         }
     }
 
-    private async Task OnFileChange(InputFileChangeEventArgs e)
-    {
-        selectedFile = e.File;
-
-        try
-        {
-            var format = "image/jpeg";
-            var resizedFile = await selectedFile.RequestImageFileAsync(format, 800, 600);
-            var buffer = new byte[resizedFile.Size];
-            await resizedFile.OpenReadStream().ReadAsync(buffer);
-            imageDataUrl = $"data:{format};base64,{Convert.ToBase64String(buffer)}";
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error processing selected image");
-            errorMessage = "Error processing the selected image. Please try a different file.";
-        }
-    }
-
-    private void ClearImage()
-    {
-        selectedFile = null;
-        imageDataUrl = null;
-    }
-
     private async Task HandleValidSubmit()
     {
-        if (selectedFile == null)
+        if (image.NewImage is null)
         {
             errorMessage = "Please select an image for the painting.";
             return;
@@ -358,14 +312,7 @@
 
         try
         {
-            var stream = selectedFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
-            var ms = new MemoryStream();
-            await stream.CopyToAsync(ms);
-            ms.Position = 0;
-
             var tagIds = new List<Guid>();
-
-            var fileParameter = new FileParameter(ms, selectedFile.Name, selectedFile.ContentType);
 
             var result = await ApiClient.PaintingsPOSTAsync(
                 "1.0",
@@ -374,7 +321,7 @@
                 painting.CreationYear,
                 painting.Medium,
                 painting.Dimensions,
-                fileParameter,
+                image.ToFileParameter(),
                 painting.PaintType,
                 painting.ArtistId,
                 painting.GenreId,
@@ -382,21 +329,17 @@
                 tagIds
             );
 
-            NavigationManager.NavigateTo("/gallery?created=true");
+            Toast.Success($"\"{painting.Title}\" added.");
+            NavigationManager.NavigateTo("/gallery");
         }
         catch (ApiException ex)
         {
-            errorMessage = $"API Error: {ex.Message}";
-            if (!string.IsNullOrEmpty(ex.Response))
-            {
-                errorMessage += $" Details: {ex.Response}";
-            }
-
+            errorMessage = ApiErrors.Describe(ex);
             Logger.LogError(ex, "Error creating new painting");
         }
         catch (Exception ex)
         {
-            errorMessage = $"An unexpected error occurred: {ex.Message}";
+            errorMessage = "The painting was not added. Check your connection and try again.";
             Logger.LogError(ex, "Unexpected error creating new painting");
         }
         finally

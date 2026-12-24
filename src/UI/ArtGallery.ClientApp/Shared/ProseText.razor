@@ -1,0 +1,16 @@
+@namespace ArtGallery.ClientApp.Shared
+
+@* Text from the database, one paragraph per line. It is rendered as text, never as HTML. *@
+<div class="prose">
+    @foreach (var paragraph in SplitParagraphs(Text))
+    {
+        <p>@paragraph</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string? Text { get; set; }
+
+    public static string[] SplitParagraphs(string? text) =>
+        text?.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+}

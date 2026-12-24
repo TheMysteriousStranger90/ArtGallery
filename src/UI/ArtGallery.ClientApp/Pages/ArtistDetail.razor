@@ -132,7 +132,7 @@
                             <div class="biography-section mt-4">
                                 <h3 class="section-title">Biography</h3>
                                 <div class="description-content">
-                                    @((MarkupString)FormatDescription(artist.Biography.Content))
+                                    <ProseText Text="@artist.Biography.Content"/>
                                 </div>
                             </div>
                         }
@@ -208,7 +208,7 @@
                             <div class="references-section mt-5 pt-3 border-top">
                                 <h3 class="section-title">References & Further Reading</h3>
                                 <div class="description-content">
-                                    @((MarkupString)FormatDescription(artist.Biography.References))
+                                    <ProseText Text="@artist.Biography.References"/>
                                 </div>
                             </div>
                         }
@@ -368,15 +368,6 @@
     private void SwitchMainImage(string imageUrl)
     {
         currentMainImage = imageUrl;
-    }
-
-    private string FormatDescription(string description)
-    {
-        if (string.IsNullOrEmpty(description))
-            return string.Empty;
-
-        return string.Join("", description.Split("\n", StringSplitOptions.RemoveEmptyEntries)
-            .Select(p => $"<p>{p}</p>"));
     }
 
     private async Task CheckIfInFavorites()

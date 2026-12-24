@@ -1,0 +1,99 @@
+@namespace ArtGallery.ClientApp.Shared
+@using ArtGallery.ClientApp.ViewModels
+@inject ILogger<ImageUpload> Logger
+
+<div class="image-upload" role="group" aria-label="Image">
+    @if (Selection.PreviewUrl is { } previewUrl)
+    {
+        <img class="image-upload-preview" src="@previewUrl" alt="@Alt"/>
+    }
+    else
+    {
+        <div class="image-upload-empty">
+            <i class="bi bi-image" aria-hidden="true"></i>
+            <span>No image</span>
+        </div>
+    }
+
+    <p class="image-upload-state" role="status">@StateText</p>
+
+    <div class="image-upload-actions">
+        <label class="button button-quiet">
+            @(Selection.PreviewUrl is null ? "Choose image" : "Replace image")
+            @* A new key gives a fresh input, so the same file can be picked again after Undo. *@
+            <InputFile @key="_inputVersion" OnChange="OnFileChangedAsync" class="visually-hidden"
+                       accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="image-upload-hint"/>
+        </label>
+        @if (Selection is { KeepExisting: true, CurrentUrl: not null })
+        {
+            <button type="button" class="button button-quiet" @onclick="Remove">Remove image</button>
+        }
+        @if (Selection.HasChanges)
+        {
+            <button type="button" class="button button-quiet" @onclick="Undo">
+                @(Selection.CurrentUrl is null ? "Clear" : "Keep current image")
+            </button>
+        }
+    </div>
+
+    <p id="image-upload-hint" class="hint">JPEG, PNG, WebP or GIF, up to @MaxMegabytes MB.</p>
+    @if (_error is not null)
+    {
+        <p class="field-error" role="alert">@_error</p>
+    }
+</div>
+
+@code {
+    private int _inputVersion;
+    private string? _error;
+
+    [Parameter, EditorRequired] public ImageSelection Selection { get; set; } = new();
+    [Parameter, EditorRequired] public string Alt { get; set; } = "";
+    [Parameter] public int MaxMegabytes { get; set; } = 5;
+
+    private string StateText => Selection switch
+    {
+        { NewImage: { } image } => $"New image: {image.FileName}",
+        { HasChanges: true } => "The image will be removed when you save.",
+        { CurrentUrl: not null } => "The current image stays unless you replace it.",
+        _ => ""
+    };
+
+    private async Task OnFileChangedAsync(InputFileChangeEventArgs e)
+    {
+        var maxBytes = MaxMegabytes * 1024L * 1024L;
+
+        // A rejected file changes nothing: the current choice stays.
+        _error = ImageSelection.Validate(e.File.ContentType, e.File.Size, maxBytes);
+        if (_error is null)
+        {
+            try
+            {
+                var content = new byte[e.File.Size];
+                await using var stream = e.File.OpenReadStream(maxBytes);
+                await stream.ReadExactlyAsync(content);
+                Selection.Select(new SelectedImage(e.File.Name, e.File.ContentType, content));
+            }
+            catch (Exception ex) when (ex is IOException or JSException)
+            {
+                Logger.LogWarning(ex, "Could not read the selected image");
+                _error = "This file could not be read. Choose it again.";
+            }
+        }
+
+        _inputVersion++;
+    }
+
+    private void Remove()
+    {
+        Selection.Remove();
+        _error = null;
+    }
+
+    private void Undo()
+    {
+        Selection.Undo();
+        _error = null;
+        _inputVersion++;
+    }
+}

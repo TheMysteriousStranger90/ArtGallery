@@ -1,0 +1,122 @@
+/* Used across pages. Styles of a single component live next to it in *.razor.css. */
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--on-accent);
+    font: 600 var(--text-base) / 1.25 var(--font-ui);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button:hover {
+    border-color: var(--accent-hover);
+    background: var(--accent-hover);
+    color: var(--on-accent);
+}
+
+.button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.button-quiet {
+    border-color: var(--line-strong);
+    background: none;
+    color: var(--fg);
+}
+
+.button-quiet:hover {
+    border-color: var(--fg);
+    background: none;
+    color: var(--fg);
+}
+
+.button-danger,
+.button-danger:hover {
+    border-color: var(--danger-fill);
+    background: var(--danger-fill);
+    color: #FFFFFF;
+}
+
+.button-danger:hover {
+    background: color-mix(in srgb, var(--danger-fill) 88%, white);
+}
+
+/* A raised block for a group of related content */
+.panel {
+    padding: var(--space-6);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.panel-title {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-lg);
+}
+
+/* Descriptions and biographies */
+.prose {
+    max-width: 66ch;
+    font-family: var(--font-title);
+    font-size: var(--text-md);
+    line-height: 1.65;
+}
+
+.prose p {
+    margin: 0 0 1em;
+    text-wrap: pretty;
+}
+
+.prose p:last-child {
+    margin-bottom: 0;
+}
+
+.hint {
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+}
+
+.field-error {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+/* Pages with nothing but a message: 404, no access, unexpected error */
+.notice {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    max-width: 40rem;
+    margin: var(--space-12) auto;
+}
+
+.notice h1,
+.notice p {
+    margin: 0;
+}
+
+.notice h1 {
+    font-size: var(--text-2xl);
+    font-weight: 300;
+    letter-spacing: -0.015em;
+}
+
+.notice p {
+    color: var(--fg-muted);
+    font-size: var(--text-md);
+}
+
+.notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+}
