@@ -60,6 +60,7 @@ public class PaintingsController : ControllerBase
         [FromQuery] Guid? artistId = null,
         [FromQuery] Guid? genreId = null,
         [FromQuery] Guid? museumId = null,
+        [FromQuery] Guid? tagId = null,
         [FromQuery] PaintType? paintType = null,
         [FromQuery] int? fromYear = null,
         [FromQuery] int? toYear = null,
@@ -68,9 +69,10 @@ public class PaintingsController : ControllerBase
     {
         _logger.LogInformation(
             "Getting paintings with filters: pageIndex={PageIndex}, pageSize={PageSize}, search={Search}, " +
-            "artistId={ArtistId}, genreId={GenreId}, museumId={MuseumId}, paintType={PaintType}, " +
-            "fromYear={FromYear}, toYear={ToYear}, sort={Sort}",
-            pageIndex, pageSize, search, artistId, genreId, museumId, paintType, fromYear, toYear, sort);
+            "artistId={ArtistId}, genreId={GenreId}, museumId={MuseumId}, tagId={TagId}, " +
+            "paintType={PaintType}, fromYear={FromYear}, toYear={ToYear}, sort={Sort}",
+            pageIndex, pageSize, search, artistId, genreId, museumId, tagId, paintType, fromYear, toYear,
+            sort);
 
         var query = new GetPaintingsListQuery
         {
@@ -80,6 +82,7 @@ public class PaintingsController : ControllerBase
             ArtistId = artistId,
             GenreId = genreId,
             MuseumId = museumId,
+            TagId = tagId,
             PaintType = paintType,
             FromYear = fromYear,
             ToYear = toYear,
@@ -87,7 +90,7 @@ public class PaintingsController : ControllerBase
         };
 
         var cacheKey =
-            $"{PaintingsCacheTag}:list:{pageIndex}:{pageSize}:{search}:{artistId}:{genreId}:{museumId}:{paintType}:{fromYear}:{toYear}:{sort}";
+            $"{PaintingsCacheTag}:list:{pageIndex}:{pageSize}:{search}:{artistId}:{genreId}:{museumId}:{tagId}:{paintType}:{fromYear}:{toYear}:{sort}";
 
         // HybridCache runs the factory once per key even under concurrent requests (stampede protection).
         var paintingResult = await _cache.GetOrCreateAsync(cacheKey,

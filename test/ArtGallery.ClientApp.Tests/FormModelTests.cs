@@ -118,6 +118,15 @@ public sealed class FormModelTests
         errors.Should().HaveCount(valid ? 0 : 1);
     }
 
+    [Fact]
+    public void PaintingFrom_WithTags_KeepsThemSelected()
+    {
+        var tag = Guid.NewGuid();
+        var painting = new PaintingDetailDto { Tags = [new PaintingTagDto { TagId = tag, Name = "Sea" }] };
+
+        PaintingFormModel.From(painting).TagIds.Should().Equal(tag);
+    }
+
     private static PaintingFormModel ValidPainting() => new()
     {
         Title = "Title",

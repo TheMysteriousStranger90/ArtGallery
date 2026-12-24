@@ -475,6 +475,23 @@ namespace ArtGallery.ClientApp.Services
         System.Threading.Tasks.Task<System.Collections.Generic.ICollection<ExhibitionDto>> UpcomingAsync(string api_version, System.Threading.CancellationToken cancellationToken);
 
         /// <summary>
+        /// Get all genres, ordered by name
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<GenreDto>> GenresAsync(string api_version);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get all genres, ordered by name
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<GenreDto>> GenresAsync(string api_version, System.Threading.CancellationToken cancellationToken);
+
+        /// <summary>
         /// Get all museums
         /// </summary>
         /// <param name="api_version">The requested API version</param>
@@ -590,7 +607,7 @@ namespace ArtGallery.ClientApp.Services
         /// <param name="api_version">The requested API version</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version);
+        System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, System.Guid? tagId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version);
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
@@ -599,7 +616,7 @@ namespace ArtGallery.ClientApp.Services
         /// <param name="api_version">The requested API version</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version, System.Threading.CancellationToken cancellationToken);
+        System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, System.Guid? tagId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version, System.Threading.CancellationToken cancellationToken);
 
         /// <summary>
         /// Create a new painting
@@ -3679,6 +3696,98 @@ namespace ArtGallery.ClientApp.Services
         }
 
         /// <summary>
+        /// Get all genres, ordered by name
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<System.Collections.Generic.ICollection<GenreDto>> GenresAsync(string api_version)
+        {
+            return GenresAsync(api_version, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get all genres, ordered by name
+        /// </summary>
+        /// <param name="api_version">The requested API version</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<GenreDto>> GenresAsync(string api_version, System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/Genres"
+                    urlBuilder_.Append("api/Genres");
+                    urlBuilder_.Append('?');
+                    if (api_version != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("api-version")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(api_version, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<System.Collections.Generic.ICollection<GenreDto>>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
         /// Get all museums
         /// </summary>
         /// <param name="api_version">The requested API version</param>
@@ -4337,9 +4446,9 @@ namespace ArtGallery.ClientApp.Services
         /// <param name="api_version">The requested API version</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version)
+        public virtual System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, System.Guid? tagId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version)
         {
-            return PaintingsGET2Async(pageIndex, pageSize, search, artistId, genreId, museumId, paintType, fromYear, toYear, sort, api_version, System.Threading.CancellationToken.None);
+            return PaintingsGET2Async(pageIndex, pageSize, search, artistId, genreId, museumId, tagId, paintType, fromYear, toYear, sort, api_version, System.Threading.CancellationToken.None);
         }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
@@ -4349,7 +4458,7 @@ namespace ArtGallery.ClientApp.Services
         /// <param name="api_version">The requested API version</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null> PaintingsGET2Async(int? pageIndex, int? pageSize, string search, System.Guid? artistId, System.Guid? genreId, System.Guid? museumId, System.Guid? tagId, PaintType? paintType, int? fromYear, int? toYear, string sort, string api_version, System.Threading.CancellationToken cancellationToken)
         {
             var client_ = _httpClient;
             var disposeClient_ = false;
@@ -4388,6 +4497,10 @@ namespace ArtGallery.ClientApp.Services
                     if (museumId != null)
                     {
                         urlBuilder_.Append(System.Uri.EscapeDataString("museumId")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(museumId, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    if (tagId != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("tagId")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(tagId, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
                     }
                     if (paintType != null)
                     {

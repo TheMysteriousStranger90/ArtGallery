@@ -1,11 +1,13 @@
 using ArtGallery.Application.DTOs;
 using ArtGallery.Application.Features.Tags.Commands;
 using ArtGallery.Application.Features.Tags.Queries;
+using ArtGallery.WebAPI.Caching;
 using ArtGallery.WebAPI.Errors;
 using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace ArtGallery.WebAPI.Controllers;
 
@@ -15,13 +17,15 @@ namespace ArtGallery.WebAPI.Controllers;
 [ApiVersion("1.0")]
 public class TagsController : ControllerBase
 {
+    private readonly HybridCache _cache;
     private readonly IMediator _mediator;
     private readonly ILogger<TagsController> _logger;
 
-    public TagsController(IMediator mediator, ILogger<TagsController> logger)
+    public TagsController(IMediator mediator, ILogger<TagsController> logger, HybridCache cache)
     {
         _mediator = mediator;
         _logger = logger;
+        _cache = cache;
     }
 
     /// <summary>Get all tags</summary>
@@ -86,7 +90,14 @@ public class TagsController : ControllerBase
         _logger.LogInformation("Updating tag with ID: {TagId}", id);
         var result = await _mediator.Send(command, cancellationToken);
 
-        return result.Success ? Ok(result.Tag) : ProblemResults.From(result);
+        if (!result.Success)
+        {
+            return ProblemResults.From(result);
+        }
+
+        // Paintings show the names of their tags.
+        await _cache.RemoveByTagAsync(CacheTags.Paintings, cancellationToken);
+        return Ok(result.Tag);
     }
 
     /// <summary>Delete a tag (Admin only)</summary>
@@ -101,6 +112,12 @@ public class TagsController : ControllerBase
         _logger.LogInformation("Deleting tag with ID: {TagId}", id);
         var result = await _mediator.Send(new DeleteTagCommand { Id = id }, cancellationToken);
 
-        return result.Success ? Ok(new { message = result.Message }) : ProblemResults.From(result);
+        if (!result.Success)
+        {
+            return ProblemResults.From(result);
+        }
+
+        await _cache.RemoveByTagAsync(CacheTags.Paintings, cancellationToken);
+        return Ok(new { message = result.Message });
     }
 }

@@ -3,8 +3,7 @@
 @using ArtGallery.ClientApp.Services.Interfaces
 @using ArtGallery.ClientApp.ViewModels
 @inject IExhibitionsService ExhibitionsService
-@inject IPaintingService PaintingService
-@inject IClient ApiClient
+@inject ICatalogService Catalog
 @inject NavigationManager Navigation
 @inject ToastService Toast
 @inject ILogger<ExhibitionForm> Logger
@@ -78,7 +77,7 @@ else
 @code {
     private ExhibitionFormModel _model = new();
     private List<PaintingDto> _paintings = [];
-    private List<MuseumBriefDto> _museums = [];
+    private IReadOnlyList<MuseumBriefDto> _museums = [];
     private bool _isReady;
     private bool _isSaving;
     private bool _failed;
@@ -102,11 +101,11 @@ else
         _failed = false;
         try
         {
-            var paintings = PaintingService.GetPaintingsAsync(1, 50);
-            var museums = ApiClient.MuseumsAllAsync(Constants.Const.DefaultApiVersion);
+            var paintings = Catalog.GetPaintingsAsync();
+            var museums = Catalog.GetMuseumsAsync();
             await Task.WhenAll(paintings, museums);
 
-            // Paintings already in the exhibition come first and are always listed.
+            // Paintings already in the exhibition come first.
             var shown = Exhibition?.Paintings.Select(painting => new PaintingDto
             {
                 Id = painting.PaintingId,
@@ -114,8 +113,8 @@ else
                 ImageUrl = painting.ImageUrl,
                 Artist = new ArtistBriefDto { FullName = painting.ArtistName }
             }) ?? [];
-            _paintings = shown.Concat((await paintings).Data).DistinctBy(painting => painting.Id).ToList();
-            _museums = (await museums).OrderBy(museum => museum.Name).ToList();
+            _paintings = shown.Concat(await paintings).DistinctBy(painting => painting.Id).ToList();
+            _museums = await museums;
             _isReady = true;
         }
         catch (Exception ex)

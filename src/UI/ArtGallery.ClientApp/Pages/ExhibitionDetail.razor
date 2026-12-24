@@ -3,7 +3,7 @@
 @using ArtGallery.ClientApp.Services.Interfaces
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IExhibitionsService ExhibitionsService
-@inject IPaintingService PaintingService
+@inject ICatalogService Catalog
 @inject NavigationManager Navigation
 @inject AuthenticationStateProvider Authentication
 @inject ConfirmService Confirm
@@ -105,7 +105,7 @@ else
 
 @code {
     private ExhibitionDetailDto? _exhibition;
-    private List<PaintingDto> _paintings = [];
+    private IReadOnlyList<PaintingDto> _paintings = [];
     private Guid? _selectedPaintingId;
     private bool _isAdministrator;
     private bool _isSaving;
@@ -167,7 +167,7 @@ else
     {
         try
         {
-            _paintings = (await PaintingService.GetPaintingsAsync(1, 50)).Data.ToList();
+            _paintings = await Catalog.GetPaintingsAsync();
         }
         catch (Exception ex)
         {

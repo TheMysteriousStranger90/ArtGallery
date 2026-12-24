@@ -3,7 +3,7 @@
 @using ArtGallery.ClientApp.Services.Interfaces
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IPaintingService PaintingService
-@inject IArtistService ArtistService
+@inject ICatalogService Catalog
 @inject NavigationManager Navigation
 @inject ILogger<Gallery> Logger
 
@@ -48,6 +48,16 @@
         </select>
     </label>
     <label class="field">
+        Tag
+        <select class="control" @bind:get="TagId" @bind:set="@(id => Apply("tag", id))">
+            <option value="">All tags</option>
+            @foreach (var tag in _tags)
+            {
+                <option value="@tag.Id">@tag.Name</option>
+            }
+        </select>
+    </label>
+    <label class="field">
         From year
         <input type="number" class="control" min="1" max="9999" inputmode="numeric"
                @bind:get="FromYear" @bind:set="@(year => Apply("from", year))"/>
@@ -72,7 +82,7 @@
 
 @if (_failed)
 {
-    <LoadFailed What="The paintings" OnRetry="LoadAsync"/>
+    <LoadFailed What="The paintings" OnRetry="RetryAsync"/>
 }
 else if (_paintings is null)
 {
@@ -112,14 +122,16 @@ else
     private bool _failed;
     private int _loadVersion;
 
-    private List<ArtistDto> _artists = [];
-    private List<GenreDto> _genres = [];
-    private List<MuseumBriefDto> _museums = [];
+    private IReadOnlyList<ArtistDto> _artists = [];
+    private IReadOnlyList<GenreDto> _genres = [];
+    private IReadOnlyList<MuseumBriefDto> _museums = [];
+    private IReadOnlyList<TagDto> _tags = [];
 
     [SupplyParameterFromQuery(Name = "q")] private string? Search { get; set; }
     [SupplyParameterFromQuery(Name = "artist")] private Guid? ArtistId { get; set; }
     [SupplyParameterFromQuery(Name = "genre")] private Guid? GenreId { get; set; }
     [SupplyParameterFromQuery(Name = "museum")] private Guid? MuseumId { get; set; }
+    [SupplyParameterFromQuery(Name = "tag")] private Guid? TagId { get; set; }
     [SupplyParameterFromQuery(Name = "from")] private int? FromYear { get; set; }
     [SupplyParameterFromQuery(Name = "to")] private int? ToYear { get; set; }
     [SupplyParameterFromQuery(Name = "sort")] private string? Sort { get; set; }
@@ -128,7 +140,7 @@ else
     private int CurrentPage => Math.Max(1, PageNumber ?? 1);
 
     private bool HasFilters => !string.IsNullOrEmpty(Search) || ArtistId.HasValue || GenreId.HasValue
-                               || MuseumId.HasValue || FromYear.HasValue || ToYear.HasValue;
+                               || MuseumId.HasValue || TagId.HasValue || FromYear.HasValue || ToYear.HasValue;
 
     protected override Task OnInitializedAsync() => LoadFilterOptionsAsync();
 
@@ -144,7 +156,7 @@ else
         try
         {
             var page = await PaintingService.GetPaintingsAsync(CurrentPage, PageSize, Search ?? "", ArtistId, GenreId,
-                MuseumId, paintType: null, FromYear, ToYear, Sort ?? DefaultSort);
+                MuseumId, TagId, paintType: null, FromYear, ToYear, Sort ?? DefaultSort);
 
             // A slower answer to an earlier question must not replace a newer one.
             if (version != _loadVersion)
@@ -176,17 +188,23 @@ else
         }
     }
 
+    // The filter options failed together with the list, so both are loaded again.
+    private Task RetryAsync() => Task.WhenAll(LoadFilterOptionsAsync(), LoadAsync());
+
     private async Task LoadFilterOptionsAsync()
     {
         try
         {
-            var artists = ArtistService.GetArtistsAsync(1, 50);
-            var paintings = PaintingService.GetPaintingsAsync(1, 50);
-            _artists = (await artists).Data.ToList();
-            _genres = (await paintings).Data.Select(p => p.Genre).OfType<GenreDto>()
-                .DistinctBy(genre => genre.Id).OrderBy(genre => genre.Name).ToList();
-            _museums = (await paintings).Data.Select(p => p.Museum).OfType<MuseumBriefDto>()
-                .DistinctBy(museum => museum.Id).OrderBy(museum => museum.Name).ToList();
+            var artists = Catalog.GetArtistsAsync();
+            var genres = Catalog.GetGenresAsync();
+            var museums = Catalog.GetMuseumsAsync();
+            var tags = Catalog.GetTagsAsync();
+            await Task.WhenAll(artists, genres, museums, tags);
+
+            _artists = await artists;
+            _genres = await genres;
+            _museums = await museums;
+            _tags = await tags;
         }
         catch (Exception ex)
         {

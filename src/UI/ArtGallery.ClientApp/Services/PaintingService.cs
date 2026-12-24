@@ -18,14 +18,14 @@ public class PaintingService : IPaintingService
     public async Task<Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null>
         GetPaintingsAsync(
             int pageIndex = 1, int pageSize = 9, string search = "", Guid? artistId = null, Guid? genreId = null,
-            Guid? museumId = null, PaintType? paintType = null, int? fromYear = null, int? toYear = null,
-            string sort = "title", string apiVersion = Const.DefaultApiVersion)
+            Guid? museumId = null, Guid? tagId = null, PaintType? paintType = null, int? fromYear = null,
+            int? toYear = null, string sort = "title", string apiVersion = Const.DefaultApiVersion)
     {
         _logger.LogInformation(
             "Fetching paintings with params: pageIndex={PageIndex}, pageSize={PageSize}, search={Search}, sort={Sort}",
             pageIndex, pageSize, search, sort);
         return await _client.PaintingsGET2Async(pageIndex, pageSize, search, artistId, genreId, museumId,
-            paintType, fromYear, toYear, sort, apiVersion);
+            tagId, paintType, fromYear, toYear, sort, apiVersion);
     }
 
     public async Task<PaintingDetailDto?> GetPaintingAsync(Guid id, string apiVersion = Const.DefaultApiVersion)

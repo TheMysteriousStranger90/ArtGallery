@@ -111,7 +111,7 @@ public class UpdatePaintingCommandHandler : IRequestHandler<UpdatePaintingComman
                 await _unitOfWork.Repository<PaintingTag>().RemoveAsync(tag, cancellationToken);
             }
 
-            foreach (var tagId in request.TagIds)
+            foreach (var tagId in request.TagIds.Distinct())
             {
                 var paintingTag = new PaintingTag { PaintingId = painting.Id, TagId = tagId };
                 await _unitOfWork.Repository<PaintingTag>().AddAsync(paintingTag, cancellationToken);

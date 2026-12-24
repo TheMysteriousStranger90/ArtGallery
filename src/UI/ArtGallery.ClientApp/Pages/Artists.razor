@@ -38,7 +38,7 @@
 
 @if (_failed)
 {
-    <LoadFailed What="The artists" OnRetry="LoadAsync"/>
+    <LoadFailed What="The artists" OnRetry="RetryAsync"/>
 }
 else if (_artists is null)
 {
@@ -87,7 +87,12 @@ else
     private int CurrentPage => Math.Max(1, PageNumber ?? 1);
     private bool HasFilters => !string.IsNullOrEmpty(Search) || !string.IsNullOrEmpty(Nationality);
 
-    protected override async Task OnInitializedAsync() =>
+    protected override Task OnInitializedAsync() => LoadNationalitiesAsync();
+
+    // The filter options failed together with the list, so both are loaded again.
+    private Task RetryAsync() => Task.WhenAll(LoadNationalitiesAsync(), LoadAsync());
+
+    private async Task LoadNationalitiesAsync() =>
         _nationalities = (await ArtistService.GetNationalitiesAsync()).Order().ToList();
 
     // The address holds the whole state of the list: every change navigates, and every navigation loads.

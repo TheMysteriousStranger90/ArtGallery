@@ -62,6 +62,20 @@ public sealed class PaintingServiceTests
         handler.Fields.Should().NotContainKeys("Image", "Dimensions", "GenreId", "MuseumId");
     }
 
+    [Fact]
+    public async Task UpdatePaintingAsync_WithTags_SendsEveryTag()
+    {
+        using var handler = new RecordingHandler(HttpStatusCode.OK);
+        using var http = new HttpClient(handler);
+        var id = Guid.NewGuid();
+        Guid[] tags = [Guid.NewGuid(), Guid.NewGuid()];
+
+        await CreateService(http).UpdatePaintingAsync(id, id, "Title", "Description", 1900, "Oil", dimensions: null,
+            image: null, keepExistingImage: true, PaintType._0, Guid.NewGuid(), genreId: null, museumId: null, tags);
+
+        handler.Fields["TagIds"].Should().Equal(tags.Select(tag => tag.ToString()));
+    }
+
     private static PaintingService CreateService(HttpClient http) =>
         new(new Client("https://api.test/", http), NullLogger<PaintingService>.Instance);
 }

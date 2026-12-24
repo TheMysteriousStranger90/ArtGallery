@@ -309,6 +309,23 @@
     font-size: 0.9375rem;
 }
 
+/* The whole chip is the link */
+.chips a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    margin-inline: calc(-1 * var(--space-3));
+    padding-inline: var(--space-3);
+    border-radius: var(--radius);
+    color: var(--fg);
+    text-decoration: none;
+}
+
+.chips a:hover {
+    background: var(--surface-raised);
+    text-decoration: underline;
+}
+
 .chips button {
     width: 2rem;
     height: 2rem;
@@ -364,7 +381,8 @@
     gap: var(--space-3);
 }
 
-.field label {
+.field label,
+.field-label {
     color: var(--fg);
     font-weight: 500;
 }

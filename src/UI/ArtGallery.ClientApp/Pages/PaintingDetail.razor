@@ -71,7 +71,7 @@ else
                 <ul class="chips" aria-label="Tags">
                     @foreach (var tag in tags)
                     {
-                        <li>@tag.Name</li>
+                        <li><a href="@($"/gallery?tag={tag.TagId}")">@tag.Name</a></li>
                     }
                 </ul>
             }

@@ -11,6 +11,7 @@ public interface IPaintingService
         Guid? artistId = null,
         Guid? genreId = null,
         Guid? museumId = null,
+        Guid? tagId = null,
         PaintType? paintType = null,
         int? fromYear = null,
         int? toYear = null,

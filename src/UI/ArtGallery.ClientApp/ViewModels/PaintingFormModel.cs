@@ -34,6 +34,8 @@ public sealed class PaintingFormModel : IValidatableObject
 
     public Guid? MuseumId { get; set; }
 
+    public HashSet<Guid> TagIds { get; init; } = [];
+
     public static PaintingFormModel From(PaintingDetailDto painting) => new()
     {
         Title = painting.Title,
@@ -44,7 +46,8 @@ public sealed class PaintingFormModel : IValidatableObject
         PaintType = painting.PaintType,
         ArtistId = painting.Artist?.Id,
         GenreId = painting.Genre?.Id,
-        MuseumId = painting.Museum?.Id
+        MuseumId = painting.Museum?.Id,
+        TagIds = painting.Tags.Select(tag => tag.TagId).ToHashSet()
     };
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

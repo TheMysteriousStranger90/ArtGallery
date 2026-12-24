@@ -3,8 +3,7 @@
 @using ArtGallery.ClientApp.Services.Interfaces
 @using ArtGallery.ClientApp.ViewModels
 @inject IPaintingService PaintingService
-@inject IArtistService ArtistService
-@inject IClient ApiClient
+@inject ICatalogService Catalog
 @inject NavigationManager Navigation
 @inject ToastService Toast
 @inject ILogger<PaintingForm> Logger
@@ -91,6 +90,10 @@ else
                     }
                 </InputSelect>
             </div>
+            <div class="field field-wide">
+                <span class="field-label">Tags <span class="optional">(optional)</span></span>
+                <TagPicker Tags="_tags" Selected="_model.TagIds"/>
+            </div>
         </div>
 
         <section class="panel form-image">
@@ -116,6 +119,7 @@ else
     private List<Option> _artists = [];
     private List<Option> _genres = [];
     private List<Option> _museums = [];
+    private IReadOnlyList<TagDto> _tags = [];
 
     /// <summary>The painting to edit, or null to add a new one.</summary>
     [Parameter] public PaintingDetailDto? Painting { get; set; }
@@ -136,18 +140,17 @@ else
         _failed = false;
         try
         {
-            var artists = ArtistService.GetArtistsAsync(1, 50);
-            var paintings = PaintingService.GetPaintingsAsync(1, 50);
-            var museums = ApiClient.MuseumsAllAsync(Constants.Const.DefaultApiVersion);
-            await Task.WhenAll(artists, paintings, museums);
+            var artists = Catalog.GetArtistsAsync();
+            var genres = Catalog.GetGenresAsync();
+            var museums = Catalog.GetMuseumsAsync();
+            var tags = Catalog.GetTagsAsync();
+            await Task.WhenAll(artists, genres, museums, tags);
 
-            // The current values are always offered, so saving never drops them.
-            _artists = Options((await artists).Data.Select(a => new Option(a.Id, a.FullName))
-                .Append(Painting?.Artist is { } artist ? new Option(artist.Id, artist.FullName) : null));
-            _genres = Options((await paintings).Data.Select(p => p.Genre).Append(Painting?.Genre)
-                .Select(genre => genre is null ? null : new Option(genre.Id, genre.Name)));
-            _museums = Options((await museums).Append(Painting?.Museum)
-                .Select(museum => museum is null ? null : new Option(museum.Id, museum.Name)));
+            _artists = (await artists).Select(artist => new Option(artist.Id, artist.FullName))
+                .OrderBy(artist => artist.Name).ToList();
+            _genres = (await genres).Select(genre => new Option(genre.Id, genre.Name)).ToList();
+            _museums = (await museums).Select(museum => new Option(museum.Id, museum.Name)).ToList();
+            _tags = await tags;
             _isReady = true;
         }
         catch (Exception ex)
@@ -156,9 +159,6 @@ else
             _failed = true;
         }
     }
-
-    private static List<Option> Options(IEnumerable<Option?> options) =>
-        options.OfType<Option>().DistinctBy(option => option.Id).OrderBy(option => option.Name).ToList();
 
     private async Task SaveAsync()
     {
@@ -187,12 +187,12 @@ else
 
     private async Task<Guid> CreateAsync() => (await PaintingService.CreatePaintingAsync(_model.Title!,
         _model.Description!, _model.CreationYear!.Value, _model.Medium!, _model.Dimensions, _image.ToFileParameter(),
-        _model.PaintType!.Value, _model.ArtistId!.Value, _model.GenreId, _model.MuseumId, tagIds: [])).Id;
+        _model.PaintType!.Value, _model.ArtistId!.Value, _model.GenreId, _model.MuseumId, _model.TagIds)).Id;
 
     private async Task<Guid> UpdateAsync(PaintingDetailDto painting) => (await PaintingService.UpdatePaintingAsync(
         painting.Id, painting.Id, _model.Title!, _model.Description!, _model.CreationYear!.Value, _model.Medium!,
         _model.Dimensions, _image.ToFileParameter(), _image.KeepExisting, _model.PaintType!.Value,
-        _model.ArtistId!.Value, _model.GenreId, _model.MuseumId, painting.Tags.Select(tag => tag.TagId))).Id;
+        _model.ArtistId!.Value, _model.GenreId, _model.MuseumId, _model.TagIds)).Id;
 
     private sealed record Option(Guid Id, string Name);
 }

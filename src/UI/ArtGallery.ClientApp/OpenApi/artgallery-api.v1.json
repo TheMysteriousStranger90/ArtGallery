@@ -1577,6 +1577,40 @@
         }
       }
     },
+    "/api/Genres": {
+      "get": {
+        "tags": [
+          "Genres"
+        ],
+        "summary": "Get all genres, ordered by name",
+        "parameters": [
+          {
+            "name": "api-version",
+            "in": "query",
+            "description": "The requested API version",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArtGallery.Application.DTOs.GenreDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Museums": {
       "get": {
         "tags": [
@@ -1932,6 +1966,14 @@
           },
           {
             "name": "museumId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "tagId",
             "in": "query",
             "schema": {
               "type": "string",
@@ -4560,6 +4602,9 @@
     },
     {
       "name": "Exhibitions"
+    },
+    {
+      "name": "Genres"
     },
     {
       "name": "Museums"

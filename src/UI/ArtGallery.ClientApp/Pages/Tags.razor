@@ -46,7 +46,7 @@ else
                 }
                 else
                 {
-                    <span>@tag.Name</span>
+                    <a href="@($"/gallery?tag={tag.Id}")">@tag.Name</a>
                     <AuthorizeView Roles="Administrator">
                         <div>
                             <button type="button" class="icon-button" title="Rename" aria-label="@($"Rename {tag.Name}")"

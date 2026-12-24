@@ -30,6 +30,7 @@ public class GetPaintingsListQueryHandler : IRequestHandler<GetPaintingsListQuer
             ArtistId = request.ArtistId,
             GenreId = request.GenreId,
             MuseumId = request.MuseumId,
+            TagId = request.TagId,
             PaintType = request.PaintType,
             FromYear = request.FromYear,
             ToYear = request.ToYear,
