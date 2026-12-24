@@ -29,7 +29,7 @@ else
 
     <dl class="facts">
         <div><dt>Username</dt><dd>@_user.UserName</dd></div>
-        <div><dt>Member since</dt><dd>@_user.Created.ToString("MMMM d, yyyy")</dd></div>
+        <div><dt>Member since</dt><dd>@_user.Created.ToLocalTime().ToString("MMMM d, yyyy")</dd></div>
         <div>
             <dt>Favorite paintings</dt>
             <dd><a href="/favorite-paintings">@_user.FavoritePaintingsCount</a></dd>

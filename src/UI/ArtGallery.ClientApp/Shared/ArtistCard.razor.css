@@ -3,6 +3,7 @@
     aspect-ratio: 4 / 5;
     background: var(--surface);
     box-shadow: var(--shadow-picture);
+    text-decoration: none;
 }
 
 .artist-portrait ::deep img {

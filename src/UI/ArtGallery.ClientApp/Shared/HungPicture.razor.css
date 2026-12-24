@@ -14,6 +14,7 @@
     aspect-ratio: var(--ratio, 1.2);
     background: var(--surface);
     box-shadow: var(--shadow-picture);
+    text-decoration: none;
 }
 
 .hung-image ::deep img {

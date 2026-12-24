@@ -70,6 +70,89 @@ public sealed class UsersAndAccountTests(ArtGalleryApiFactory factory)
     }
 
     [Fact]
+    public async Task UpdateUser_WithEmailOfAnotherAccount_ReturnsConflictAndLeavesBothAccountsUsable()
+    {
+        using var admin = await CreateAdminClientAsync();
+        using var client = CreateClientWithOwnIp();
+        var email = UniqueEmail();
+        using var registered = await client.PostAsJsonAsync("/api/account/register", RegistrationBody(email));
+        var user = await FindUserAsync(admin, email);
+        object Body(string newEmail) => new
+        {
+            firstName = "Renamed",
+            lastName = "Person",
+            email = newEmail,
+            userName = user.GetProperty("userName").GetString()
+        };
+        var url = $"/api/users/{user.GetProperty("id").GetString()}";
+
+        using var taken = await admin.PutAsJsonAsync(url, Body(TestUser.RegularUser.Email.ToUpperInvariant()));
+        using var own = await admin.PutAsJsonAsync(url, Body(email));
+        using var signIn = await client.PostAsJsonAsync("/api/account/authenticate",
+            new { email = TestUser.RegularUser.Email, password = TestUser.RegularUser.Password });
+
+        await taken.ShouldBeProblemAsync(HttpStatusCode.Conflict, "users.email-taken");
+        own.StatusCode.Should().Be(HttpStatusCode.OK);
+        signIn.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task GetUser_AfterSigningIn_ReturnsTheTimesAsUtc()
+    {
+        using var admin = await CreateAdminClientAsync();
+        using var client = CreateClientWithOwnIp();
+        var email = UniqueEmail();
+        using var registered = await client.PostAsJsonAsync("/api/account/register", RegistrationBody(email));
+        var id = (await FindUserAsync(admin, email)).GetProperty("id").GetString();
+
+        var user = await admin.GetFromJsonAsync<JsonElement>($"/api/users/{id}");
+
+        user.GetProperty("lastActive").GetString().Should().EndWith("Z");
+        user.GetProperty("created").GetString().Should().EndWith("Z");
+    }
+
+    [Theory]
+    [InlineData("Administrator")]
+    [InlineData("administrator")]
+    public async Task RemoveRole_OfTheLastAdministrator_ReturnsConflictAndKeepsTheRole(string roleName)
+    {
+        using var admin = await CreateAdminClientAsync();
+        var id = (await FindUserAsync(admin, TestUser.Administrator.Email)).GetProperty("id").GetString();
+
+        using var response = await admin.DeleteAsync($"/api/users/{id}/roles/{roleName}");
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "users.last-administrator");
+        Roles(await FindUserAsync(admin, TestUser.Administrator.Email)).Should().Contain("Administrator");
+    }
+
+    [Fact]
+    public async Task RemoveRole_WhenAnotherAdministratorRemains_RemovesIt()
+    {
+        using var admin = await CreateAdminClientAsync();
+        using var client = CreateClientWithOwnIp();
+        var email = UniqueEmail();
+        using var registered = await client.PostAsJsonAsync("/api/account/register", RegistrationBody(email));
+        var id = (await FindUserAsync(admin, email)).GetProperty("id").GetString();
+        using var assigned = await admin.PostAsJsonAsync($"/api/users/{id}/roles", new { roleName = "Administrator" });
+
+        using var response = await admin.DeleteAsync($"/api/users/{id}/roles/Administrator");
+
+        assigned.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Roles(await FindUserAsync(admin, email)).Should().Equal("User");
+    }
+
+    private static List<string?> Roles(JsonElement user) =>
+        user.GetProperty("roles").EnumerateArray().Select(role => role.GetString()).ToList();
+
+    private static async Task<JsonElement> FindUserAsync(HttpClient admin, string email)
+    {
+        var users = await admin.GetFromJsonAsync<JsonElement>("/api/users");
+        return users.EnumerateArray().Single(user =>
+            string.Equals(user.GetProperty("email").GetString(), email, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task AssignRole_WithUnknownRole_ReturnsNotFoundProblem()
     {
         using var client = await CreateAdminClientAsync();

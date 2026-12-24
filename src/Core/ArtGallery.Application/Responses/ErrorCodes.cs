@@ -18,4 +18,5 @@ public static class ErrorCodes
     public const string EmailTaken = "users.email-taken";
     public const string RegistrationFailed = "users.registration-failed";
     public const string RoleNotAssigned = "users.role-not-assigned";
+    public const string LastAdministrator = "users.last-administrator";
 }

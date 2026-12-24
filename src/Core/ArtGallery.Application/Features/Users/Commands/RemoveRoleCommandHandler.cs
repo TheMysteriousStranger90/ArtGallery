@@ -7,6 +7,8 @@ namespace ArtGallery.Application.Features.Users.Commands;
 
 public class RemoveRoleCommandHandler : IRequestHandler<RemoveRoleCommand, RemoveRoleCommandResponse>
 {
+    private const string AdministratorRole = "Administrator";
+
     private readonly IUserManagerService _userManagerService;
     private readonly ILogger<RemoveRoleCommandHandler> _logger;
 
@@ -41,6 +43,14 @@ public class RemoveRoleCommandHandler : IRequestHandler<RemoveRoleCommand, Remov
         {
             return response.NotFound($"The user does not have the role '{request.RoleName}'.",
                 ErrorCodes.RoleNotAssigned);
+        }
+
+        // Only an administrator can assign roles: without one, nobody could manage the gallery any more.
+        if (string.Equals(request.RoleName, AdministratorRole, StringComparison.OrdinalIgnoreCase)
+            && (await userManager.GetUsersInRoleAsync(AdministratorRole)).Count == 1)
+        {
+            return response.Conflict(ErrorCodes.LastAdministrator,
+                "This is the only administrator. Make someone else an administrator first.");
         }
 
         var removed = await userManager.RemoveFromRoleAsync(user, request.RoleName!);

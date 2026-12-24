@@ -37,12 +37,18 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Updat
             return response.NotFound($"User with ID '{request.Id}' not found.");
         }
 
+        var emailOwner = await _userManagerService.UserManager.FindByEmailAsync(request.Email!);
+        if (emailOwner != null && emailOwner.Id != user.Id)
+        {
+            return response.Conflict(ErrorCodes.EmailTaken, "Another account already uses this email.");
+        }
+
         user.FirstName = request.FirstName!;
         user.LastName = request.LastName!;
         user.Email = request.Email!;
         user.UserName = request.UserName!;
 
-        // Identity rejects, for example, a user name or email that another account already uses.
+        // Identity rejects, for example, a user name that another account already uses.
         var updated = await _userManagerService.UserManager.UpdateAsync(user);
         if (!updated.Succeeded)
         {

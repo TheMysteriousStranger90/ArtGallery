@@ -39,7 +39,7 @@ else
                     <td><a href="@($"/admin/users/{user.Id}")">@user.FullName</a></td>
                     <td>@user.Email</td>
                     <td>@string.Join(", ", user.Roles)</td>
-                    <td>@(user.LastActive?.ToString("MMMM d, yyyy") ?? "Never")</td>
+                    <td>@(user.LastActive?.ToLocalTime().ToString("MMMM d, yyyy") ?? "Never")</td>
                     <td class="number">@(user.FavoritePaintingsCount + user.FavoriteArtistsCount)</td>
                     <td>
                         <a class="icon-button" href="@($"/admin/users/{user.Id}/edit")" title="Edit"
