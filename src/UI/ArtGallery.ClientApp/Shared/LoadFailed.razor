@@ -1,0 +1,14 @@
+@namespace ArtGallery.ClientApp.Shared
+
+<div class="load-failed" role="alert">
+    <h2>@What could not be loaded</h2>
+    <p>The gallery's server did not answer. Check your connection and try again.</p>
+    <button type="button" class="button button-quiet" @onclick="OnRetry">Try again</button>
+</div>
+
+@code {
+    /// <summary>What is missing, as the start of the sentence: "The paintings".</summary>
+    [Parameter, EditorRequired] public string What { get; set; } = "This page";
+
+    [Parameter, EditorRequired] public EventCallback OnRetry { get; set; }
+}

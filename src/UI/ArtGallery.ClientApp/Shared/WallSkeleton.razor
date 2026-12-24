@@ -1,0 +1,14 @@
+@namespace ArtGallery.ClientApp.Shared
+
+@* Stands in for a .wall while its pictures are on their way. *@
+<div class="wall skeleton" role="status">
+    <span class="visually-hidden">Loading…</span>
+    @foreach (var ratio in Ratios)
+    {
+        <div class="skeleton-picture" style="--ratio: @ratio"></div>
+    }
+</div>
+
+@code {
+    private static readonly string[] Ratios = ["1.5", "0.75", "1", "0.8", "1.7", "1.2"];
+}

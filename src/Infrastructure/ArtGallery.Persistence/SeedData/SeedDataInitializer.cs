@@ -479,7 +479,7 @@ public static class SeedDataInitializer
             {
                 Id = Guid.Parse("0c6aeae0-5c40-4085-8993-7d7b5db21220"),
                 PictureUrl =
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Leonardo_self.jpg/256px-Leonardo_self.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/b/ba/Leonardo_self.jpg",
                 IsMain = true,
                 PublicId = "artist_davinci",
                 ArtistId = daVinci.Id,
@@ -489,7 +489,7 @@ public static class SeedDataInitializer
             {
                 Id = Guid.Parse("0c6aeae0-5c40-4085-8993-7d7b5db21221"),
                 PictureUrl =
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Miguel_%C3%81ngel%2C_por_Daniele_da_Volterra_%28detalle%29.jpg/256px-Miguel_%C3%81ngel%2C_por_Daniele_da_Volterra_%28detalle%29.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Miguel_%C3%81ngel%2C_por_Daniele_da_Volterra_%28detalle%29.jpg/500px-Miguel_%C3%81ngel%2C_por_Daniele_da_Volterra_%28detalle%29.jpg",
                 IsMain = true,
                 PublicId = "artist_michelangelo",
                 ArtistId = michelangelo.Id,
@@ -499,7 +499,7 @@ public static class SeedDataInitializer
             {
                 Id = Guid.Parse("0c6aeae0-5c40-4085-8993-7d7b5db21222"),
                 PictureUrl =
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Sandro_Botticelli_083.jpg/256px-Sandro_Botticelli_083.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Sandro_Botticelli_083.jpg/500px-Sandro_Botticelli_083.jpg",
                 IsMain = true,
                 PublicId = "artist_botticelli",
                 ArtistId = botticelli.Id,
@@ -509,7 +509,7 @@ public static class SeedDataInitializer
             {
                 Id = Guid.Parse("0c6aeae0-5c40-4085-8993-7d7b5db21223"),
                 PictureUrl =
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Bild-Ottavio_Leoni%2C_Caravaggio.jpg/256px-Bild-Ottavio_Leoni%2C_Caravaggio.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Bild-Ottavio_Leoni%2C_Caravaggio.jpg/500px-Bild-Ottavio_Leoni%2C_Caravaggio.jpg",
                 IsMain = true,
                 PublicId = "artist_caravaggio",
                 ArtistId = caravaggio.Id,
@@ -668,7 +668,7 @@ public static class SeedDataInitializer
                 Medium = "Oil on poplar panel",
                 Dimensions = "77 cm × 53 cm (30 in × 21 in)",
                 ImageUrl =
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/687px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/1280px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg",
                 PaintType = PaintType.Oil,
                 ArtistId = daVinci.Id,
                 GenreId = portrait.Id,
@@ -685,7 +685,7 @@ public static class SeedDataInitializer
                 Medium = "Tempera and oil on gesso",
                 Dimensions = "460 cm × 880 cm (181 in × 346 in)",
                 ImageUrl =
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/%C3%9Altima_Cena_-_Da_Vinci_5.jpg/800px-%C3%9Altima_Cena_-_Da_Vinci_5.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/%C3%9Altima_Cena_-_Da_Vinci_5.jpg/1280px-%C3%9Altima_Cena_-_Da_Vinci_5.jpg",
                 PaintType = PaintType.Tempera,
                 ArtistId = daVinci.Id,
                 GenreId = religious.Id,
@@ -720,7 +720,7 @@ public static class SeedDataInitializer
                 Medium = "Fresco",
                 Dimensions = "1370 cm × 1200 cm (539 in × 472 in)",
                 ImageUrl =
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Last_Judgement_%28Michelangelo%29.jpg/600px-Last_Judgement_%28Michelangelo%29.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Last_Judgement_%28Michelangelo%29.jpg/1280px-Last_Judgement_%28Michelangelo%29.jpg",
                 PaintType = PaintType.Fresco,
                 ArtistId = michelangelo.Id,
                 GenreId = religious.Id,
@@ -739,7 +739,7 @@ public static class SeedDataInitializer
                 Medium = "Tempera on canvas",
                 Dimensions = "172.5 cm × 278.9 cm (67.9 in × 109.6 in)",
                 ImageUrl =
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg/800px-Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg/1280px-Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg",
                 PaintType = PaintType.Tempera,
                 ArtistId = botticelli.Id,
                 GenreId = mythological.Id,
@@ -756,7 +756,7 @@ public static class SeedDataInitializer
                 Medium = "Tempera on wood",
                 Dimensions = "202 cm × 314 cm (80 in × 124 in)",
                 ImageUrl =
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Botticelli-primavera.jpg/800px-Botticelli-primavera.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Botticelli-primavera.jpg/1280px-Botticelli-primavera.jpg",
                 PaintType = PaintType.Tempera,
                 ArtistId = botticelli.Id,
                 GenreId = mythological.Id,
@@ -775,7 +775,7 @@ public static class SeedDataInitializer
                 Medium = "Oil on canvas",
                 Dimensions = "322 cm × 340 cm (127 in × 134 in)",
                 ImageUrl =
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/The_Calling_of_Saint_Matthew-Caravaggo_%281599-1600%29.jpg/800px-The_Calling_of_Saint_Matthew-Caravaggo_%281599-1600%29.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/The_Calling_of_Saint_Matthew-Caravaggo_%281599-1600%29.jpg/1280px-The_Calling_of_Saint_Matthew-Caravaggo_%281599-1600%29.jpg",
                 PaintType = PaintType.Oil,
                 ArtistId = caravaggio.Id,
                 GenreId = religious.Id,

@@ -1,117 +1,102 @@
 using ArtGallery.ClientApp.Services.Interfaces;
+using Microsoft.AspNetCore.Components.Authorization;
 
 namespace ArtGallery.ClientApp.Services;
 
 /// <summary>
-/// Caches favorite IDs client-side so PaintingCard / ArtistCard components
-/// never need to call the API individually. Gallery/Artists pages populate
-/// this cache once per load; cards just read from it.
+/// The signed-in user's favorites, shared by every heart button on the page: the ids are loaded once,
+/// and a change in one place shows everywhere. Another user signing in or out starts from nothing.
 /// </summary>
-public class FavoritesStateService
+public sealed class FavoritesStateService : IDisposable
 {
     private readonly IPaintingService _paintingService;
     private readonly IArtistService _artistService;
-    private readonly ILogger<FavoritesStateService> _logger;
+    private readonly AuthenticationStateProvider _authentication;
 
-    private HashSet<Guid> _favoritePaintingIds = new();
-    private HashSet<Guid> _favoriteArtistIds = new();
+    private readonly Dictionary<FavoriteKind, HashSet<Guid>> _ids = [];
+    private readonly Dictionary<FavoriteKind, Task> _loading = [];
+    private int _userVersion;
 
-    private bool _paintingsLoaded;
-    private bool _artistsLoaded;
-
-    public event Action? OnChange;
-
-    public FavoritesStateService(
-        IPaintingService paintingService,
-        IArtistService artistService,
-        ILogger<FavoritesStateService> logger)
+    public FavoritesStateService(IPaintingService paintingService, IArtistService artistService,
+        AuthenticationStateProvider authentication)
     {
         _paintingService = paintingService;
         _artistService = artistService;
-        _logger = logger;
+        _authentication = authentication;
+        _authentication.AuthenticationStateChanged += OnAuthenticationStateChanged;
     }
 
-    public bool IsPaintingFavorite(Guid id) => _favoritePaintingIds.Contains(id);
-    public bool IsArtistFavorite(Guid id) => _favoriteArtistIds.Contains(id);
+    public event Action? OnChange;
 
-    public async Task LoadPaintingFavoritesAsync()
+    public bool Contains(FavoriteKind kind, Guid id) => _ids.TryGetValue(kind, out var ids) && ids.Contains(id);
+
+    /// <summary>Loads the favorites unless they are loaded or on their way.</summary>
+    public Task EnsureLoadedAsync(FavoriteKind kind)
     {
-        if (_paintingsLoaded)
-        { return; }
-
-        try
+        if (_ids.ContainsKey(kind))
         {
-            var result = await _paintingService.GetFavoritePaintingsAsync();
-            if (result.Success)
-            {
-                _favoritePaintingIds = result.FavoritePaintings
-                    .Select(p => p.Id).ToHashSet();
-            }
+            return Task.CompletedTask;
+        }
 
-            _paintingsLoaded = true;
+        if (!_loading.TryGetValue(kind, out var loading) || loading.IsCompleted)
+        {
+            _loading[kind] = loading = LoadAsync(kind);
+        }
+
+        return loading;
+    }
+
+    /// <summary>Adds or removes a favorite. Returns false, and changes nothing, when the API refuses.</summary>
+    public async Task<bool> SetAsync(FavoriteKind kind, Guid id, bool favorite)
+    {
+        var saved = await ((kind, favorite) switch
+        {
+            (FavoriteKind.Painting, true) => _paintingService.AddPaintingToFavoritesAsync(id),
+            (FavoriteKind.Painting, false) => _paintingService.RemovePaintingFromFavoritesAsync(id),
+            (FavoriteKind.Artist, true) => _artistService.AddArtistToFavoritesAsync(id),
+            _ => _artistService.RemoveArtistFromFavoritesAsync(id)
+        });
+
+        if (saved && _ids.TryGetValue(kind, out var ids))
+        {
+            _ = favorite ? ids.Add(id) : ids.Remove(id);
             OnChange?.Invoke();
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to load favorite paintings");
-        }
+
+        return saved;
     }
 
-    public async Task LoadArtistFavoritesAsync()
+    public void Dispose() => _authentication.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+
+    private async Task LoadAsync(FavoriteKind kind)
     {
-        if (_artistsLoaded)
-        { return; }
-
-        try
+        var userVersion = _userVersion;
+        HashSet<Guid>? ids;
+        if (kind == FavoriteKind.Painting)
         {
-            var result = await _artistService.GetFavoriteArtistsAsync();
-            if (result.Success)
-            {
-                _favoriteArtistIds = result.FavoriteArtists
-                    .Select(a => a.Id).ToHashSet();
-            }
+            var paintings = await _paintingService.GetFavoritePaintingsAsync();
+            ids = paintings.Success ? paintings.FavoritePaintings.Select(p => p.Id).ToHashSet() : null;
+        }
+        else
+        {
+            var artists = await _artistService.GetFavoriteArtistsAsync();
+            ids = artists.Success ? artists.FavoriteArtists.Select(a => a.Id).ToHashSet() : null;
+        }
 
-            _artistsLoaded = true;
+        // After a failure nothing is stored, so the next page tries again (the service logged the reason).
+        // An answer that arrives after the user changed belongs to the previous user.
+        if (ids is not null && userVersion == _userVersion)
+        {
+            _ids[kind] = ids;
             OnChange?.Invoke();
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to load favorite artists");
-        }
     }
 
-    public void MarkPaintingFavorite(Guid id)
+    private void OnAuthenticationStateChanged(Task<AuthenticationState> state)
     {
-        _favoritePaintingIds.Add(id);
-        OnChange?.Invoke();
-    }
-
-    public void MarkArtistFavorite(Guid id)
-    {
-        _favoriteArtistIds.Add(id);
-        OnChange?.Invoke();
-    }
-
-
-    public void UnmarkPaintingFavorite(Guid id)
-    {
-        _favoritePaintingIds.Remove(id);
-        OnChange?.Invoke();
-    }
-
-    public void UnmarkArtistFavorite(Guid id)
-    {
-        _favoriteArtistIds.Remove(id);
-        OnChange?.Invoke();
-    }
-    /// <summary>Call after logout so stale data is not shown on next login.</summary>
-    public void Clear()
-    {
-        _favoritePaintingIds.Clear();
-        _favoriteArtistIds.Clear();
-        _paintingsLoaded = false;
-        _artistsLoaded = false;
+        _userVersion++;
+        _ids.Clear();
+        _loading.Clear();
         OnChange?.Invoke();
     }
 }
-

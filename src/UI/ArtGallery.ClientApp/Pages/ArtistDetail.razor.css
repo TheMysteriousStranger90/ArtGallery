@@ -1,0 +1,50 @@
+.person {
+    display: grid;
+    grid-template-columns: minmax(12rem, 22rem) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-8) var(--space-12);
+}
+
+.person-portrait {
+    background: var(--surface);
+    box-shadow: var(--shadow-picture);
+}
+
+.person-portrait ::deep img {
+    width: 100%;
+}
+
+h1 {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: 300;
+    letter-spacing: -0.015em;
+    line-height: 1.02;
+}
+
+.person-facts {
+    margin: var(--space-4) 0 var(--space-8);
+    color: var(--fg-muted);
+    font-size: var(--text-md);
+}
+
+.person-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-8);
+}
+
+.person-reading {
+    margin-top: var(--space-4);
+}
+
+@media (max-width: 48rem) {
+    .person {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .person-portrait {
+        width: min(100%, 16rem);
+    }
+}

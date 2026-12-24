@@ -19,38 +19,11 @@ public class ArtistService : IArtistService
             int pageIndex = 1, int pageSize = 10, string search = "", string nationality = "", string sort = "lastName",
             string apiVersion = Const.DefaultApiVersion)
     {
-        try
-        {
-            _logger.LogInformation(
-                "Fetching artists with params: pageIndex={PageIndex}, pageSize={PageSize}, search={Search}, nationality={Nationality}, sort={Sort}",
-                pageIndex, pageSize, search, nationality, sort);
+        _logger.LogInformation(
+            "Fetching artists with params: pageIndex={PageIndex}, pageSize={PageSize}, search={Search}, nationality={Nationality}, sort={Sort}",
+            pageIndex, pageSize, search, nationality, sort);
 
-            return await _client.ArtistsGET2Async(pageIndex, pageSize, search, nationality, sort, apiVersion);
-        }
-        catch (ApiException ex)
-        {
-            _logger.LogError(ex, "API error fetching artists. Status: {StatusCode}, Response: {Response}",
-                ex.StatusCode, ex.Response);
-
-            return new Pagination_1OfOfArtistDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null
-            {
-                Data = new List<ArtistDto>(),
-                Count = 0,
-                PageIndex = pageIndex,
-                PageSize = pageSize
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Generic error fetching artists.");
-            return new Pagination_1OfOfArtistDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null
-            {
-                Data = new List<ArtistDto>(),
-                Count = 0,
-                PageIndex = pageIndex,
-                PageSize = pageSize
-            };
-        }
+        return await _client.ArtistsGET2Async(pageIndex, pageSize, search, nationality, sort, apiVersion);
     }
 
     public async Task<ArtistDetailDto?> GetArtistAsync(Guid id, string apiVersion = Const.DefaultApiVersion)
@@ -60,16 +33,9 @@ public class ArtistService : IArtistService
             _logger.LogInformation("Fetching artist details for ID: {ArtistId}", id);
             return await _client.ArtistsGETAsync(id, apiVersion);
         }
-        catch (ApiException ex)
+        catch (ApiException ex) when (ex.StatusCode == 404)
         {
-            _logger.LogError(ex,
-                "API error fetching artist details for ID {ArtistId}. Status: {StatusCode}, Response: {Response}",
-                id, ex.StatusCode, ex.Response);
-            return null;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Generic error fetching artist details for ID {ArtistId}.", id);
+            _logger.LogInformation("Artist {ArtistId} was not found", id);
             return null;
         }
     }

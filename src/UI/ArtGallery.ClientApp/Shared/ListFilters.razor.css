@@ -1,0 +1,42 @@
+.filters {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    margin-bottom: var(--space-12);
+}
+
+.filters-search {
+    display: flex;
+    gap: var(--space-3);
+    width: 100%;
+}
+
+.filters-search .control {
+    flex: 1;
+    min-width: 0;
+}
+
+.filters-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: var(--space-4);
+    width: 100%;
+}
+
+.filters-fields ::deep .field {
+    max-width: 20rem;
+}
+
+.filters-toggle {
+    display: none;
+}
+
+@media (max-width: 48rem) {
+    .filters-toggle {
+        display: inline-flex;
+    }
+
+    .filters-fields[data-open="false"] {
+        display: none;
+    }
+}

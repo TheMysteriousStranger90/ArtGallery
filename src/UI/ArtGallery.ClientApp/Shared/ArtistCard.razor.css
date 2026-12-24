@@ -1,0 +1,37 @@
+.artist-portrait {
+    display: block;
+    aspect-ratio: 4 / 5;
+    background: var(--surface);
+    box-shadow: var(--shadow-picture);
+}
+
+.artist-portrait ::deep img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+}
+
+.artist-label {
+    padding-top: var(--space-3);
+    color: var(--fg-muted);
+    font-size: 0.9375rem;
+}
+
+.artist-name {
+    display: block;
+    color: var(--fg);
+    font-family: var(--font-title);
+    font-size: 1.3125rem;
+    line-height: 1.25;
+    text-decoration: none;
+}
+
+.artist-name:hover {
+    color: var(--accent);
+}
+
+.artist-actions {
+    display: flex;
+    margin-left: calc(-1 * var(--space-3));
+}

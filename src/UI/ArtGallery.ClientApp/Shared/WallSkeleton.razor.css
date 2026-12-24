@@ -1,0 +1,19 @@
+.skeleton {
+    animation: skeleton-pulse 1.4s ease-in-out infinite alternate;
+}
+
+.skeleton-picture {
+    flex: calc(var(--ratio) * 100) 1 calc(var(--ratio) * 15rem);
+    max-width: min(100%, calc(var(--ratio) * 26rem));
+    aspect-ratio: var(--ratio);
+    margin-bottom: 4rem;
+    background: var(--surface);
+}
+
+@keyframes skeleton-pulse {
+    to { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton { animation: none; }
+}

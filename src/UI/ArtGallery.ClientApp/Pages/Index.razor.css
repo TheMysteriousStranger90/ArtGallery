@@ -1,0 +1,57 @@
+.today {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
+    align-items: end;
+    gap: var(--space-8) var(--space-12);
+}
+
+.today-image {
+    /* As wide as the column allows, but never taller than the window */
+    justify-self: start;
+    width: min(100%, calc((100dvh - var(--header-height) - 7rem) * var(--ratio, 1.4)));
+    min-width: min(100%, 18rem);
+    aspect-ratio: var(--ratio, 1.4);
+    background: var(--surface);
+    box-shadow: var(--shadow-picture);
+}
+
+.today-image ::deep img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.today-label h1 {
+    margin: 0 0 var(--space-6);
+    color: var(--accent);
+    font-size: var(--text-lg);
+}
+
+.today-label h2 {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: 300;
+    letter-spacing: -0.015em;
+    line-height: 1.02;
+}
+
+.today-label h2 a {
+    color: var(--fg);
+    text-decoration: none;
+}
+
+.today-label h2 a:hover {
+    color: var(--accent);
+}
+
+.today-artist {
+    margin: var(--space-4) 0 var(--space-6);
+    color: var(--fg-muted);
+    font-size: var(--text-md);
+}
+
+@media (max-width: 60rem) {
+    .today {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -120,3 +120,143 @@
     gap: var(--space-3);
     margin-top: var(--space-2);
 }
+
+/* A button with only an icon; it needs an aria-label */
+.icon-button {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--fg-muted);
+    font-size: 1.125rem;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.icon-button:hover {
+    background: var(--surface);
+    color: var(--fg);
+}
+
+.icon-button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.icon-button[aria-pressed="true"],
+.button[aria-pressed="true"] .bi {
+    color: var(--accent);
+}
+
+.text-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.text-button:hover {
+    color: var(--accent-hover);
+}
+
+/* Fields */
+.field {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+}
+
+.control {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    color: var(--fg);
+    font: 400 var(--text-base) / 1.4 var(--font-ui);
+}
+
+.control::placeholder {
+    color: var(--fg-muted);
+    opacity: 1;
+}
+
+/* Pictures in rows of equal height, uncropped; the last row is not stretched */
+.wall {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-12) var(--space-8);
+}
+
+.wall::after {
+    content: "";
+    flex: 100000 1 0;
+}
+
+/* Portraits in a regular grid */
+.portraits {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(14rem, 42%), 1fr));
+    gap: var(--space-12) var(--space-8);
+}
+
+[aria-busy="true"] {
+    opacity: 0.5;
+    transition: opacity 150ms 100ms;
+}
+
+.pager {
+    margin-top: var(--space-16);
+}
+
+/* A block of a page with its own title */
+.section {
+    margin-top: var(--space-16);
+}
+
+.section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-8);
+    margin-bottom: var(--space-6);
+}
+
+.section-title {
+    margin: 0;
+    font-size: var(--text-xl);
+}
+
+.section-header > a,
+.back-link {
+    color: var(--accent);
+    text-underline-offset: 0.2em;
+}
+
+.section-header > a:hover,
+.back-link:hover {
+    color: var(--accent-hover);
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-6);
+    text-decoration: none;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}

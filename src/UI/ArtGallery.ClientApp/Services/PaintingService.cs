@@ -21,38 +21,11 @@ public class PaintingService : IPaintingService
             Guid? museumId = null, PaintType? paintType = null, int? fromYear = null, int? toYear = null,
             string sort = "title", string apiVersion = Const.DefaultApiVersion)
     {
-        try
-        {
-            _logger.LogInformation(
-                "Fetching paintings with params: pageIndex={PageIndex}, pageSize={PageSize}, search={Search}, sort={Sort}",
-                pageIndex, pageSize, search, sort);
-            return await _client.PaintingsGET2Async(pageIndex, pageSize, search, artistId, genreId, museumId,
-                paintType, fromYear, toYear, sort, apiVersion);
-        }
-        catch (ApiException ex)
-        {
-            _logger.LogError(ex, "API error fetching paintings. Status: {StatusCode}, Response: {Response}",
-                ex.StatusCode, ex.Response);
-
-            return new Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null
-            {
-                Data = new List<PaintingDto>(),
-                Count = 0,
-                PageIndex = pageIndex,
-                PageSize = pageSize
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Generic error fetching paintings.");
-            return new Pagination_1OfOfPaintingDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null
-            {
-                Data = new List<PaintingDto>(),
-                Count = 0,
-                PageIndex = pageIndex,
-                PageSize = pageSize
-            };
-        }
+        _logger.LogInformation(
+            "Fetching paintings with params: pageIndex={PageIndex}, pageSize={PageSize}, search={Search}, sort={Sort}",
+            pageIndex, pageSize, search, sort);
+        return await _client.PaintingsGET2Async(pageIndex, pageSize, search, artistId, genreId, museumId,
+            paintType, fromYear, toYear, sort, apiVersion);
     }
 
     public async Task<PaintingDetailDto?> GetPaintingAsync(Guid id, string apiVersion = Const.DefaultApiVersion)
@@ -62,16 +35,9 @@ public class PaintingService : IPaintingService
             _logger.LogInformation("Fetching painting details for ID: {PaintingId}", id);
             return await _client.PaintingsGETAsync(id, apiVersion);
         }
-        catch (ApiException ex)
+        catch (ApiException ex) when (ex.StatusCode == 404)
         {
-            _logger.LogError(ex,
-                "API error fetching painting details for ID {PaintingId}. Status: {StatusCode}, Response: {Response}",
-                id, ex.StatusCode, ex.Response);
-            return null;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Generic error fetching painting details for ID {PaintingId}.", id);
+            _logger.LogInformation("Painting {PaintingId} was not found", id);
             return null;
         }
     }

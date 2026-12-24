@@ -1,350 +1,147 @@
 @page "/artists"
 @using ArtGallery.ClientApp.Services
 @using ArtGallery.ClientApp.Services.Interfaces
-@using ArtGallery.ClientApp.Shared
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IArtistService ArtistService
-@inject FavoritesStateService FavoritesState
-@inject ToastService Toast
-@inject NavigationManager NavigationManager
-@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
 @inject ILogger<Artists> Logger
 
 <PageTitle>Artists – Art Gallery</PageTitle>
 
-<div class="gallery-container">
-    <PageHeader Title="Artists"/>
+<PageHeader Title="Artists" Lead="@_lead">
+    <AuthorizeView Roles="Administrator">
+        <a class="button" href="/admin/artists/create">Add artist</a>
+    </AuthorizeView>
+</PageHeader>
 
-    <div class="gallery-controls mb-4">
-        <div class="row align-items-end">
-            <div class="col-md-9">
-                <div class="input-group">
-                    <input type="text" class="form-control" placeholder="Search by name…"
-                           aria-label="Search artists"
-                           @bind="CurrentSearch" @bind:event="oninput" @onkeyup="HandleKeyUp"/>
-                    <button class="btn btn-outline-primary" type="button" @onclick="ApplySearch">
-                        <i class="bi bi-search me-1" aria-hidden="true"></i> Search
-                    </button>
-                    @if (!string.IsNullOrEmpty(ActiveSearch))
-                    {
-                        <button class="btn btn-outline-secondary" type="button" @onclick="ClearSearch"
-                                aria-label="Clear search">
-                            <i class="bi bi-x-lg" aria-hidden="true"></i>
-                        </button>
-                    }
-                </div>
-            </div>
-            <div class="col-md-3">
-                <label for="sortOrder" class="form-label-sm">Sort by:</label>
-                <select id="sortOrder" class="form-select" @bind="CurrentSort" @bind:after="OnSortChanged">
-                    <option value="lastName">Name (A–Z)</option>
-                    <option value="-lastName">Name (Z–A)</option>
-                    <option value="birthDate">Birth Date</option>
-                </select>
-            </div>
-        </div>
+<ListFilters Placeholder="Search by name" Search="@Search" OnSearch="@(text => Apply("q", text))"
+             HasFilters="@HasFilters" OnClear="ClearFilters">
+    <label class="field">
+        Nationality
+        <select class="control" @bind:get="Nationality" @bind:set="@(value => Apply("nationality", string.IsNullOrEmpty(value) ? null : value))">
+            <option value="">All nationalities</option>
+            @foreach (var nationality in _nationalities)
+            {
+                <option value="@nationality">@nationality</option>
+            }
+        </select>
+    </label>
+    <label class="field">
+        Sort by
+        <select class="control" @bind:get="@(Sort ?? DefaultSort)" @bind:set="@(sort => Apply("sort", sort == DefaultSort ? null : sort))">
+            <option value="lastname">Name, A to Z</option>
+            <option value="lastname_desc">Name, Z to A</option>
+            <option value="birthdate">Date of birth</option>
+        </select>
+    </label>
+</ListFilters>
 
-        @if (isAdministrator)
+@if (_failed)
+{
+    <LoadFailed What="The artists" OnRetry="LoadAsync"/>
+}
+else if (_artists is null)
+{
+    <WallSkeleton/>
+}
+else if (_artists.Count == 0)
+{
+    <EmptyState Icon="bi bi-person" Title="No artists found">
+        @if (HasFilters)
         {
-            <div class="row mt-3">
-                <div class="col-12">
-                    <a href="/admin/artists/create" class="btn btn-primary w-100">
-                        <i class="bi bi-plus-circle me-2" aria-hidden="true"></i> Add New Artist
-                    </a>
-                </div>
-            </div>
+            <button type="button" class="button button-quiet" @onclick="ClearFilters">Clear search and filters</button>
+        }
+    </EmptyState>
+}
+else
+{
+    <div class="portraits" aria-busy="@(_isLoading ? "true" : "false")">
+        @foreach (var artist in _artists)
+        {
+            <ArtistCard @key="artist.Id" Artist="artist" OnDeleted="LoadAsync"/>
         }
     </div>
-
-    <div class="row">
-        <!-- Filter Sidebar -->
-        <div class="col-md-3 mb-4">
-            <div class="filter-panel">
-                <h5 class="filter-heading">Filter By</h5>
-                <div class="filter-group">
-                    <label for="nationalityFilter" class="form-label-sm">Nationality</label>
-                    <select id="nationalityFilter" class="form-select form-select-sm"
-                            @bind="Nationality" @bind:after="ApplyFilters">
-                        <option value="">All Nationalities</option>
-                        @foreach (var n in (nationalities ?? Enumerable.Empty<string>()))
-                        {
-                            <option value="@n">@n</option>
-                        }
-                    </select>
-                </div>
-
-                @if (HasActiveFilters)
-                {
-                    <div class="filter-actions mt-3">
-                        <button class="btn btn-sm btn-outline-secondary w-100" @onclick="ClearAllFilters">
-                            <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Clear Filters
-                        </button>
-                    </div>
-                }
-            </div>
-        </div>
-
-        <!-- Artists Grid -->
-        <div class="col-md-9">
-            @if (isLoading)
-            {
-                <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4 mb-3">
-                    @for (int i = 0; i < PageSize; i++)
-                    {
-                        <div class="col">
-                            <div class="painting-card">
-                                <SkeletonCard/>
-                            </div>
-                        </div>
-                    }
-                </div>
-            }
-            else if (pagedArtists?.Data != null && pagedArtists.Data.Any())
-            {
-                <div class="gallery-stats-container mb-3">
-                    <div class="gallery-stats">
-                        Showing @pagedArtists.Data.Count of @pagedArtists.Count artists &mdash;
-                        page @CurrentPage of @TotalPages
-                    </div>
-                </div>
-
-                <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4 mb-3">
-                    @foreach (var artist in pagedArtists.Data)
-                    {
-                        <div class="col">
-                            <div class="painting-card">
-                                <ArtistCard Artist="artist" OnArtistDeleted="HandleArtistDeleted"/>
-                            </div>
-                        </div>
-                    }
-                </div>
-
-                <div class="pagination-container">
-                    <Pagination CurrentPage="CurrentPage" TotalPages="TotalPages" OnPageChanged="ChangePage"
-                                AriaLabel="Artists navigation"/>
-                </div>
-            }
-            else if (!string.IsNullOrEmpty(errorMessage))
-            {
-                <div class="gallery-message">
-                    <div class="alert alert-danger">
-                        <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>@errorMessage
-                    </div>
-                </div>
-            }
-            else
-            {
-                <EmptyState Icon="bi bi-person-x fs-1" Title="No Artists Found"
-                            Message="Try adjusting your search or filter parameters."/>
-            }
-        </div>
+    <div class="pager">
+        <Pagination CurrentPage="CurrentPage" TotalPages="_totalPages" OnPageChanged="GoToPage"
+                    AriaLabel="Pages of artists"/>
     </div>
-</div>
+}
 
 @code {
-    private Pagination_1OfOfArtistDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null? pagedArtists;
-    private bool isLoading = true;
-    private string? errorMessage;
-    private bool isAdministrator;
-    private ICollection<string>? nationalities;
+    private const int PageSize = 12;
+    private const string DefaultSort = "lastname";
 
-    private bool HasActiveFilters => !string.IsNullOrEmpty(Nationality);
+    private List<ArtistDto>? _artists;
+    private ICollection<string> _nationalities = [];
+    private int _totalPages;
+    private string? _lead;
+    private bool _isLoading;
+    private bool _failed;
+    private int _loadVersion;
 
-    [Parameter] [SupplyParameterFromQuery] public int CurrentPage { get; set; } = 1;
-    [Parameter] [SupplyParameterFromQuery] public int PageSize { get; set; } = 6;
-    [Parameter] [SupplyParameterFromQuery] public string? ActiveSearch { get; set; }
-    [Parameter] [SupplyParameterFromQuery] public string CurrentSort { get; set; } = "lastName";
-    [Parameter] [SupplyParameterFromQuery] public string Nationality { get; set; } = string.Empty;
-    [Parameter] [SupplyParameterFromQuery] public int? FromYear { get; set; }
-    [Parameter] [SupplyParameterFromQuery] public int? ToYear { get; set; }
+    [SupplyParameterFromQuery(Name = "q")] private string? Search { get; set; }
+    [SupplyParameterFromQuery(Name = "nationality")] private string? Nationality { get; set; }
+    [SupplyParameterFromQuery(Name = "sort")] private string? Sort { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] private int? PageNumber { get; set; }
 
-    public string? CurrentSearch { get; set; }
+    private int CurrentPage => Math.Max(1, PageNumber ?? 1);
+    private bool HasFilters => !string.IsNullOrEmpty(Search) || !string.IsNullOrEmpty(Nationality);
 
-    public int TotalPages => (pagedArtists?.Count > 0 && PageSize > 0)
-        ? (int)Math.Ceiling((double)pagedArtists.Count / PageSize)
-        : 0;
+    protected override async Task OnInitializedAsync() =>
+        _nationalities = (await ArtistService.GetNationalitiesAsync()).Order().ToList();
 
-    protected override async Task OnInitializedAsync()
+    // The address holds the whole state of the list: every change navigates, and every navigation loads.
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
     {
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        isAdministrator = authState.User.IsInRole("Administrator");
-        if (!string.IsNullOrEmpty(ActiveSearch)) CurrentSearch = ActiveSearch;
+        var version = ++_loadVersion;
+        _isLoading = true;
+        _failed = false;
 
-        await Task.WhenAll(
-            LoadNationalities(),
-            LoadFavoritesIfAuthenticated(authState.User.Identity?.IsAuthenticated ?? false)
-        );
-    }
-
-    private async Task LoadFavoritesIfAuthenticated(bool isAuthenticated)
-    {
-        if (isAuthenticated)
-            await FavoritesState.LoadArtistFavoritesAsync();
-    }
-
-    private async Task LoadNationalities()
-    {
         try
         {
-            nationalities = await ArtistService.GetNationalitiesAsync();
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error loading nationalities");
-            nationalities = new List<string>();
-        }
-    }
+            var page = await ArtistService.GetArtistsAsync(CurrentPage, PageSize, Search ?? "", Nationality ?? "",
+                Sort ?? DefaultSort);
 
-    protected override async Task OnParametersSetAsync()
-    {
-        if (CurrentPage < 1) CurrentPage = 1;
-        if (PageSize < 1) PageSize = 6;
-
-        if (string.IsNullOrEmpty(CurrentSearch) && !string.IsNullOrEmpty(ActiveSearch))
-            CurrentSearch = ActiveSearch;
-        else if (ActiveSearch == null && CurrentSearch != null)
-            CurrentSearch = string.Empty;
-
-        await LoadArtistData();
-    }
-
-    private async Task LoadArtistData()
-    {
-        isLoading = true;
-        errorMessage = null;
-        try
-        {
-            var sort = CurrentSort switch
+            // A slower answer to an earlier question must not replace a newer one.
+            if (version != _loadVersion)
             {
-                "-lastName" => "lastname_desc",
-                "birthDate" => "birthdate",
-                _ => "lastName"
-            };
-
-            pagedArtists = await ArtistService.GetArtistsAsync(
-                pageIndex: CurrentPage, pageSize: PageSize,
-                search: ActiveSearch ?? "", nationality: Nationality ?? "", sort: sort);
-
-            if (CurrentPage > TotalPages && TotalPages > 0)
-            {
-                CurrentPage = TotalPages;
-                NavigateToPage(true);
                 return;
             }
+
+            _artists = page.Data.ToList();
+            _totalPages = (int)Math.Ceiling(page.Count / (double)PageSize);
+            _lead = HasFilters ? $"{page.Count} found" : $"{page.Count} artists in the collection";
+
+            if (_artists.Count == 0 && _totalPages > 0)
+            {
+                GoToPage(_totalPages);
+            }
         }
-        catch (ApiException ex)
+        catch (Exception ex) when (version == _loadVersion)
         {
-            Logger.LogError(ex, "API Error loading artists. Status: {StatusCode}", ex.StatusCode);
-            errorMessage = $"Could not load artists (status {ex.StatusCode}). Please try again.";
-            pagedArtists = new Pagination_1OfOfArtistDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null
-                { Data = new List<ArtistDto>(), Count = 0, PageIndex = CurrentPage, PageSize = PageSize };
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error loading artists");
-            errorMessage = "An error occurred while loading artists.";
-            pagedArtists = new Pagination_1OfOfArtistDtoAndApplicationAnd_0AndCulture_neutralAndPublicKeyToken_null
-                { Data = new List<ArtistDto>(), Count = 0, PageIndex = CurrentPage, PageSize = PageSize };
+            Logger.LogError(ex, "Could not load the artists");
+            _failed = true;
         }
         finally
         {
-            isLoading = false;
+            if (version == _loadVersion)
+            {
+                _isLoading = false;
+            }
         }
-
-        StateHasChanged();
     }
 
-    private void ApplySearch()
-    {
-        ActiveSearch = CurrentSearch;
-        CurrentPage = 1;
-        NavigateToPage();
-    }
-
-    private void ApplyFilters()
-    {
-        CurrentPage = 1;
-        NavigateToPage();
-    }
-
-    private void OnSortChanged()
-    {
-        CurrentPage = 1;
-        NavigateToPage();
-    }
-
-    private void ClearAllFilters()
-    {
-        Nationality = string.Empty;
-        CurrentPage = 1;
-        var q = new Dictionary<string, object?>
+    private void Apply(string name, object? value) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
         {
-            ["currentPage"] = "1",
-            ["pageSize"] = PageSize.ToString(),
-            ["activeSearch"] = string.IsNullOrWhiteSpace(ActiveSearch) ? null : ActiveSearch,
-            ["currentSort"] = CurrentSort
-        };
-        var baseUri = NavigationManager.Uri.Split('?')[0];
-        NavigationManager.NavigateTo(NavigationManager.GetUriWithQueryParameters(baseUri,
-                q.Where(kv => kv.Value != null).ToDictionary(kv => kv.Key, kv => kv.Value)!),
-            forceLoad: false, replace: true);
-    }
+            [name] = value,
+            ["page"] = null
+        }));
 
-    private void ClearSearch()
-    {
-        CurrentSearch = string.Empty;
-        ActiveSearch = null;
-        CurrentPage = 1;
-        var q = new Dictionary<string, object?>
-        {
-            ["currentPage"] = "1",
-            ["pageSize"] = PageSize.ToString(),
-            ["currentSort"] = CurrentSort,
-            ["nationality"] = string.IsNullOrEmpty(Nationality) ? null : Nationality
-        };
-        var baseUri = NavigationManager.Uri.Split('?')[0];
-        NavigationManager.NavigateTo(NavigationManager.GetUriWithQueryParameters(baseUri,
-                q.Where(kv => kv.Value != null).ToDictionary(kv => kv.Key, kv => kv.Value)!),
-            forceLoad: false, replace: true);
-    }
+    private void GoToPage(int page) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("page", page == 1 ? null : page));
 
-    private void ChangePage(int pageNumber)
-    {
-        if (pageNumber < 1 || (TotalPages > 0 && pageNumber > TotalPages) || pageNumber == CurrentPage) return;
-        CurrentPage = pageNumber;
-        NavigateToPage();
-    }
-
-    private void NavigateToPage(bool isPageAdjustment = false)
-    {
-        var q = new Dictionary<string, object?>
-        {
-            ["currentPage"] = CurrentPage.ToString(),
-            ["pageSize"] = PageSize.ToString(),
-            ["activeSearch"] = string.IsNullOrWhiteSpace(ActiveSearch) ? null : ActiveSearch,
-            ["currentSort"] = CurrentSort,
-            ["nationality"] = string.IsNullOrEmpty(Nationality) ? null : Nationality,
-            ["fromYear"] = FromYear?.ToString(),
-            ["toYear"] = ToYear?.ToString()
-        };
-        var baseUri = NavigationManager.Uri.Split('?')[0];
-        var newUri = NavigationManager.GetUriWithQueryParameters(baseUri,
-            q.Where(kv => kv.Value != null).ToDictionary(kv => kv.Key, kv => kv.Value)!);
-        if (NavigationManager.Uri != newUri || isPageAdjustment)
-            NavigationManager.NavigateTo(newUri, forceLoad: false, replace: true);
-    }
-
-    private void HandleKeyUp(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter") ApplySearch();
-    }
-
-    private async Task HandleArtistDeleted(Guid artistId)
-    {
-        Logger.LogInformation("Artist deleted: {ArtistId}", artistId);
-        Toast.Success("Artist deleted successfully.");
-        await LoadArtistData();
-    }
-
+    private void ClearFilters() => Navigation.NavigateTo("/artists");
 }
-
