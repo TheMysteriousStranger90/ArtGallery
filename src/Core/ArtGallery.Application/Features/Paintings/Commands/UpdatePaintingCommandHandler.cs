@@ -52,7 +52,7 @@ public class UpdatePaintingCommandHandler : IRequestHandler<UpdatePaintingComman
         ImageUploadResult? imageUploadResult = null;
         if (request.Image != null)
         {
-            imageUploadResult = await _imageService.AddImageAsync(request.Image);
+            imageUploadResult = await _imageService.AddImageAsync(request.Image, ImageKind.Painting);
             if (imageUploadResult.Error != null)
             {
                 return response.BadRequest(ErrorCodes.ImageUploadFailed,

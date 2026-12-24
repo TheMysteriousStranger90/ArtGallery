@@ -23,9 +23,16 @@ else
 {
     <article class="work" data-hung>
         <div class="work-picture">
-            <div class="work-image">
+            <div class="work-image" @ref="_picture">
                 <ArtworkImage Url="@_mainImageUrl" Alt="@_painting.Title" Widths="[960, 1280, 1920]" Eager
                               Sizes="(max-width: 60rem) 100vw, 60vw"/>
+                @if (!string.IsNullOrEmpty(_mainImageUrl))
+                {
+                    <button type="button" class="work-open" title="View full screen" aria-label="View full screen"
+                            @onclick="() => _viewer.Open(_picture)">
+                        <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
+                    </button>
+                }
             </div>
             @if (_painting.Images is { Count: > 1 } images)
             {
@@ -99,9 +106,16 @@ else
             </div>
         </section>
     }
+
+    <SimilarPaintings @key="_painting.Id" PaintingId="_painting.Id"/>
+
+    <ArtworkViewer @ref="_viewer" Url="@_mainImageUrl" Title="@_painting.Title"
+                   Label="@($"{_painting.Artist?.FullName}, {_painting.CreationYear}")"/>
 }
 
 @code {
+    private ArtworkViewer _viewer = null!;
+    private ElementReference _picture;
     private PaintingDetailDto? _painting;
     private string? _mainImageUrl;
     private bool _failed;

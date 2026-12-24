@@ -1,0 +1,77 @@
+@namespace ArtGallery.ClientApp.Shared
+@using ArtGallery.ClientApp.Services
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* One picture on the whole screen: wheel, pinch, double click or + and - zoom, dragging or the arrows move. *@
+<dialog @ref="_dialog" class="viewer" aria-label="@($"{Title}, full screen")" @onclose="OnClosed">
+    @if (_isOpen)
+    {
+        <div class="viewer-bar">
+            <p class="viewer-title">@Title <span>@Label</span></p>
+            <button type="button" class="icon-button" data-action="out" title="Zoom out" aria-label="Zoom out">
+                <i class="bi bi-zoom-out" aria-hidden="true"></i>
+            </button>
+            <span class="viewer-scale" data-scale>100%</span>
+            <button type="button" class="icon-button" data-action="in" title="Zoom in" aria-label="Zoom in">
+                <i class="bi bi-zoom-in" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="icon-button" data-action="fit" title="Show the whole picture"
+                    aria-label="Show the whole picture">
+                <i class="bi bi-aspect-ratio" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="icon-button" data-action="close" title="Close" aria-label="Close" autofocus>
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="viewer-stage" data-stage>
+            <div class="viewer-picture" data-picture>
+                <ArtworkImage Url="@(Url is null ? null : ImageUrls.Original(Url))" Alt="@Title" Widths="[1920, 3840]"
+                              Sizes="100vw" Eager/>
+            </div>
+        </div>
+    }
+</dialog>
+
+@code {
+    private ElementReference _dialog;
+    private ElementReference _preview;
+    private IJSObjectReference? _module;
+    private bool _isOpen;
+    private bool _isStarting;
+
+    [Parameter, EditorRequired] public string? Url { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>The words after the title, such as the artist and year.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <param name="preview">The element with the smaller image, shown until the large one has loaded.</param>
+    public void Open(ElementReference preview)
+    {
+        _preview = preview;
+        _isOpen = _isStarting = true;
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isStarting)
+        {
+            _isStarting = false;
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/viewer.js");
+            await _module.InvokeVoidAsync("open", _dialog, _preview);
+        }
+    }
+
+    private void OnClosed() => _isOpen = false;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("closeCurrent");
+            await _module.DisposeAsync();
+        }
+    }
+}

@@ -141,6 +141,34 @@ public class PaintingsController : ControllerBase
     }
 
     /// <summary>
+    /// Get up to six similar paintings: by the same artist first, then of the same genre
+    /// </summary>
+    /// <param name="id">Painting ID</param>
+    /// <param name="cancellationToken">Cancels the request</param>
+    [HttpGet("{id:guid}/similar")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(List<PaintingDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<List<PaintingDto>>> GetSimilarPaintings(Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var cacheKey = $"{PaintingsCacheTag}:similar:{id}";
+
+        var similar = await _cache.GetOrCreateAsync(cacheKey,
+            async token => await _mediator.Send(new GetSimilarPaintingsQuery(id), token),
+            ListCacheOptions, PaintingsCacheTags, cancellationToken);
+
+        if (similar is null)
+        {
+            // A missing painting is not kept in the cache: it may be created later.
+            await _cache.RemoveAsync(cacheKey, cancellationToken);
+            return ProblemResults.NotFound($"Painting with ID {id} not found.");
+        }
+
+        return Ok(similar);
+    }
+
+    /// <summary>
     /// Create a new painting
     /// </summary>
     /// <param name="command">Painting information</param>

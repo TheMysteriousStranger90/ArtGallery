@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using ArtGallery.Application.Contracts.Infrastructure;
+using ArtGallery.Infrastructure.Image;
 using ArtGallery.IntegrationTests.Infrastructure;
 using FluentAssertions;
 
@@ -57,6 +59,32 @@ public sealed class ImageEditingTests(ArtGalleryApiFactory factory)
             PaintingForm(artistId, id, keepExistingImage: false));
 
         updated.GetProperty("imageUrl").GetString().Should().BeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task UploadingImages_OfPaintingsAndArtists_StoresThemAsPaintingsAndPortraits()
+    {
+        using var client = await CreateAdminClientAsync();
+        var artistId = await GetSeededArtistIdAsync(client);
+
+        var painting = await SendAsync(client, HttpMethod.Post, "/api/paintings", PaintingForm(artistId, withImage: true));
+        var id = painting.GetProperty("id").GetGuid();
+        var replaced = await SendAsync(client, HttpMethod.Put, $"/api/paintings/{id}",
+            PaintingForm(artistId, id, withImage: true));
+        var artistForm = await SendAsync(client, HttpMethod.Post, "/api/artists", ArtistForm(withImage: true));
+        var artist = await client.GetFromJsonAsync<JsonElement>($"/api/artists/{artistForm.GetProperty("id").GetGuid()}");
+
+        painting.GetProperty("imageUrl").GetString().Should().StartWith("https://images.test/Painting/");
+        replaced.GetProperty("imageUrl").GetString().Should().StartWith("https://images.test/Painting/");
+        artist.GetProperty("pictureUrl").GetString().Should().StartWith("https://images.test/Portrait/");
+    }
+
+    [Theory]
+    [InlineData(ImageKind.Painting, "c_limit,h_2000,w_2000")]
+    [InlineData(ImageKind.Portrait, "c_fill,g_face,h_500,w_500")]
+    public void Transformation_OfEachKind_CropsOnlyPortraits(ImageKind kind, string expected)
+    {
+        ImageTransformations.For(kind).Generate().Should().Be(expected);
     }
 
     [Fact]

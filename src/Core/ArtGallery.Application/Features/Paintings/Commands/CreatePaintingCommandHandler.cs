@@ -44,7 +44,7 @@ public class CreatePaintingCommandHandler : IRequestHandler<CreatePaintingComman
         ImageUploadResult? uploadedImage = null;
         if (request.Image != null)
         {
-            uploadedImage = await _imageService.AddImageAsync(request.Image);
+            uploadedImage = await _imageService.AddImageAsync(request.Image, ImageKind.Painting);
             if (uploadedImage.Error != null)
             {
                 return response.BadRequest(ErrorCodes.ImageUploadFailed,

@@ -20,6 +20,9 @@ public interface IPaintingService
 
     Task<PaintingDetailDto?> GetPaintingAsync(Guid id, string apiVersion = Const.DefaultApiVersion);
 
+    /// <summary>Up to six paintings: by the same artist first, then of the same genre.</summary>
+    Task<IReadOnlyCollection<PaintingDto>> GetSimilarPaintingsAsync(Guid id);
+
     Task<PaintingDto> CreatePaintingAsync(
         string title,
         string description,

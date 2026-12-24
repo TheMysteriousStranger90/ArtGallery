@@ -40,7 +40,7 @@ public class CreateArtistCommandHandler : IRequestHandler<CreateArtistCommand, C
         ImageUploadResult? uploadedImage = null;
         if (request.Image != null)
         {
-            uploadedImage = await _imageService.AddImageAsync(request.Image);
+            uploadedImage = await _imageService.AddImageAsync(request.Image, ImageKind.Portrait);
             if (uploadedImage.Error != null)
             {
                 return response.BadRequest(ErrorCodes.ImageUploadFailed,

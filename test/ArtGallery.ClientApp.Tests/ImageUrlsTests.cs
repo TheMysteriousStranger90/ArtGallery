@@ -27,6 +27,15 @@ public sealed class ImageUrlsTests
         ImageUrls.ForWidth(url, 960).Should().Be(url);
     }
 
+    [Theory]
+    [InlineData($"{Wikimedia}/thumb/3/3c/P.jpg/1280px-P.jpg", $"{Wikimedia}/3/3c/P.jpg")]
+    [InlineData($"{Wikimedia}/9/9f/D.jpg", $"{Wikimedia}/9/9f/D.jpg")]
+    [InlineData("https://example.com/thumb/picture.jpg", "https://example.com/thumb/picture.jpg")]
+    public void Original_OfAThumbnail_IsTheFileItWasMadeFrom(string url, string expected)
+    {
+        ImageUrls.Original(url).Should().Be(expected);
+    }
+
     [Fact]
     public void SourceSet_ListsEachDifferentSizeOnce()
     {

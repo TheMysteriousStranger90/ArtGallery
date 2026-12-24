@@ -59,6 +59,11 @@ main:focus {
     padding: var(--space-12) var(--gutter) var(--space-16);
 }
 
+/* The full-screen viewer covers the page: its scrollbar would stay visible beside the picture */
+html:has(.viewer[open]) {
+    overflow: hidden;
+}
+
 .skip-link {
     position: absolute;
     left: var(--gutter);

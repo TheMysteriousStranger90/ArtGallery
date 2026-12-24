@@ -1,0 +1,50 @@
+@namespace ArtGallery.ClientApp.Shared
+@using ArtGallery.ClientApp.Services
+@using ArtGallery.ClientApp.Services.Interfaces
+@inject IPaintingService PaintingService
+@inject ILogger<SimilarPaintings> Logger
+
+@* Below the painting, so nothing is shown while it loads or when there is nothing similar. *@
+@if (_failed || _paintings is { Count: > 0 })
+{
+    <section class="section">
+        <h2 class="section-title">Similar works</h2>
+        @if (_failed)
+        {
+            <LoadFailed What="Similar works" OnRetry="LoadAsync"/>
+        }
+        else
+        {
+            <div class="wall similar">
+                @foreach (var painting in _paintings!)
+                {
+                    <PaintingCard @key="painting.Id" Painting="painting" OnDeleted="LoadAsync"/>
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private IReadOnlyCollection<PaintingDto>? _paintings;
+    private bool _failed;
+
+    /// <summary>Set a <c>@@key</c> when the painting can change: the works are loaded once.</summary>
+    [Parameter, EditorRequired] public Guid PaintingId { get; set; }
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        try
+        {
+            _paintings = await PaintingService.GetSimilarPaintingsAsync(PaintingId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load paintings similar to {PaintingId}", PaintingId);
+            _failed = true;
+        }
+    }
+}

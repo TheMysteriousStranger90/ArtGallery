@@ -5,6 +5,6 @@ namespace ArtGallery.Application.Contracts.Infrastructure;
 
 public interface IImageService
 {
-    Task<ImageUploadResult> AddImageAsync(IFormFile file);
+    Task<ImageUploadResult> AddImageAsync(IFormFile file, ImageKind kind);
     Task<DeletionResult> DeleteImageAsync(string publicId);
 }

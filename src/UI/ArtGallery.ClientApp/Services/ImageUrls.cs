@@ -13,7 +13,7 @@ public static partial class ImageUrls
 
     /// <summary>
     /// The image at most <paramref name="width"/> pixels wide, or the URL itself for an unknown host.
-    /// Wikimedia only serves fixed widths: use 250, 330, 500, 960, 1280 or 1920.
+    /// Wikimedia only serves fixed widths: use 250, 330, 500, 960, 1280, 1920 or 3840.
     /// </summary>
     public static string ForWidth(string url, int width)
     {
@@ -38,6 +38,11 @@ public static partial class ImageUrls
 
         return url;
     }
+
+    /// <summary>The file a Wikimedia thumbnail was made from; any other URL stays as it is.</summary>
+    public static string Original(string url) => WikimediaThumbnail().Match(url) is { Success: true } thumbnail
+        ? thumbnail.Groups["base"].Value.Replace("/thumb/", "/", StringComparison.Ordinal)
+        : url;
 
     /// <summary>A srcset value, or null when the host has no smaller versions.</summary>
     public static string? SourceSet(string url, IReadOnlyList<int> widths)

@@ -2189,6 +2189,60 @@
         }
       }
     },
+    "/api/Paintings/{id}/similar": {
+      "get": {
+        "tags": [
+          "Paintings"
+        ],
+        "summary": "Get up to six similar paintings: by the same artist first, then of the same genre",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Painting ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "api-version",
+            "in": "query",
+            "description": "The requested API version",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArtGallery.Application.DTOs.PaintingDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Paintings/paintings": {
       "get": {
         "tags": [
